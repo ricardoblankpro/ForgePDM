@@ -175,6 +175,84 @@ def test_writable_document_saves_in_place(commands, monkeypatch, tmp_path):
     assert not calls
 
 
+@pytest.mark.parametrize("settles", [True, False])
+def test_save_recomputes_dimensions_touched_after_background_hlr(
+    commands, monkeypatch, tmp_path, settles
+):
+    source = tmp_path / "drawing.FCStd"
+    source.write_bytes(b"previous saved drawing")
+    document = Document(source)
+    document.Objects = [SimpleNamespace(TypeId="TechDraw::DrawViewDimension")]
+    touched = [True]
+    document.isTouched = lambda: touched[0]
+    gui = SimpleNamespace(Modified=True)
+    waits = []
+
+    def recompute():
+        document.recomputes += 1
+        touched[0] = False
+
+    def settle(doc, timeout):
+        waits.append(doc)
+        # Native HLR finishes after recompute and touches dimension references.
+        touched[0] = not settles or len(waits) == 1
+
+    def save():
+        assert not touched[0]
+        document.saved.append("save")
+        source.write_bytes(b"settled saved drawing")
+
+    document.recompute = recompute
+    document.save = save
+    monkeypatch.setattr(commands.cad, "settle_techdraw", settle)
+    monkeypatch.setattr(commands.FreeCADGui, "getDocument", lambda _: gui, raising=False)
+    if settles:
+        commands._save_document(document)
+        assert document.recomputes == 2 and document.saved == ["save"]
+        assert not gui.Modified
+    else:
+        with pytest.raises(commands.workspace.WorkspaceError, match="did not settle"):
+            commands._save_document(document)
+        assert document.recomputes == 5 and not document.saved
+        assert gui.Modified and source.read_bytes() == b"previous saved drawing"
+
+
+@pytest.mark.parametrize("dirty,labels_changed", [(False, False), (True, False), (False, True)])
+def test_checkout_preserves_clean_uploaded_bytes_but_saves_edits(
+    commands, monkeypatch, tmp_path, dirty, labels_changed
+):
+    from freecad.forgepdm import workspace
+
+    source = tmp_path / "model.FCStd"
+    source.write_bytes(b"uploaded native snapshot")
+    uploaded_hash = workspace.digest(source)[0]
+    document = Document(source)
+    metadata = SimpleNamespace(RevisionId="revision")
+    checkout = {"expires_at": "2026-11-29T00:00:00+00:00"}
+    client = SimpleNamespace(base_url="http://forgepdm.test", acquire_checkout=lambda _: checkout)
+    authorized = []
+    monkeypatch.setattr(commands.Session, "require_client", lambda: client)
+    monkeypatch.setattr(commands, "_require_document", lambda: document)
+    monkeypatch.setattr(commands, "_require_metadata", lambda _: metadata)
+    monkeypatch.setattr(commands, "_guard_document", lambda *args: document)
+    monkeypatch.setattr(commands.workspace, "working_path", lambda *args: {"entry": {}})
+    monkeypatch.setattr(commands.cad, "document_modified", lambda _: dirty)
+    monkeypatch.setattr(commands.tree_observer, "allow_edit", lambda *args: authorized.append(args))
+    monkeypatch.setattr(commands.tree_labels, "refresh", lambda _: {"changed": labels_changed})
+    monkeypatch.setattr(commands, "information", lambda *args: None)
+
+    def save(doc):
+        source.write_bytes(b"resaved native snapshot")
+        doc.saved.append("save")
+
+    monkeypatch.setattr(commands, "_save_document", save)
+    commands.CheckoutCommand().Activated()
+    assert not commands._test_errors
+    assert authorized and authorized[0][:3] == (document, checkout, client)
+    assert len(document.saved) == int(dirty) + int(labels_changed)
+    assert (workspace.digest(source)[0] == uploaded_hash) == (not dirty and not labels_changed)
+
+
 def test_checkin_uploads_and_releases_without_prompting_for_a_note(commands, monkeypatch):
     monkeypatch.setattr(commands.thumbnail_render, "optional", lambda document: {"png": b"preview"})
     document = Document("/tmp/managed.FCStd")

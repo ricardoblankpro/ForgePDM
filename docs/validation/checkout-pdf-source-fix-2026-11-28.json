@@ -1,0 +1,52 @@
+{
+  "addon": "0.28.1",
+  "source_hash": "ab390692da1ac69e020c27f80c61685e3291c8b7475b2f676c5223dcb268fd64",
+  "pages": [
+    {
+      "page_name": "Page",
+      "page_label": "Page",
+      "filename": "P000007-A-Page.pdf"
+    }
+  ],
+  "checks": [
+    "registered Checkout callback resolves the installed fix",
+    "current saved bytes uploaded with exact hash",
+    "native Check Out / Renew retains the uploaded file bytes",
+    "PDF publication preflight accepts source and live checkout",
+    "actual ForgePDM exporter renders Page from exact server snapshot",
+    "local edits status cleared",
+    "all four original documents, paths, saved bytes and dirty states preserved"
+  ],
+  "dataset_id": "a78a0667-8c50-4d74-8326-d17fe2576baf",
+  "file_id": "92eb7220-2026-48c9-9fd4-eb63a13d7be1",
+  "published_pdf": false,
+  "status": "passed",
+  "date": "2026-11-28",
+  "runtime": {
+    "freecad": "1.1.4",
+    "qt": "6.8.3",
+    "platform": "Linux"
+  },
+  "scope": "Authorized repair of P000007-A; actual native source-pinned export, no PDF publication",
+  "tests": {
+    "addon_passed": 611,
+    "optional_qt_modules_skipped": 7
+  },
+  "installation": {
+    "profiles": [
+      "default",
+      "v1-1"
+    ],
+    "loaded_version": "0.28.1"
+  },
+  "backup": "var/backups/before-p000007-pdf-fix-2026-11-28",
+  "pdf": {
+    "pages": 1,
+    "bytes": 448264,
+    "visual_review": "Drawing views and dimensions render; original template fields preserved. Poppler reports two closepath warnings but renders the complete sheet."
+  },
+  "limits": [
+    "No HTTP PDF publication was performed.",
+    "Other operating systems and FreeCAD versions were not tested."
+  ]
+}

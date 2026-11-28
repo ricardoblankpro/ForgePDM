@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.28.2 — Settle drawing saves and keep mass refresh read-only
+
+- Recompute dimension changes queued after TechDraw background calculations before
+  saving, uploading/checking in or completing a retrieved configuration. Bound retries
+  and reject unsettled drawings before saving/uploading them.
+- Read native material density without the mutable getter that marks solids as
+  changed during background mass refresh, retaining density and assignment checks.
+- Restore clean upload previews and PDF-source readiness for SheetMetal drawings.
+
+## 0.28.1 — Preserve uploaded drawing sources on checkout
+
+- Keep clean working-copy bytes unchanged when obtaining or renewing checkout.
+- Save actual edits and updated tree labels as before; preserve exact uploaded
+  source checks for PDF publication and local status.
+
 ## 0.28.0 — Managed editing sessions
 
 - Preserve checkout provenance and incoming references with separate editable documents.

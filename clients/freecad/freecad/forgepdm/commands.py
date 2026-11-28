@@ -115,8 +115,7 @@ def _save_document(document):
             from . import insertion
 
             insertion.assign_member_ids(document)
-        document.recompute()
-        cad.settle_techdraw(document)
+        cad.recompute_for_save(document)
         if save_as:
             document.saveAs(path)
         else:
@@ -124,7 +123,7 @@ def _save_document(document):
         # Native Save As can retain cached paths relative to the old folder.
         # Refresh on ordinary saves too, to recover copies moved earlier.
         if cad.repair_saved_link_paths(document):
-            cad.settle_techdraw(document)
+            cad.recompute_for_save(document)
             document.save()
     except (OSError, RuntimeError) as exception:
         raise RuntimeError(
@@ -307,11 +306,10 @@ def _save_managed_as(document, path):
         raise workspace.WorkspaceError(
             "The new working-copy path already exists; it was not overwritten"
         )
-    document.recompute()
-    cad.settle_techdraw(document)
+    cad.recompute_for_save(document)
     document.saveAs(path)
     cad.rebase_links(document)
-    cad.settle_techdraw(document)
+    cad.recompute_for_save(document)
     document.save()
     if not os.path.isfile(path):
         raise workspace.WorkspaceError("FreeCAD did not create the managed working copy")
@@ -998,8 +996,11 @@ class CheckoutCommand(Command):
             document = FreeCAD.openDocument(path)
             FreeCAD.setActiveDocument(document.Name)
             document.Label = metadata.ItemNumber + "-" + metadata.RevisionLabel
-        else:
-            path = _save_document(document)
+        elif cad.document_modified(document):
+            # A clean working copy already represents its saved bytes. Saving
+            # again changes native timestamps/TechDraw state and invalidates
+            # the uploaded source pin needed for PDF publication.
+            _save_document(document)
         tree_observer.allow_edit(document, result, client, Session.user)
         if tree_labels.refresh(document)["changed"]:
             _save_document(document)

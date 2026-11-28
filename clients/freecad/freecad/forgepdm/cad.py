@@ -56,6 +56,27 @@ def settle_techdraw(document, timeout=30):
         raise WorkspaceError(failure[0])
 
 
+def recompute_for_save(document, timeout=30, max_passes=5):
+    """Consume dimension touches queued by native HLR before freezing saved bytes."""
+    from time import monotonic
+
+    has_drawing = any(
+        getattr(obj, "TypeId", "").startswith("TechDraw::")
+        for obj in getattr(document, "Objects", ())
+    )
+    deadline = monotonic() + timeout
+    for _ in range(max_passes):
+        document.recompute()
+        settle_techdraw(document, timeout=max(0.001, deadline - monotonic()))
+        if not has_drawing or not document.isTouched():
+            return
+        if monotonic() >= deadline:
+            break
+    raise WorkspaceError(
+        "TechDraw calculations did not settle. Resolve pending drawing changes before saving/uploading."
+    )
+
+
 def rebase_links(document, names=None):
     """Refresh FreeCAD's cached relative paths after changing FileName."""
     for name in [obj.Name for obj in document.Objects]:
@@ -511,11 +532,11 @@ def open_configuration(configuration, set_metadata):
                     else:
                         link.setLink(target)
                     link.Placement = placement
-            document.recompute()
+            recompute_for_save(document)
             metadata = document.getObject("ForgePDM_Metadata")
             if metadata is not None and getattr(metadata, "ItemNumber", "").startswith("P"):
                 physical_materials.refresh(document, metadata)
-                document.recompute()
+                recompute_for_save(document)
             settle_techdraw(document)
             if document.HasPendingTransaction:
                 document.commitTransaction()
@@ -523,8 +544,7 @@ def open_configuration(configuration, set_metadata):
             if presentation["changed"]:
                 # Legacy snapshots get new metadata properties during label
                 # projection. Saving clears GUI Modified, but not feature Touched.
-                document.recompute()
-                settle_techdraw(document)
+                recompute_for_save(document)
             # App.Document.save() can leave Gui.Document.Modified set after our
             # metadata/relink edits. The GUI save clears it only on success.
             Gui.getDocument(document.Name).save()

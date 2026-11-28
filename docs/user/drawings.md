@@ -171,6 +171,11 @@ uploaded source. Export happens from verified isolated copies. Original
 engineering documents, selection and checkout are preserved; publication does
 not automatically check in or synchronize the BOM.
 
+ForgePDM saves wait for drawing calculations and recompute dimensions changed by
+their completion before freezing the upload. If calculations remain pending,
+the save/upload stops with an error; resolve the drawing updates and retry.
+Background mass refresh leaves unchanged materials and geometry clean.
+
 The web **Drawings** tab lists publications for the selected revision, supports
 PDF preview/download and warns when a newer native snapshot exists. Later
 uploads do not rewrite previous PDFs. Released revisions keep their original

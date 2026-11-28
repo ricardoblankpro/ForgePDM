@@ -5,6 +5,14 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Drawing upload settlement
+
+- [Actual registered Check In / Check Out / Upload, preview attachment, idle mass refresh and exact-source PDF export](drawing-upload-settlement-2026-11-28.json)
+
+## Checkout and PDF source preservation
+
+- [Installed checkout fix, saved-byte repair, exact-source PDF export and open-document preservation](checkout-pdf-source-fix-2026-11-28.json)
+
 ## Stable balloon geometry evidence
 
 - [Versioned fingerprints, isolated native PDF reconstruction, strict negative cases and authorized working-copy reconciliation](stable-balloon-fingerprints-2026-11-20.json)

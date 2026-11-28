@@ -21,7 +21,13 @@ def native_uuid(value):
 def density(material):
     import FreeCAD as App
 
-    value = float(material.getPhysicalValue("Density") / App.Units.Quantity("1 kg/m^3"))
+    # getPhysicalValue() writes through a native ShapeMaterial proxy even when
+    # reading. The property dictionary returns detached values without touching
+    # the owning solid during background mass/status refresh.
+    raw = material.PhysicalProperties.get("Density")
+    if raw is None:
+        raise ValueError("material has no valid density")
+    value = float(App.Units.Quantity(raw) / App.Units.Quantity("1 kg/m^3"))
     if not math.isfinite(value) or not 0 < value <= 1000000:
         raise ValueError("material has no valid density")
     return format(Decimal(format(value, ".12g")).normalize(), "f")

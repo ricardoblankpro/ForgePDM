@@ -1,0 +1,79 @@
+{
+  "addon": "0.28.2",
+  "warnings": [],
+  "messages": [
+    "CAD snapshot checked in atomically",
+    "Checkout held until 2026-11-29T05:07:35.718751+00:00. Edit the managed working copy.",
+    "Uploaded the managed CAD snapshot and its exact references."
+  ],
+  "checks": [
+    "ForgePDM_CheckIn registered workflow completes cleanly",
+    "ForgePDM_Checkout registered workflow completes cleanly",
+    "ForgePDM_Upload registered workflow completes cleanly",
+    "saved working bytes equal final uploaded snapshot",
+    "PDF publication preflight accepts current source and checkout",
+    "actual ForgePDM PDF export succeeds from exact uploaded source",
+    "P000007 is clean/current with its owned checkout retained",
+    "all three other documents retain their saved bytes, paths and dirty flags",
+    "384px server preview downloaded with exact source/hash validation",
+    "three repeated mass refreshes and idle observer leave P000007 clean"
+  ],
+  "published_pdf": false,
+  "source_hash": "7940a14e266f7ec72cedfc80c29feee8dfde0c244e4d7ebef485ae251ce6996b",
+  "dataset_id": "c16bdf63-314f-49f2-a0b6-4bfdf2e6edff",
+  "file_id": "aa0f56ee-90b0-4ed2-9576-d54da01c12ac",
+  "pdf": {
+    "filename": "P000007-A-Page.pdf",
+    "pages": 1,
+    "bytes": 448450,
+    "visual_review": "Complete sheet, unfolded/bent views and dimensions including the added 32 mm dimension render. Poppler reports the two existing nonfatal empty-closepath warnings."
+  },
+  "status": "passed",
+  "preview": {
+    "bytes": 7462,
+    "width": 384,
+    "height": 384
+  },
+  "date": "2026-11-28",
+  "runtime": {
+    "freecad": "1.1.4",
+    "qt": "6.8.3",
+    "platform": "Linux"
+  },
+  "scope": "Authorized P000007 repair using actual registered check-in, checkout and upload workflows and real HTTP transfers; exact-source export without PDF publication",
+  "tests": {
+    "addon_passed": 621,
+    "optional_qt_modules_skipped": 7
+  },
+  "installation": {
+    "profiles": [
+      "default",
+      "v1-1"
+    ],
+    "loaded_version": "0.28.2"
+  },
+  "backup": "var/backups/before-p000007-upload-settle-fix-2026-11-28",
+  "root_causes": [
+    "Background TechDraw HLR results touch dimension references after the initial recompute; the original save preserved those pending changes.",
+    "Native ShapeMaterial.getPhysicalValue touches its owning solid even when reading density; idle mass refresh reintroduced unsaved state."
+  ],
+  "reproduction": {
+    "initial_saved_hash_matched_upload": true,
+    "initial_touched_objects": [
+      "Body001_Unfold",
+      "Dimension",
+      "Dimension001",
+      "Dimension002",
+      "Dimension003",
+      "Dimension004",
+      "Dimension006"
+    ],
+    "initial_preview_error": "Save the document before generating its preview",
+    "second_recompute_cleared_dimension_touches": true,
+    "native_material_property_dictionary_read_changed_object": false
+  },
+  "limits": [
+    "No HTTP PDF publication was performed.",
+    "Native acceptance is limited to Linux FreeCAD 1.1.4."
+  ]
+}

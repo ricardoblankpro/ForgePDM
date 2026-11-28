@@ -1,6 +1,7 @@
 """CAD-independent mass arithmetic and native assignment guards with small fake solids."""
 
 import importlib.util
+import sys
 from decimal import Decimal
 from types import SimpleNamespace
 import pytest
@@ -32,6 +33,44 @@ BINDING = {
     "author": "",
     "license": "",
 }
+
+
+@pytest.mark.parametrize("value,expected", [("7800", "7800"), ("7850.5", "7850.5")])
+def test_density_reads_detached_properties_without_mutating_native_proxy(
+    monkeypatch, value, expected
+):
+    from freecad.forgepdm.physical_materials import density
+
+    class NativeMaterial:
+        PhysicalProperties = {"Density": value}
+
+        def getPhysicalValue(self, name):
+            pytest.fail("Native getPhysicalValue touches its owning solid")
+
+    monkeypatch.setitem(
+        sys.modules,
+        "FreeCAD",
+        SimpleNamespace(
+            Units=SimpleNamespace(Quantity=lambda s: 1 if s == "1 kg/m^3" else float(s))
+        ),
+    )
+    assert density(NativeMaterial()) == expected
+
+
+@pytest.mark.parametrize("value", [None, "0", "-1", "inf", "nan", "1000001"])
+def test_detached_density_still_rejects_missing_or_invalid_values(monkeypatch, value):
+    from freecad.forgepdm.physical_materials import density
+
+    material = SimpleNamespace(PhysicalProperties={} if value is None else {"Density": value})
+    monkeypatch.setitem(
+        sys.modules,
+        "FreeCAD",
+        SimpleNamespace(
+            Units=SimpleNamespace(Quantity=lambda s: 1 if s == "1 kg/m^3" else float(s))
+        ),
+    )
+    with pytest.raises(ValueError, match="no valid density"):
+        density(material)
 
 
 class Metadata:

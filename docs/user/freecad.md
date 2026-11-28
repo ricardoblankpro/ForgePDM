@@ -80,6 +80,9 @@ when an older server cannot accept a preview.
 3. Use **Check Out / Renew** on an existing Working revision to obtain or renew
    your lease and prepare an editable working copy. Retrieved snapshots remain
    read-only until a supported working-copy operation prepares another file.
+   A clean existing working copy keeps its saved bytes when checkout is renewed,
+   preserving its uploaded source pin for drawing publication. Actual edits or
+   changed tree labels are saved and require another upload before publication.
 4. Edit and save. **Upload** publishes a native snapshot and keeps the checkout.
    **Check In** saves and atomically publishes the native file, dependency
    manifest and evidence, then releases the checkout. It does not prompt for a

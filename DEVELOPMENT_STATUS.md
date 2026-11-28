@@ -6,7 +6,7 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.28.0**
+- Addon: **0.28.2**
 - Backend package: **0.3.4**
 - Database schema: **21**
 
@@ -62,6 +62,36 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## Drawing save, checkout and PDF source fixes — 2026-11-28
+
+Addon **0.28.2** is installed in both local profiles and loaded in FreeCAD.
+Drawing saves now repeat recompute/TechDraw settlement until pending dimension
+changes are consumed, bounded to five passes and one 30-second calculation budget.
+Unsettled drawings fail before save/upload. The same guard applies to writable
+Save As and retrieved configurations. Native material density reads now use
+detached property values: FreeCAD's mutable `getPhysicalValue()` was marking the
+owning solid as changed during background mass refresh. Density limits, native
+material assignment checks and exact PDF-source hash validation remain enforced.
+
+The earlier **0.28.1** change retains clean bytes on Check Out / Renew. Its native
+acceptance used direct saved-byte upload, so it missed the ordinary save/thumbnail
+path and idle mass-refresh mutation reproduced by the user's next attempt.
+The dated initial evidence is retained with that limited scope.
+
+All **621 addon tests pass** (seven optional Qt modules skipped); lint/format,
+documentation and archive checks pass. Native validation uses the actual retained
+**Check In → Check Out → Upload** callbacks on P000007 and real HTTP transfers,
+with zero preview/local-edit warnings. The final 384px preview is downloaded and
+verified against its source hash. PDF publication preflight and actual export
+from the exact server snapshot pass. Repeated mass refresh and idle observers
+leave P000007 clean/current with its owned checkout retained. All three other
+open documents keep their file bytes, paths and dirty states. No PDF was published.
+Backend/schema are unchanged. Workspace, live unsaved documents and prior profiles
+are retained under `var/backups/before-p000007-upload-settle-fix-2026-11-28`;
+the earlier backup remains available. See
+[complete workflow evidence](docs/validation/drawing-upload-settlement-2026-11-28.json)
+and [initial checkout evidence](docs/validation/checkout-pdf-source-fix-2026-11-28.json).
 
 ## Managed editing delivery — 2026-11-24
 
