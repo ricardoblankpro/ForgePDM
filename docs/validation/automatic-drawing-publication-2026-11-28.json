@@ -1,0 +1,77 @@
+{
+  "addon": "0.29.0",
+  "freecad": [
+    "1",
+    "1",
+    "4",
+    "20260928 (Git shallow)",
+    "Unknown",
+    "2026/09/28 13:46:34",
+    "(HEAD detached at 4fd3bf320)",
+    "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+  ],
+  "qt": "6.8.3",
+  "checks": [
+    "real options dialog enables the remembered native Boolean",
+    "ordinary registered Upload publishes both TechDraw pages",
+    "Upload retains owned checkout and clean saved source",
+    "automatic option is persisted in actual FCStd bytes",
+    "Check In stores a second complete PDF set then releases checkout",
+    "older PDF publications retain their original source file",
+    "lost Upload response recovers without native/PDF duplication",
+    "newer unsaved geometry is preserved by Upload recovery",
+    "recovery acknowledges the original frozen source intent",
+    "PDF renderer failure publishes no CAD/PDF metadata and retains checkout",
+    "retry after renderer correction publishes the new geometry cleanly",
+    "latest PDFs point at the exact final native dataset/file/hash",
+    "automatic normal workflows emitted no preview/local-edit warnings",
+    "disabling the option restores CAD-only Check In",
+    "external component PDF rendering retains exact uploaded child pins",
+    "assembly source remains clean and owned copies are closed",
+    "graph Upload publishes automatic PDFs and retains root checkout",
+    "graph Check In commits its PDFs before releasing root checkout"
+  ],
+  "scope": "Separate temporary FreeCAD profile/process and disposable HTTP database/storage/workspace",
+  "preview_errors": [],
+  "warnings": [],
+  "status": "passed",
+  "date": "2026-11-28",
+  "backend": "0.4.0",
+  "schema": 21,
+  "tests": {
+    "backend_passed": 580,
+    "addon_passed": 636,
+    "optional_qt_modules_skipped": 7,
+    "web_passed": 23
+  },
+  "backup": "var/backups/before-automatic-drawing-publication-2026-11-28",
+  "production_changes": "Software installation/restart only; original CAD, checkout and session state preserved; no user document option enabled or automatic PDF publication performed",
+  "limits": [
+    "One PDF per page; at most 32 pages, 25 MiB each and 100 MiB total PDFs.",
+    "Native validation is limited to Linux FreeCAD 1.1.4 / Qt 6.8.3.",
+    "Existing documents default to manual publication until the option is enabled.",
+    "Schema 21 is unchanged; rollback may retain unreferenced promoted blobs under the existing storage contract."
+  ],
+  "compatibility_guards": [
+    "Combined operations use format-2 journals; legacy format-1 native operations remain supported.",
+    "Saved enabled documents require all native page names in combined transfer; older CAD-only clients receive a clear validation error."
+  ],
+  "installed_runtime": {
+    "addon": "0.29.0",
+    "backend_capability": {
+      "format": 1,
+      "atomic_native_drawings": true
+    },
+    "documents_preserved": 3,
+    "session_preserved": true,
+    "registered_callbacks_current": true,
+    "automatic_option_changed": false
+  },
+  "production_database": {
+    "tables_checked": 45,
+    "changed_tables": [],
+    "integrity": "ok",
+    "foreign_key_errors": 0
+  },
+  "visual_review": "Downloaded a fixture assembly PDF through the authenticated API with hash/size verification; raster inspection confirms the expected projected box geometry."
+}

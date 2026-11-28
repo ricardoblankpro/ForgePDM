@@ -186,6 +186,8 @@ def test_render_exception_restores_native_camera_type_animation_selection_and_fi
 ):
     from freecad.forgepdm import thumbnail_render
 
+    monkeypatch.setitem(sys.modules, "pivy", SimpleNamespace(coin=object()))
+
     source = tmp_path / "model.FCStd"
     source.write_bytes(b"unchanged saved CAD")
     document = SimpleNamespace(Name="model", FileName=str(source), isTouched=lambda: False)

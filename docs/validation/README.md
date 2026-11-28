@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Automatic drawing publication
+
+- [Atomic native/PDF publication, recorded option, lost-response recovery and 18 isolated native/HTTP checks](automatic-drawing-publication-2026-11-28.json)
+
 ## Drawing upload settlement
 
 - [Actual registered Check In / Check Out / Upload, preview attachment, idle mass refresh and exact-source PDF export](drawing-upload-settlement-2026-11-28.json)

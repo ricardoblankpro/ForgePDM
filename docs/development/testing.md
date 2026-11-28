@@ -279,3 +279,20 @@ cancellation with affected parents, re-checkout isolation, child-first check-in,
 exact configuration retrieval and cancellation after publication. These fixture
 members isolate the graph contract; real Fasteners geometry is covered separately
 by copied-document acceptance. Do not run either harness through the user's MCP.
+
+
+### Automatic CAD/PDF native acceptance
+
+`automatic_drawing_publication_gui.run(App, Gui, CASE_DIR)` requires a separate
+FreeCAD process with `FREECAD_USER_HOME` inside a temporary case directory, no
+open documents/session, an extracted addon under `CASE_DIR/addon`, and a private
+`connection.json` for a disposable loopback backend other than production port
+8000. It creates fixture parts/assemblies and uses the actual registered options,
+Upload, Check In and graph callbacks, including the real options dialog.
+
+It covers all-page PDF publication, persisted native options, checkout semantics,
+exact source/component pins, native previews, lost-response recovery preserving
+unsaved edits, injected renderer failure, retry, disabled-option CAD-only behavior,
+and child-first graph publication. It never uses the user's engineering data,
+production login or database. Keep credentials in the temporary fixture only;
+commit only the scrubbed dated report under `docs/validation`.

@@ -307,46 +307,67 @@ def stage_publication(client, plan, path):
     return destination
 
 
-def publish_step(client, plan, path, refs, preview=None):
+def recover_step(client, plan, path):
+    """Resolve a frozen per-document intent before reopening or rendering its CAD."""
     from . import part_checkin
 
     step = plan["steps"][path]
-    node = plan["nodes"][path]
-    identity = node["identity"]
+    staged = step.get("working_path")
+    if not staged:
+        return None
+    identity = plan["nodes"][path]["identity"]
+    value = ws.binding(staged, client.base_url, False)
+    operation = part_checkin._load(
+        value, client, identity["revision_id"], identity["item_id"], plan["actor_id"]
+    )
+    if operation is None:
+        return None
+    expected = step["checkout"]
+    if (
+        operation["expected_checkout_id"],
+        operation["expected_checkout_version"],
+        bool(operation.get("keep_checkout")),
+    ) != (expected["id"], expected["version"], not plan["checkin"]):
+        raise ws.WorkspaceError("Pending native publication differs from the reviewed graph intent")
+    result = part_checkin._resolve(client, value, operation)
+    return _record_published_step(client, plan, path, result, operation.get("references", []))
+
+
+def publish_step(client, plan, path, refs, preview=None, drawings=None):
+    from . import part_checkin
+
+    recovered = recover_step(client, plan, path)
+    if recovered is not None:
+        return recovered
+    step = plan["steps"][path]
+    identity = plan["nodes"][path]["identity"]
     current = client.get_checkout(identity["revision_id"])
     expected = step["checkout"]
     if not current or (current["id"], current["version"]) != (expected["id"], expected["version"]):
-        # An existing committed per-document operation must still be recoverable.
-        value = ws.binding(step["working_path"], client.base_url, False)
-        operation = part_checkin._load(
-            value, client, identity["revision_id"], identity["item_id"], plan["actor_id"]
+        raise ws.WorkspaceError(
+            "Checkout changed after graph review; recover or review the graph again"
         )
-        recovered = None
-        if operation is not None and (
-            operation["expected_checkout_id"],
-            operation["expected_checkout_version"],
-        ) == (expected["id"], expected["version"]):
-            if (
-                client.part_checkin_status(identity["revision_id"], operation["operation_id"])
-                is not None
-            ):
-                recovered = part_checkin._resolve(client, value, operation)
-        if recovered is None:
-            raise ws.WorkspaceError(
-                "Checkout changed after graph review; recover or review the graph again"
-            )
-        result = recovered
-    else:
-        result = part_checkin.checkin(
-            client,
-            step["working_path"],
-            identity["revision_id"],
-            identity["item_id"],
-            plan["actor_id"],
-            refs,
-            preview=preview,
-            keep_checkout=not plan["checkin"],
-        )
+    result = part_checkin.checkin(
+        client,
+        step["working_path"],
+        identity["revision_id"],
+        identity["item_id"],
+        plan["actor_id"],
+        refs,
+        preview=preview,
+        keep_checkout=not plan["checkin"],
+        **({"drawings": drawings} if drawings is not None else {}),
+    )
+    value = ws.binding(step["working_path"], client.base_url, False)
+    operation = part_checkin._load(
+        value, client, identity["revision_id"], identity["item_id"], plan["actor_id"]
+    )
+    return _record_published_step(client, plan, path, result, operation.get("references", []))
+
+
+def _record_published_step(client, plan, path, result, references):
+    step = plan["steps"][path]
+    identity = plan["nodes"][path]["identity"]
     value = ws.binding(path, client.base_url, require_uploaded=False)
     record = result["dataset"]["files"][0]
     if ws.digest(path)[0] == step["hash"]:
@@ -356,10 +377,7 @@ def publish_step(client, plan, path, refs, preview=None):
             working_hash=step["hash"],
             origin_uploaded=True,
             published_source=dict(dataset_id=result["dataset"]["id"], file_id=record["id"]),
-            published_references=[
-                {k: v for k, v in ref.items() if k != "target_path"}
-                for ref in ws.bind_references(client, refs)
-            ],
+            published_references=references,
         )
         if not entry.get("local_generation_id"):
             entry.update(dataset_id=result["dataset"]["id"], file_id=record["id"])

@@ -47,3 +47,5 @@ as a current release gate without checking the current handoff.
 
 - [ADR-032: Complete rigid component insertion](ADR-032-complete-rigid-component-insertion.md)
 - [ADR-033: Managed editing sessions and recoverable cancellation](ADR-033-managed-editing-sessions.md)
+
+- [ADR-034: Automatic PDFs in atomic native publication](ADR-034-automatic-drawing-publication.md)

@@ -9,6 +9,7 @@ from uuid import uuid4
 from forgepdm.application.authorization import AuthorizationService
 from forgepdm.application.descriptions import persist_native_description, read_native_description
 from forgepdm.application.material_evidence import persist_material_evidence, read_material_evidence
+from forgepdm.application.native_drawing_metadata import require_automatic_pages
 from forgepdm.application.physical_materials import persist_mass, read_native_mass
 from forgepdm.application.revisions import RevisionService
 from forgepdm.application.standard_parts import persist_occurrences, read_occurrences
@@ -96,6 +97,8 @@ class DatasetService:
         staged = self.storage.stage(source)
         # Blob promotion precedes the DB commit; a failed commit can leave an orphan blob.
         try:
+            if dataset_type == DatasetType.NATIVE_CAD:
+                require_automatic_pages(staged.path)
             part_mass = (
                 read_native_mass(staged.path) if dataset_type == DatasetType.NATIVE_CAD else None
             )

@@ -1,7 +1,8 @@
 # TechDraw tables and PDF publication
 
 Drawings belong to managed CAD snapshots. A table update changes local CAD;
-PDF publication is a separate, explicit operation against an uploaded source.
+PDF publication can be a separate operation against an uploaded source, or run
+automatically with CAD Upload / Check In when enabled for that document.
 
 ## Insert or update a BOM table
 
@@ -163,7 +164,41 @@ External resources and unsupported SVG references are rejected rather than
 silently reconstructed from arbitrary paths. Use managed retrieval to restore
 an exact drawing configuration.
 
+## Publish PDFs automatically with CAD
+
+On a managed Working document with your checkout, choose **ForgePDM → BOM and
+publishing → Automatic Drawing PDFs…** and enable **Publish all TechDraw pages
+with Upload / Check In**. This option is saved in the document and is off when
+absent. Save the document to retain a changed option; Upload and Check In save it
+as part of their normal workflow. No further PDF confirmation is shown on each
+operation. Disable it through the same command to return to CAD-only publication.
+
+All TechDraw pages are rendered from a frozen copy of the saved native snapshot
+and its exact uploaded component pins. Upload stores CAD and PDFs together and
+retains checkout. Check In stores the complete set and releases checkout only
+when that transaction succeeds. Documents without pages continue normally.
+Existing manual publication remains available. Automatic publication requires
+backend 0.4.0 or later; unsupported servers produce an error instead of silently
+omitting PDFs.
+
+Drawing calculations and linked-balloon validation must succeed before the CAD
+snapshot is published. Correct a drawing/export error and retry while retaining
+your checkout. If a response is lost after transfer, retry the **same command**:
+its durable journal recovers the original frozen CAD/PDF set without duplicates,
+even if newer local edits exist. Those edits remain local and need a subsequent
+operation. Resolve a pending Upload through Upload and a pending Check In through
+Check In before switching commands. Keep journals with workspace backups.
+
+Assembly graph commands apply the option to each document actually published,
+using child-first exact pins. Completed children remain published if a later step
+fails, following the existing graph workflow. Unchanged children are not backfilled.
+The existing limits apply: one PDF per page, 1–32 pages, 25 MiB per PDF and 100 MiB
+of PDFs per operation. Automatic publication does not update frozen BOM tables
+or synchronize the engineering BOM.
+
 ## Publish PDFs
+
+### Manual publication
 
 Save and upload the intended source snapshot first. With an owned Working
 checkout, choose **Publish Drawing PDFs…**, select pages and review the exact
@@ -185,6 +220,6 @@ BOM table before publishing: no automatic stale-table gate is implemented.
 After a timeout, retry publication to recover the original frozen bundle rather
 than rendering newer local edits into an old operation. Keep journals with
 workspace backups. A publication supports 1–32 pages, at most 25 MiB per PDF and
-100 MiB total. Combined PDFs, server rendering and automatic publication during
-check-in are deferred. Source associations attest to the client's verified
-rendering input, not a server-side regeneration of CAD geometry.
+100 MiB total. Combined PDFs and server rendering remain deferred. Source
+associations attest to the client's verified rendering input, not a server-side
+regeneration of CAD geometry.

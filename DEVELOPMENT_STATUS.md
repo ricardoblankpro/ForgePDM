@@ -6,8 +6,8 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.28.2**
-- Backend package: **0.3.4**
+- Addon: **0.29.0**
+- Backend package: **0.4.0**
 - Database schema: **21**
 
 Versions are independent. The backend/server is AGPL-3.0-or-later and the
@@ -44,7 +44,8 @@ An installable Addon Manager distribution source/publication is still separate.
 - Direct/Indented/Flattened BOM reports shared across clients. CAD-to-BOM changes
   remain explicit reviewed direct replacements; quantities/exact pins are retained.
 - Frozen customizable TechDraw BOMs, format-1 direct/format-2 non-direct/format-3 localized/format-4 sorted/format-5 linked/format-6 automatic/format-7 stable-geometry tables,
-  and explicit PDF publication pinned to exact uploaded source bytes. New drawing
+  and manual or configured automatic PDF publication pinned to exact native source
+  bytes. New drawing
   tables default to item-number sorting; configurable ascending/descending order
   preserves nested subtrees, positions, row notes and frozen source evidence.
 - Native TechDraw balloons automatically resolve connected managed component geometry
@@ -62,6 +63,44 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## Automatic drawing publication — 2026-11-28
+
+Addon **0.29.0** is installed in both local profiles and loaded in FreeCAD;
+backend **0.4.0** runs locally with unchanged schema **21**. The new **Automatic
+Drawing PDFs…** document option is off when absent and remembers whether all
+TechDraw pages should accompany Upload / Check In. It applies to normal operations
+and each document actually published by assembly graph commands. Documents without
+pages keep CAD-only behavior; manual publication remains available. See the
+[workflow](docs/user/drawings.md#publish-pdfs-automatically-with-cad) and
+[ADR-034](docs/decisions/ADR-034-automatic-drawing-publication.md).
+
+The client renders a frozen local configuration with exact uploaded dependency
+pins, then journals the native/PDF bundle. The backend stages all bytes and commits
+CAD/manifest, PDFs, exact source links, audit and operation result in one fenced
+transaction. Upload retains checkout; Check In releases it only on success. PDF
+failures prevent native publication, and lost responses recover the original bundle
+without re-rendering or discarding newer edits. Graph recovery resolves per-document
+intent before reopening/rendering its source. A fresh-profile camera wrapper is
+initialized explicitly for native previews. Old APIs, fingerprints, journals and
+manual publication remain compatible; enabled automation requires backend 0.4.0.
+Combined intents use format-2 journals to block older-client recovery, and the
+server rejects CAD-only/incomplete-page transfers for an enabled drawing document.
+
+**580 backend tests, 636 addon tests** (seven optional Qt modules skipped), and
+**23 web tests** pass. **18 isolated native/HTTP checks** use a separate temporary
+FreeCAD profile/process, packaged addon, disposable server and fixture CAD. They
+cover the real option dialog, persisted Boolean, two-page Upload/Check In,
+retained/released checkout, preview availability, frozen-source replay preserving
+unsaved edits, renderer failure, disabled-option behavior, external component pins
+and graph Upload/Check In. Lint/format, docs, manifests and archives pass. Native
+acceptance remains limited to Linux FreeCAD 1.1.4 / Qt 6.8.3.
+
+A verified online database/blob backup, workspace and prior profiles are retained
+under `var/backups/before-automatic-drawing-publication-2026-11-28`. The primary
+FreeCAD session/documents and engineering data are preserved; no user drawing was
+automatically enabled or published during acceptance. See
+[validation evidence](docs/validation/automatic-drawing-publication-2026-11-28.json).
 
 ## Drawing save, checkout and PDF source fixes — 2026-11-28
 

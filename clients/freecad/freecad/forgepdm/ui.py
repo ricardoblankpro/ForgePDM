@@ -18,6 +18,31 @@ def parent_window():
         return None
 
 
+def automatic_drawing_options(enabled):
+    dialog = QtWidgets.QDialog(parent_window())
+    dialog.setWindowTitle("Automatic Drawing PDFs")
+    layout = QtWidgets.QVBoxLayout(dialog)
+    checkbox = QtWidgets.QCheckBox("Publish all TechDraw pages with Upload / Check In", dialog)
+    checkbox.setChecked(enabled)
+    layout.addWidget(checkbox)
+    explanation = QtWidgets.QLabel(
+        "Remembered in this document. CAD and PDFs are stored together; a PDF error keeps your checkout.",
+        dialog,
+    )
+    explanation.setWordWrap(True)
+    layout.addWidget(explanation)
+    buttons = QtWidgets.QDialogButtonBox(
+        QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel
+    )
+    buttons.accepted.connect(dialog.accept)
+    buttons.rejected.connect(dialog.reject)
+    layout.addWidget(buttons)
+    dialog.resize(520, 160)
+    result = checkbox.isChecked() if execute_dialog(dialog) else None
+    dialog.deleteLater()
+    return result
+
+
 def select_drawing_pages(pages):
     dialog = QtWidgets.QDialog(parent_window())
     dialog.setWindowTitle("Publish Drawing PDFs — select pages")

@@ -42,6 +42,7 @@ class ForgePDMWorkbench(Gui.Workbench):
             ("ForgePDM_UpdateFromServer", commands.UpdateFromServerCommand),
             ("ForgePDM_UpdateSelectedComponents", commands.UpdateSelectedComponentsCommand),
             ("ForgePDM_PublishDrawings", commands.PublishDrawingsCommand),
+            ("ForgePDM_AutomaticDrawingPDFs", commands.AutomaticDrawingPDFsCommand),
             ("ForgePDM_RefreshPDMStatus", commands.RefreshPDMStatusCommand),
             ("ForgePDM_ShowBOM", commands.ShowBOMCommand),
             ("ForgePDM_DrawingBOM", commands.DrawingBOMCommand),
@@ -97,6 +98,7 @@ class ForgePDMWorkbench(Gui.Workbench):
                 "LinkBOMBalloon",
                 "CheckBOMBalloonLinks",
                 "PublishDrawings",
+                "AutomaticDrawingPDFs",
             ],
             "Catalog and materials": [
                 "AssignMaterials",

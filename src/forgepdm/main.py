@@ -13,6 +13,7 @@ from forgepdm.api.v1 import (
     localization,
     management,
     materials,
+    native_drawings,
     physical_materials,
     reference_mass,
     routes,
@@ -79,6 +80,7 @@ def create_app(database_path: str | Path | None = None) -> FastAPI:
     app.include_router(management.router)
     app.include_router(tree_status.router)
     app.include_router(drawings.router)
+    app.include_router(native_drawings.router)
     app.include_router(thumbnails.router)
     app.include_router(localization.router)
     app.mount("/app", StaticFiles(directory=Path(__file__).parent / "web", html=True), name="web")

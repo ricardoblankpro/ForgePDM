@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.29.0 — Automatic drawing PDFs with CAD publication
+
+- Add a remembered Automatic Drawing PDFs option per document for all TechDraw pages.
+- Upload and Check In store native CAD, PDFs and exact source links atomically;
+  Upload retains checkout and Check In releases it after successful publication.
+- Stop before native publication on PDF errors; recover frozen bundles after lost
+  responses without duplicates or discarding newer local edits.
+- Apply the option to graph publication steps and recover them before re-rendering.
+- Initialize the native camera wrapper for previews in a fresh FreeCAD profile.
+- Requires backend 0.4.0 for enabled automatic publication; existing CAD-only and
+  manual PDF workflows remain compatible.
+
 ## 0.28.2 — Settle drawing saves and keep mass refresh read-only
 
 - Recompute dimension changes queued after TechDraw background calculations before

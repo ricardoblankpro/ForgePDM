@@ -118,3 +118,33 @@ returns 409. Uploaded files and revision history are retained.
 original actor-scoped result, or null for an unknown operation. Replaying a
 completed cancellation returns its original result without affecting newer leases.
 The client must retain local recovery data until restoration is complete.
+
+
+## Atomic native CAD and drawing PDFs
+
+Backend 0.4.0 adds authenticated `GET /api/v1/capabilities/native-drawings`
+(`format: 1`, `atomic_native_drawings: true`) and multipart
+`POST /api/v1/revisions/{id}/save-native-with-drawings` /
+`checkin-native-with-drawings`. Supply the existing operation UUID, expected
+checkout UUID/version, native SHA-256/byte size, optional change note and
+`references_json`, plus `drawing_pages_json` using the existing ordered drawing
+page descriptors. The uploaded ZIP contains exactly `model.FCStd` followed by
+`drawings.zip`; the latter contains `page_0001.pdf` etc. in descriptor order.
+The configured upload limit bounds the complete outer archive; existing PDF/page
+limits also apply. Native filenames are fixed to `model.FCStd` for this contract.
+
+The response retains the native check-in result and adds `drawings`, the existing
+publication result pinned to the newly created native dataset/file/hash. Native,
+PDF metadata, exact references, source relations, audit and operation result commit
+in one fenced transaction. The save endpoint retains checkout; check-in releases
+it only on success. Use the existing actor-scoped `checkin-operations/{operation}`
+status endpoint to resolve uncertainty; do not substitute the independent manual
+`drawing-operations` workflow for combined intent recovery. The ordered PDF intent
+is included in the check-in fingerprint. Combined client journals use format 2;
+legacy format-1 native journals remain readable. A saved enabled
+`AutomaticDrawingPDFs` Boolean requires all native page names in a combined
+transfer, so an older CAD-only client cannot silently omit configured PDFs.
+Disabled/absent options and pageless documents keep their prior contract.
+Old endpoints, fingerprints, journals,
+manual publication and schema 21 remain supported. See
+[ADR-034](../decisions/ADR-034-automatic-drawing-publication.md).

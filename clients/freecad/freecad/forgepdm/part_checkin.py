@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from . import fcstd, thumbnail_transfer, workspace as ws
+from . import automatic_drawings, fcstd, thumbnail_transfer, workspace as ws
 
 JOURNAL = "part-checkin.json"
 
@@ -24,12 +24,18 @@ def _load(value, client, revision_id, item_id, actor_id):
             "item_id": item_id,
             "actor_id": actor_id,
             "source_path": value["entry"]["path"],
-            "format": 1,
         }.items()
     ):
         raise ws.WorkspaceError(
             "Pending check-in belongs to a different user, server or revision; it was preserved"
         )
+    if operation.get("format") not in (1, 2) or (
+        operation.get("format") == 2
+        and (not operation.get("drawing_pages") or not operation.get("drawing_bundle_hash"))
+    ):
+        raise ws.WorkspaceError("Unsupported or incomplete native publication journal")
+    if operation.get("drawing_pages") and operation["format"] != 2:
+        raise ws.WorkspaceError("Combined CAD/PDF publication requires a format-2 journal")
     if operation.get("state") not in ("prepared", "committed", "acknowledged"):
         raise ws.WorkspaceError("Unknown check-in journal state; it was preserved")
     operation.setdefault("references", [])
@@ -53,9 +59,12 @@ def _guard_current(value, operation):
     current = json.loads(journal.read_text())
     if current.get("references", []) != operation.get("references", []):
         raise ws.WorkspaceError("Pending CAD references changed; journal was preserved")
+    if any(current.get(k) != operation.get(k) for k in ("drawing_pages", "drawing_bundle_hash")):
+        raise ws.WorkspaceError("Pending drawing intent changed; journal was preserved")
     if current.get("thumbnail") != operation.get("thumbnail"):
         raise ws.WorkspaceError("Pending preview intent changed; journal was preserved")
     for field in (
+        "format",
         "operation_id",
         "keep_checkout",
         "content_hash",
@@ -83,6 +92,12 @@ def _resolve(client, value, operation):
             raise ws.WorkspaceError(
                 "The pending check-in snapshot changed; no replacement bytes were uploaded"
             )
+        if operation.get("drawing_pages"):
+            bundle = snapshot.with_name(automatic_drawings.BUNDLE)
+            if ws.digest(bundle, client._checkpoint)[0] != operation.get("drawing_bundle_hash"):
+                raise ws.WorkspaceError(
+                    "Frozen CAD/PDF bundle changed; pending operation was preserved"
+                )
         fcstd.validate(snapshot, operation.get("references", []))
         result = client.upload_part_checkin(str(snapshot), operation)
     dataset = result.get("dataset", {})
@@ -101,6 +116,24 @@ def _resolve(client, value, operation):
             "Check-in result differs from the recorded operation; journal was preserved"
         )
     record = files[0]
+    if operation.get("drawing_pages"):
+        drawing = result.get("drawings") or {}
+        actual = drawing.get("pages", [])
+        if (
+            drawing.get("source_dataset_id") != dataset["id"]
+            or drawing.get("source_file_id") != record["id"]
+            or drawing.get("source_content_hash") != record["content_hash"]
+            or drawing.get("operation_id") != operation["operation_id"]
+            or drawing.get("revision_id") != operation["revision_id"]
+            or len(actual) != len(operation["drawing_pages"])
+            or any(
+                any(p.get(k) != v for k, v in expected.items())
+                for expected, p in zip(operation["drawing_pages"], actual)
+            )
+        ):
+            raise ws.WorkspaceError(
+                "Published PDFs differ from the frozen native/PDF intent; journal was preserved"
+            )
     with ws.locked(value["root"], client.base_url):
         _guard_current(value, operation)
         operation.update(state="committed", result=result)
@@ -156,6 +189,14 @@ def _resolve(client, value, operation):
                 pass
     # Only proven internal sidecars/snapshots may be removed after durable records.
     try:
+        bundle = snapshot.with_name(automatic_drawings.BUNDLE)
+        if (
+            operation.get("drawing_bundle_hash")
+            and bundle.exists()
+            and ws.digest(bundle)[0] == operation["drawing_bundle_hash"]
+        ):
+            bundle.chmod(0o600)
+            bundle.unlink()
         snapshot.chmod(0o600)
         snapshot.unlink()
         snapshot.parent.rmdir()
@@ -164,12 +205,22 @@ def _resolve(client, value, operation):
     return dict(result, local_changes_remain=changed, thumbnail_warning=preview_warning)
 
 
-def resume(client, path, revision_id, item_id, actor_id):
+def resume(client, path, revision_id, item_id, actor_id, keep_checkout=None):
     if not path or ws.working_path(path, client.base_url) is None:
         return None
     value = ws.binding(path, client.base_url, require_uploaded=False)
     with ws.locked(value["root"], client.base_url):
         operation = _load(value, client, revision_id, item_id, actor_id)
+    if (
+        operation
+        and keep_checkout is not None
+        and bool(operation.get("keep_checkout")) != keep_checkout
+    ):
+        if operation["state"] == "acknowledged":
+            return None
+        raise ws.WorkspaceError(
+            "Resolve the pending Upload or Check In using its original command first"
+        )
     if operation and operation["state"] == "acknowledged":
         checkout = client.get_checkout(revision_id)
         if checkout is not None:
@@ -178,9 +229,17 @@ def resume(client, path, revision_id, item_id, actor_id):
 
 
 def checkin(
-    client, path, revision_id, item_id, actor_id, references=(), preview=None, keep_checkout=False
+    client,
+    path,
+    revision_id,
+    item_id,
+    actor_id,
+    references=(),
+    preview=None,
+    keep_checkout=False,
+    drawings=None,
 ):
-    result = resume(client, path, revision_id, item_id, actor_id)
+    result = resume(client, path, revision_id, item_id, actor_id, keep_checkout=keep_checkout)
     if result is not None:
         return result
     checkout = client.get_checkout(revision_id)
@@ -202,12 +261,18 @@ def checkin(
             and (
                 bool(operation.get("keep_checkout")) != keep_checkout
                 or ws.digest(path)[0] != operation["content_hash"]
+                or operation.get("drawing_pages") != (drawings or {}).get("pages")
             )
         ):
             operation = None
         if operation is None:
             bound = ws.bind_references(client, references)
             saved = ws.snapshot(client, path, bound)
+            drawing_fields = (
+                automatic_drawings.freeze_bundle(saved, drawings, bound, client._checkpoint)
+                if drawings is not None
+                else {}
+            )
             thumbnail = thumbnail_transfer.prepare(saved, preview)
             serialized = sorted(
                 [
@@ -219,8 +284,9 @@ def checkin(
             Path(saved["directory"]).chmod(0o700)
             Path(saved["path"]).chmod(0o400)
             operation = dict(
+                **drawing_fields,
                 references=serialized,
-                format=1,
+                format=2 if drawing_fields else 1,
                 state="prepared",
                 server_url=client.base_url,
                 actor_id=actor_id,

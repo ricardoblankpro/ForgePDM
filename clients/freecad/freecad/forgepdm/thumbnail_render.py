@@ -48,6 +48,10 @@ def capture(document):
                 raise ValueError("A linked component is not available for preview")
             linked.append((target, target_path, digest(target_path)))
             pending.append(target)
+    # Initialize the native camera's SWIG wrapper even in a fresh GUI profile
+    # where no other workbench has imported Coin yet.
+    from pivy import coin  # noqa: F401
+
     gui_document = Gui.getDocument(document.Name)
     view = gui_document.activeView()
     if not hasattr(view, "getCamera"):

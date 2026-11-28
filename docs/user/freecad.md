@@ -85,8 +85,10 @@ when an older server cannot accept a preview.
    changed tree labels are saved and require another upload before publication.
 4. Edit and save. **Upload** publishes a native snapshot and keeps the checkout.
    **Check In** saves and atomically publishes the native file, dependency
-   manifest and evidence, then releases the checkout. It does not prompt for a
-   change note; an omitted note preserves the revision note.
+   manifest and evidence, then releases the checkout. When [automatic drawing
+   PDFs](drawings.md#publish-pdfs-automatically-with-cad) are enabled, CAD and all
+   pages are stored together before checkout is released. Check In does not prompt
+   for a change note; an omitted note preserves the revision note.
 5. **Release** makes a checked-in Working revision immutable. An assembly's
    direct components must already be Released. Upload/check-in does not
    synchronize the engineering BOM; use [BOM review](bom.md) separately.

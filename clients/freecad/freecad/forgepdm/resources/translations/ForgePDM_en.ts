@@ -1,6 +1,8 @@
 <TS version="2.1" language="en" sourcelanguage="en">
   <context>
     <name>ForgePDM</name>
+    <message><source>Automatic Drawing PDFs…</source><translation type="unfinished" /></message>
+    <message><source>Remember whether this document publishes all drawing pages with Upload / Check In</source><translation type="unfinished" /></message>
     <message>
       <source>Link BOM Balloon…</source>
       <translation type="unfinished" />

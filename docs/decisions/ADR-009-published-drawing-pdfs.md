@@ -1,6 +1,7 @@
 # ADR-009 — Explicit source-pinned drawing PDF publications
 
-Status: accepted, 2026-11-03.
+Status: accepted, 2026-11-03. Automatic native inclusion is extended by
+[ADR-034](ADR-034-automatic-drawing-publication.md); the standalone workflow remains supported.
 
 TechDraw pages remain part of their native ItemRevision. Publish a separate,
 immutable set of derived PDF datasets rather than introduce drawing items or

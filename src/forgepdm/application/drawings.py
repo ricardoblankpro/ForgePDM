@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
@@ -14,6 +15,11 @@ from forgepdm.infrastructure.storage import UploadTooLarge
 
 MAX_PDF_BYTES = 25 * 1024**2
 MAX_BUNDLE_BYTES = 100 * 1024**2
+
+
+def _digest(value):
+    if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None:
+        raise ValueError("invalid drawing SHA-256 hash")
 
 
 class LimitedReader:
@@ -55,12 +61,13 @@ class DrawingService:
         if type(version) is not int or version < 1:
             raise ValueError("checkout version must be a positive integer")
 
-        def digest(value):
-            if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None:
-                raise ValueError("invalid drawing SHA-256 hash")
+        _digest(intent["source_content_hash"])
+        intent["pages"] = DrawingService.normalize_pages(intent["pages"])
+        return intent
 
-        digest(intent["source_content_hash"])
-        pages = intent["pages"]
+    @staticmethod
+    def normalize_pages(pages):
+        pages = json.loads(json.dumps(pages))
         if not isinstance(pages, list) or not 1 <= len(pages) <= 32:
             raise ValueError("publish between 1 and 32 drawing pages")
         names = set()
@@ -91,12 +98,12 @@ class DrawingService:
             page["filename"] = _safe_filename(page["filename"])
             if not page["filename"].lower().endswith(".pdf"):
                 raise ValueError("drawing filename must end in .pdf")
-            digest(page["content_hash"])
+            _digest(page["content_hash"])
             if type(page["byte_size"]) is not int or not 1 <= page["byte_size"] <= MAX_PDF_BYTES:
                 raise ValueError("PDF size must be between 1 byte and 25 MiB")
         if sum(page["byte_size"] for page in pages) > MAX_BUNDLE_BYTES:
             raise ValueError("drawing PDFs exceed 100 MiB")
-        return intent
+        return pages
 
     def _source(self, connection, revision_id, intent):
         row = connection.execute(
@@ -159,17 +166,31 @@ class DrawingService:
             self.authorization.require_read_revision(user, revision_id, connection)
             if self._existing(connection, user, intent["operation_id"], fingerprint) is None:
                 self._gate(connection, user, revision_id, intent)
+        with self.stage_pages(source, intent["pages"]) as (staged, keys):
+            with self.database.transaction() as connection:
+                self.authorization.require_read_revision(user, revision_id, connection)
+                existing = self._existing(connection, user, intent["operation_id"], fingerprint)
+                if existing is not None:
+                    return existing
+                self._gate(connection, user, revision_id, intent)
+                return self.record(
+                    connection, user, revision_id, intent, staged, keys, datetime.now(UTC)
+                )
+
+    @contextmanager
+    def stage_pages(self, source, pages):
+        """Validate/promote all frozen pages before exposing any metadata."""
         bundle = self.storage.stage(LimitedReader(source, MAX_BUNDLE_BYTES + 65536))
         staged = []
         try:
             with ZipFile(bundle.path) as archive:
                 infos = archive.infolist()
-                expected = [f"page_{index:04d}.pdf" for index in range(1, len(intent["pages"]) + 1)]
+                expected = [f"page_{index:04d}.pdf" for index in range(1, len(pages) + 1)]
                 if [entry.filename for entry in infos] != expected:
                     raise ValueError("drawing bundle members do not match the reviewed page order")
                 if sum(entry.file_size for entry in infos) > MAX_BUNDLE_BYTES:
                     raise UploadTooLarge("drawing PDFs exceed the total size limit")
-                for info, page in zip(infos, intent["pages"], strict=True):
+                for info, page in zip(infos, pages, strict=True):
                     if (
                         info.is_dir()
                         or info.file_size != page["byte_size"]
@@ -193,108 +214,116 @@ class DrawingService:
             keys = [self.storage.promote(blob) for blob in staged]
             for key, blob in zip(keys, staged, strict=True):
                 self.storage.verify(key, blob.content_hash, blob.byte_size)
-            with self.database.transaction() as connection:
-                self.authorization.require_read_revision(user, revision_id, connection)
-                existing = self._existing(connection, user, intent["operation_id"], fingerprint)
-                if existing is not None:
-                    return existing
-                source_record = self._gate(connection, user, revision_id, intent)
-                identifier, now = str(uuid4()), datetime.now(UTC)
-                pages = []
-                for index, (page, blob, key) in enumerate(
-                    zip(intent["pages"], staged, keys, strict=True), 1
-                ):
-                    dataset_id, file_id = str(uuid4()), str(uuid4())
-                    connection.execute(
-                        "INSERT INTO files(id,content_hash,byte_size,media_type,original_filename,storage_key,created_by,created_at) VALUES (?,?,?,'application/pdf',?,?,?,?)",
-                        (
-                            file_id,
-                            blob.content_hash,
-                            blob.byte_size,
-                            page["filename"],
-                            key,
-                            user.id,
-                            now.isoformat(),
-                        ),
-                    )
-                    connection.execute(
-                        "INSERT INTO datasets(id,revision_id,dataset_type,name,created_by,created_at) VALUES (?,?,'drawing',?,?,?)",
-                        (dataset_id, revision_id, page["page_label"], user.id, now.isoformat()),
-                    )
-                    connection.execute(
-                        "INSERT INTO dataset_files(dataset_id,file_id,position) VALUES (?,?,0)",
-                        (dataset_id, file_id),
-                    )
-                    pages.append(
-                        {
-                            "page_name": page["page_name"],
-                            "page_label": page["page_label"],
-                            "position": index,
-                            "dataset_id": dataset_id,
-                            "file_id": file_id,
-                            "filename": page["filename"],
-                            "content_hash": blob.content_hash,
-                            "byte_size": blob.byte_size,
-                        }
-                    )
-                result = {
-                    "id": identifier,
-                    "operation_id": intent["operation_id"],
-                    "revision_id": revision_id,
-                    "source_dataset_id": intent["source_dataset_id"],
-                    "source_file_id": intent["source_file_id"],
-                    "source_content_hash": intent["source_content_hash"],
-                    "source_created_at": source_record["created_at"],
-                    "created_at": now.isoformat(),
-                    "pages": pages,
-                }
-                connection.execute(
-                    "INSERT INTO drawing_publications(id,revision_id,source_dataset_id,source_file_id,created_by,created_at,operation_id,fingerprint,result_json) VALUES (?,?,?,?,?,?,?,?,?)",
-                    (
-                        identifier,
-                        revision_id,
-                        intent["source_dataset_id"],
-                        intent["source_file_id"],
-                        user.id,
-                        now.isoformat(),
-                        intent["operation_id"],
-                        fingerprint,
-                        json.dumps(result),
-                    ),
-                )
-                for page in pages:
-                    connection.execute(
-                        "INSERT INTO drawing_pages(publication_id,dataset_id,file_id,page_name,page_label,position) VALUES (?,?,?,?,?,?)",
-                        (
-                            identifier,
-                            page["dataset_id"],
-                            page["file_id"],
-                            page["page_name"],
-                            page["page_label"],
-                            page["position"],
-                        ),
-                    )
-                self.revisions._audit(
-                    connection,
-                    user.id,
-                    "drawing.published",
-                    "ItemRevision",
-                    revision_id,
-                    now,
-                    {
-                        "publication_id": identifier,
-                        "source_dataset_id": intent["source_dataset_id"],
-                        "source_file_id": intent["source_file_id"],
-                        "page_count": len(pages),
-                    },
-                )
-                return result
+            yield staged, keys
         except (BadZipFile, RuntimeError) as error:
             raise ValueError("drawing bundle is not a readable PDF archive") from error
         finally:
             bundle.path.unlink(missing_ok=True)
             for blob in staged:
                 blob.path.unlink(missing_ok=True)
+
+    def record(self, connection, user, revision_id, intent, staged, keys, now):
+        """Record validated pages in an already authorized caller transaction."""
+        intent = self.normalize(intent)
+        fingerprint = hashlib.sha256(
+            json.dumps(
+                dict(revision_id=revision_id, **intent), sort_keys=True, separators=(",", ":")
+            ).encode()
+        ).hexdigest()
+        existing = self._existing(connection, user, intent["operation_id"], fingerprint)
+        if existing is not None:
+            return existing
+        source_record = self._source(connection, revision_id, intent)
+        identifier = str(uuid4())
+        pages = []
+        for index, (page, blob, key) in enumerate(
+            zip(intent["pages"], staged, keys, strict=True), 1
+        ):
+            dataset_id, file_id = str(uuid4()), str(uuid4())
+            connection.execute(
+                "INSERT INTO files(id,content_hash,byte_size,media_type,original_filename,storage_key,created_by,created_at) VALUES (?,?,?,'application/pdf',?,?,?,?)",
+                (
+                    file_id,
+                    blob.content_hash,
+                    blob.byte_size,
+                    page["filename"],
+                    key,
+                    user.id,
+                    now.isoformat(),
+                ),
+            )
+            connection.execute(
+                "INSERT INTO datasets(id,revision_id,dataset_type,name,created_by,created_at) VALUES (?,?,'drawing',?,?,?)",
+                (dataset_id, revision_id, page["page_label"], user.id, now.isoformat()),
+            )
+            connection.execute(
+                "INSERT INTO dataset_files(dataset_id,file_id,position) VALUES (?,?,0)",
+                (dataset_id, file_id),
+            )
+            pages.append(
+                {
+                    "page_name": page["page_name"],
+                    "page_label": page["page_label"],
+                    "position": index,
+                    "dataset_id": dataset_id,
+                    "file_id": file_id,
+                    "filename": page["filename"],
+                    "content_hash": blob.content_hash,
+                    "byte_size": blob.byte_size,
+                }
+            )
+        result = {
+            "id": identifier,
+            "operation_id": intent["operation_id"],
+            "revision_id": revision_id,
+            "source_dataset_id": intent["source_dataset_id"],
+            "source_file_id": intent["source_file_id"],
+            "source_content_hash": intent["source_content_hash"],
+            "source_created_at": source_record["created_at"],
+            "created_at": now.isoformat(),
+            "pages": pages,
+        }
+        connection.execute(
+            "INSERT INTO drawing_publications(id,revision_id,source_dataset_id,source_file_id,created_by,created_at,operation_id,fingerprint,result_json) VALUES (?,?,?,?,?,?,?,?,?)",
+            (
+                identifier,
+                revision_id,
+                intent["source_dataset_id"],
+                intent["source_file_id"],
+                user.id,
+                now.isoformat(),
+                intent["operation_id"],
+                fingerprint,
+                json.dumps(result),
+            ),
+        )
+        for page in pages:
+            connection.execute(
+                "INSERT INTO drawing_pages(publication_id,dataset_id,file_id,page_name,page_label,position) VALUES (?,?,?,?,?,?)",
+                (
+                    identifier,
+                    page["dataset_id"],
+                    page["file_id"],
+                    page["page_name"],
+                    page["page_label"],
+                    page["position"],
+                ),
+            )
+        self.revisions._audit(
+            connection,
+            user.id,
+            "drawing.published",
+            "ItemRevision",
+            revision_id,
+            now,
+            {
+                "publication_id": identifier,
+                "source_dataset_id": intent["source_dataset_id"],
+                "source_file_id": intent["source_file_id"],
+                "page_count": len(pages),
+            },
+        )
+        return result
 
     def list_revision(self, user, revision_id):
         with self.database.connection() as connection:

@@ -343,6 +343,52 @@ def _editable(client, metadata):
     return revision
 
 
+def _prepare_automatic_drawings(client, document, references):
+    from . import automatic_drawings, drawing_export
+
+    if not automatic_drawings.enabled(document):
+        return None
+    metadata = _require_metadata(document)
+    pages = automatic_drawings.page_records(document, metadata)
+    if not pages:
+        return None
+    name, revision_id, path = document.Name, metadata.RevisionId, document.FileName
+    yield Request("Checking automatic PDF publication support…", client.native_drawing_capabilities)
+    current = _guard_document(name, revision_id)
+    if (
+        cad.document_modified(current)
+        or current.FileName != path
+        or cad.capture(current) != references
+    ):
+        raise workspace.WorkspaceError("CAD changed while preparing automatic drawing PDFs")
+    nodes = cad.capture_graph(current)
+    plan = yield Request(
+        "Freezing exact drawing source configuration…",
+        automatic_drawings.prepare,
+        (client, path, nodes),
+    )
+    try:
+        current = _guard_document(name, revision_id)
+        if cad.document_modified(current) or workspace.digest(path)[0] != plan["source_hash"]:
+            raise workspace.WorkspaceError("CAD changed before automatic PDF rendering")
+        drawing_export.export(plan["configuration"], pages, plan["directory"], _set_metadata)
+        current = _guard_document(name, revision_id)
+        if (
+            cad.document_modified(current)
+            or current.FileName != path
+            or cad.capture(current) != references
+            or workspace.digest(path)[0] != plan["source_hash"]
+        ):
+            raise workspace.WorkspaceError("CAD changed during automatic PDF rendering; retry")
+        return (
+            yield Request(
+                "Freezing automatic drawing PDFs…", automatic_drawings.finish, (client, plan, pages)
+            )
+        )
+    finally:
+        workspace.incomplete(plan["configuration"])
+
+
 def _upload_native(client, document, path, references):
     if cad.capture(document) != references:
         raise workspace.WorkspaceError(
@@ -353,13 +399,36 @@ def _upload_native(client, document, path, references):
     yield from _prepare_description(client, document, metadata)
     tree_labels.refresh(document)
     _save_document(document)
+    drawings = yield from _prepare_automatic_drawings(client, document, references)
     preview = thumbnail_render.optional(document)
-    result = yield Request(
-        "Uploading verified native CAD snapshot…",
-        client.upload_native,
-        (path, metadata.RevisionId, metadata.ItemId, references, preview),
-        mutates=True,
-    )
+    if drawings is not None:
+        result = yield Request(
+            "Uploading CAD and drawing PDFs atomically…",
+            client.save_native_with_drawings,
+            (
+                path,
+                metadata.RevisionId,
+                metadata.ItemId,
+                (Session.user or {}).get("id"),
+                references,
+                preview,
+                drawings,
+            ),
+            mutates=True,
+        )
+        result = dict(
+            result["dataset"],
+            local_changes_remain=result.get("local_changes_remain"),
+            thumbnail_warning=result.get("thumbnail_warning"),
+            drawings=result.get("drawings"),
+        )
+    else:
+        result = yield Request(
+            "Uploading verified native CAD snapshot…",
+            client.upload_native,
+            (path, metadata.RevisionId, metadata.ItemId, references, preview),
+            mutates=True,
+        )
     if result.get("thumbnail_warning") or preview is None:
         warning(
             "ForgePDM",
@@ -912,6 +981,23 @@ class UploadCommand(Command):
                 if project is None:
                     return
         else:
+            recovered = yield Request(
+                "Recovering previous CAD/PDF upload…",
+                client.resume_native_save,
+                (
+                    document.FileName,
+                    metadata.RevisionId,
+                    metadata.ItemId,
+                    (Session.user or {}).get("id"),
+                ),
+                mutates=True,
+            )
+            if recovered is not None:
+                information(
+                    "ForgePDM",
+                    "The previous upload and its drawing PDFs were confirmed. Current local edits were preserved; your checkout is retained.",
+                )
+                return
             yield from _editable(client, metadata)
         document = _guard_document(document_name)
         if not (yield from _associate_fasteners(client, document)):
@@ -950,8 +1036,15 @@ class UploadCommand(Command):
                 ServerUrl=client.base_url,
             )
             _save_document(document)
-        yield from _upload_native(client, document, path, references)
-        information("ForgePDM", "Uploaded the managed CAD snapshot and its exact references.")
+        result = yield from _upload_native(client, document, path, references)
+        information(
+            "ForgePDM",
+            "Uploaded CAD and {} drawing PDF(s). Your checkout is retained.".format(
+                len(result["drawings"]["pages"])
+            )
+            if result.get("drawings")
+            else "Uploaded the managed CAD snapshot and its exact references.",
+        )
 
 
 class CheckoutCommand(Command):
@@ -1084,11 +1177,15 @@ class CheckInCommand(Command):
         tree_labels.refresh(document)
         yield from _prepare_description(client, document, metadata)
         _save_document(document)
+        drawings = yield from _prepare_automatic_drawings(client, document, references)
         preview = thumbnail_render.optional(document)
         result = yield Request(
-            "Checking in verified CAD snapshot…",
+            "Checking in CAD and drawing PDFs…"
+            if drawings is not None
+            else "Checking in verified CAD snapshot…",
             client.checkin_part,
             (path, revision_id, metadata.ItemId, actor_id, references, preview),
+            kwargs={"drawings": drawings} if drawings is not None else {},
             mutates=True,
         )
         if result.get("thumbnail_warning") or preview is None:
@@ -1104,7 +1201,14 @@ class CheckInCommand(Command):
                 "The snapshot was checked in. Local edits remain and were not included.",
             )
         else:
-            information("ForgePDM", "CAD snapshot checked in atomically")
+            information(
+                "ForgePDM",
+                "CAD and {} drawing PDF(s) checked in atomically.".format(
+                    len(result["drawings"]["pages"])
+                )
+                if result.get("drawings")
+                else "CAD snapshot checked in atomically",
+            )
         return
 
 
@@ -2024,6 +2128,35 @@ def _synchronize_bom(client, revision_id):
         cancellable=False,
     )
     information("ForgePDM", "The reviewed engineering BOM was synchronized.")
+
+
+class AutomaticDrawingPDFsCommand(Command):
+    icon_name = "automatic-drawings"
+    menu_text = "Automatic Drawing PDFs…"
+    tooltip = "Remember whether this document publishes all drawing pages with Upload / Check In"
+    needs_document = True
+
+    def action(self):
+        from . import automatic_drawings
+        from .ui import automatic_drawing_options
+
+        client = Session.require_client()
+        document = _require_document()
+        metadata = _require_metadata(document)
+        name, revision = document.Name, metadata.RevisionId
+        yield from _editable(client, metadata)
+        yield from _authorize_tree_labels(client, document)
+        value = automatic_drawing_options(automatic_drawings.enabled(document))
+        if value is None:
+            return
+        document = _guard_document(name, revision)
+        # Recheck after the dialog; a lease may have expired while it was open.
+        yield from _authorize_tree_labels(client, document)
+        metadata = _require_metadata(document)
+        if not hasattr(metadata, automatic_drawings.PROPERTY):
+            metadata.addProperty("App::PropertyBool", automatic_drawings.PROPERTY, "ForgePDM")
+        setattr(metadata, automatic_drawings.PROPERTY, value)
+        metadata.setEditorMode(automatic_drawings.PROPERTY, 1)
 
 
 class PublishDrawingsCommand(Command):
@@ -3410,6 +3543,18 @@ class UploadAssemblyGraphCommand(Command):
             if not step["needs_publication"]:
                 step.update(published_path=path, state="complete")
                 continue
+            recovered = yield Request(
+                "Recovering frozen CAD/PDF publication…",
+                managed_session.recover_step,
+                (client, plan, path),
+                mutates=True,
+                cancellable=False,
+            )
+            if recovered is not None:
+                if self.checkin:
+                    tree_observer.revoke_revision(plan["nodes"][path]["identity"]["revision_id"])
+                yield from _open_published_graph_step(client, plan, path)
+                continue
             staged = yield Request(
                 "Preparing exact saved document…",
                 managed_session.stage_publication,
@@ -3438,11 +3583,13 @@ class UploadAssemblyGraphCommand(Command):
                 raise workspace.WorkspaceError(
                     "Native references differ from the reviewed publication graph"
                 )
+            drawings = yield from _prepare_automatic_drawings(client, doc, refs)
             preview = thumbnail_render.optional(doc)
             yield Request(
                 "Publishing " + plan["nodes"][path]["identity"]["item_number"] + "…",
                 managed_session.publish_step,
                 (client, plan, path, refs, preview),
+                kwargs={"drawings": drawings} if drawings is not None else {},
                 mutates=True,
                 cancellable=False,
             )

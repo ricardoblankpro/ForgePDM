@@ -593,6 +593,11 @@ class ForgePDMClient:
                 return None
             raise
 
+    def list_drawings(self, revision_id):
+        return self._json_request(
+            "GET", "/api/v1/revisions/{}/drawings".format(self._quote(revision_id))
+        )
+
     def upload_drawing_publication(self, revision_id, bundle, intent):
         return self._multipart_file(
             "/api/v1/revisions/{}/drawings".format(self._quote(revision_id)),
@@ -732,6 +737,18 @@ class ForgePDMClient:
         )
         if operation.get("keep_checkout"):
             suffix = "save-native-with-references"
+        if operation.get("drawing_pages"):
+            from .automatic_drawings import BUNDLE
+
+            fields.append(
+                ("drawing_pages_json", json.dumps(operation["drawing_pages"], sort_keys=True))
+            )
+            snapshot_path = os.path.join(os.path.dirname(snapshot_path), BUNDLE)
+            suffix = (
+                "save-native-with-drawings"
+                if operation.get("keep_checkout")
+                else "checkin-native-with-drawings"
+            )
         try:
             return self._multipart_file(
                 "/api/v1/revisions/{}/{}".format(self._quote(operation["revision_id"]), suffix),
@@ -739,7 +756,11 @@ class ForgePDMClient:
                 fields,
             )
         except ForgePDMError as error:
-            if operation.get("references") and error.status == 404 and str(error) == "Not Found":
+            if (
+                (operation.get("references") or operation.get("drawing_pages"))
+                and error.status == 404
+                and str(error) == "Not Found"
+            ):
                 raise ForgePDMError(
                     "Update/restart the backend: atomic CAD reference check-in is unavailable",
                     code="unsupported_server",
@@ -749,17 +770,63 @@ class ForgePDMClient:
     def resume_part_checkin(self, path, revision_id, item_id, actor_id):
         from .part_checkin import resume
 
-        return resume(self, path, revision_id, item_id, actor_id)
+        return resume(self, path, revision_id, item_id, actor_id, keep_checkout=False)
 
     def abandon_part_checkin(self, path, revision_id, item_id, actor_id):
         from .part_checkin import abandon
 
         return abandon(self, path, revision_id, item_id, actor_id)
 
-    def checkin_part(self, path, revision_id, item_id, actor_id, references=(), preview=None):
+    def checkin_part(
+        self, path, revision_id, item_id, actor_id, references=(), preview=None, drawings=None
+    ):
         from .part_checkin import checkin
 
-        return checkin(self, path, revision_id, item_id, actor_id, references, preview)
+        return checkin(
+            self, path, revision_id, item_id, actor_id, references, preview, drawings=drawings
+        )
+
+    def native_drawing_capabilities(self):
+        try:
+            result = self._json_request("GET", "/api/v1/capabilities/native-drawings")
+        except ForgePDMError as error:
+            if error.status == 404:
+                raise ForgePDMError(
+                    "Update/restart the backend to publish drawing PDFs with Upload / Check In",
+                    code="unsupported_server",
+                ) from error
+            raise
+        if (
+            not isinstance(result, dict)
+            or result.get("format") != 1
+            or result.get("atomic_native_drawings") is not True
+        ):
+            raise ForgePDMError(
+                "The server does not support atomic CAD/PDF publication", code="unsupported_server"
+            )
+        return result
+
+    def resume_native_save(self, path, revision_id, item_id, actor_id):
+        from .part_checkin import resume
+
+        return resume(self, path, revision_id, item_id, actor_id, keep_checkout=True)
+
+    def save_native_with_drawings(
+        self, path, revision_id, item_id, actor_id, references, preview, drawings
+    ):
+        from .part_checkin import checkin
+
+        return checkin(
+            self,
+            path,
+            revision_id,
+            item_id,
+            actor_id,
+            references,
+            preview,
+            keep_checkout=True,
+            drawings=drawings,
+        )
 
     def download_file(self, file_id, destination, expected_hash=None, expected_size=None):
         if not self.token:
