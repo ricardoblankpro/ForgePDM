@@ -1,0 +1,73 @@
+{
+  "date": "2026-11-29",
+  "addon_version": "0.29.5",
+  "native_http": {
+    "freecad": [
+      "1",
+      "1",
+      "4",
+      "20260928 (Git shallow)",
+      "Unknown",
+      "2026/09/28 13:46:34",
+      "(HEAD detached at 4fd3bf320)",
+      "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+    ],
+    "checks": [
+      "initial upload is current",
+      "second user checked in changed geometry",
+      "component update requires owned parent checkout",
+      "Old component has actual unsaved geometry edits",
+      "BOM synchronization still rejects modified component geometry",
+      "Saving the parent leaves the old source edits unsaved",
+      "component review cancellation preserves targets",
+      "component cancellation cleans retrieved documents",
+      "selected component adopts other user's same-revision geometry",
+      "unselected component keeps original geometry and target",
+      "component revision remains unchanged",
+      "occurrence UUIDs preserved",
+      "component placements preserved",
+      "same-revision occurrence labels preserved",
+      "grounded joint preserved",
+      "parent stays modified for inspection",
+      "parent file and source file bytes untouched",
+      "component update does not publish parent or BOM",
+      "component update preserves parent checkout",
+      "Snapshot update preserves the old component document and its unsaved geometry",
+      "The second occurrence can also adopt the server snapshot while old edits stay open",
+      "Adoption does not publish or overwrite the dirty old part",
+      "explicit check-in persists mixed exact snapshot pins",
+      "server manifest matches reviewed occurrence pins",
+      "current selected occurrence reports no update",
+      "component HTTP work stays off GUI thread",
+      "user documents preserved",
+      "user file hashes preserved"
+    ],
+    "scope": "Real FreeCAD geometry, disposable HTTP DB/storage, two users and workspaces; automated review choices",
+    "status": "passed"
+  },
+  "installed": {
+    "addon": "0.29.5",
+    "module": "/home/ricardoblank/.local/share/FreeCAD/v1-1/Mod/ForgePDM/freecad/forgepdm/cad.py",
+    "active_assembly": "A000003",
+    "snapshot_identity_capture_succeeds": true,
+    "captured_references": 6,
+    "strict_bom_guard_retained": true,
+    "open_documents_preserved": 5,
+    "saved_bytes_links_placements_bindings_object_and_dirty_states_preserved": true,
+    "active_document_and_session_preserved": true,
+    "production_adoption_upload_checkin_or_bom_sync": false
+  },
+  "automated": {
+    "addon": "700 passed, 7 optional Qt modules skipped",
+    "lint_format_manifest_archive": "passed"
+  },
+  "backup": "var/backups/before-snapshot-update-source-preservation-2026-11-29",
+  "backend_or_schema_change": false,
+  "production_http_mutations": false,
+  "limitations": [
+    "Linux FreeCAD 1.1.4 native acceptance only",
+    "The native/HTTP test uses disposable data and automated review choices",
+    "Only same-revision server snapshot updates opt into identity capture of modified old components; other replacement modes and ordinary BOM capture keep their existing guards",
+    "The parent must still be saved and checked out; saved source hashes, exact pins and structural/reference guards remain checked"
+  ]
+}

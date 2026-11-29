@@ -321,12 +321,14 @@ def validate_fastener_membership(document, obj):
             raise WorkspaceError("Fasteners in nested local groups require a dedicated BOM adapter")
 
 
-def capture_bom(document, allow_incomplete=False):
+def capture_bom(document, allow_incomplete=False, *, allow_modified_components=False):
     """Capture candidate direct occurrences; internal links resolve to external pins.
 
     Plain groups/parts organize occurrences in this document. Linked external
     assemblies are single components; their documents are never flattened.
     Selection of engineering components happens in the review dialog.
+    Snapshot replacement may capture identities while preserving modified source
+    documents. This does not authorize their geometry for BOM synchronization.
     """
     from . import insertion
 
@@ -396,7 +398,9 @@ def capture_bom(document, allow_incomplete=False):
                     getattr(target_document, "Label", target_document.FileName)
                 )
             )
-        if document_modified(target_document) and not allow_incomplete:
+        if document_modified(target_document) and not (
+            allow_incomplete or allow_modified_components
+        ):
             component = getattr(metadata, "ItemNumber", "") or target_document.FileName
             revision = getattr(metadata, "RevisionLabel", "")
             raise WorkspaceError(

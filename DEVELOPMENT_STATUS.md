@@ -6,7 +6,7 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.29.4**
+- Addon: **0.29.5**
 - Backend package: **0.4.0**
 - Database schema: **21**
 
@@ -65,6 +65,36 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## Snapshot updates preserve modified old sources — 2026-11-29
+
+Addon **0.29.5** separates same-revision component snapshot identity capture from
+BOM synchronization's unsaved-component guard. **Update Selected Components from
+Server / Manage Component → Update snapshot of the same revision** can adopt the
+reviewed uploaded snapshot while preserving the old component document and its
+unsaved state. The parent must still be saved, editable and checked out; selected
+occurrences, exact saved pins and all structural/review-race checks remain verified.
+Ordinary BOM capture, other replacement modes and source-file integrity rules are
+unchanged. No old-source save/upload, edit discard or revision substitution occurs.
+
+**700 addon tests pass** (seven optional Qt modules skipped). **28 native/HTTP
+checks** run with the packaged addon in a separate FreeCAD 1.1.4 process/profile
+against a disposable server with two users/workspaces. An old part retains actual
+unsaved geometry while one occurrence adopts the newer server upload, the other
+keeps the old source, and then the second is updated. The test verifies parent
+checkout, cancellation, positions, occurrence identities, joint preservation,
+unchanged old source bytes/dataset count, strict BOM rejection and final explicit
+check-in manifest pins. Backend **0.4.0** and schema **21** are unchanged. See
+[validation evidence](docs/validation/snapshot-update-source-preservation-2026-11-29.json).
+
+The update is installed in both profiles and loaded in FreeCAD. Read-only capture
+of the user's active assembly now succeeds in snapshot-update mode while ordinary
+BOM capture still reports its unsaved old component. Five open documents retain
+saved bytes, link/placement/binding/object states and dirty flags; the active
+document and authenticated session are preserved. No production component adoption,
+upload/check-in or BOM synchronization was performed. Prior profiles and saved CAD
+copies are under `var/backups/before-snapshot-update-source-preservation-2026-11-29`.
+Lint/format, docs and addon manifest/archive checks pass.
 
 ## Automatic balloon refresh — 2026-11-29
 

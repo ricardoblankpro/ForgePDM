@@ -48,6 +48,37 @@ def test_dirty_component_error_identifies_item_and_revision():
         cad.capture_bom(root)
 
 
+def test_snapshot_update_can_capture_identities_without_changing_unsaved_sources():
+    root, child, first, second = documents()
+    expected = cad.capture_bom(root)
+    child.isTouched = lambda: True
+    assert cad.capture_bom(root, allow_modified_components=True) == expected
+    assert child.isTouched()
+    assert first.LinkedObject.Document is child
+    with pytest.raises(WorkspaceError, match="unsaved changes"):
+        cad.capture_bom(root)
+
+
+@pytest.mark.parametrize("fault", ["array", "cycle", "missing", "subelement", "local", "proxy"])
+def test_snapshot_identity_capture_keeps_other_reference_guards(fault):
+    root, child, first, second = documents()
+    child.isTouched = lambda: True
+    if fault == "array":
+        first.ElementCount = 2
+    elif fault == "cycle":
+        first.LinkedObject = second
+    elif fault == "missing":
+        first.LinkedObject = None
+    elif fault == "subelement":
+        first.LinkedObject = (first.LinkedObject, ["Face1"])
+    elif fault == "local":
+        first.LinkedObject.Document = root
+    else:
+        root.Objects[0].Proxy = object()
+    with pytest.raises(WorkspaceError):
+        cad.capture_bom(root, allow_modified_components=True)
+
+
 @pytest.mark.parametrize(
     "fault", ["array", "cycle", "missing", "subelement", "local", "dirty", "proxy"]
 )

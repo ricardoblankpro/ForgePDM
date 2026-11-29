@@ -131,7 +131,13 @@ Adoption freezes a separate local generation, so further child editing does not
 change the parent until another update. These generations survive restart.
 
 Use **Update Selected Components from Server…** to adopt a newer uploaded snapshot
-of the same revision. **Create Next Revision** creates a separate revision;
+of the same revision. The assembly must be saved locally and checked out. This
+update preserves the previous component document and any unsaved edits in it;
+it does not upload, discard or incorporate those edits into the selected server
+snapshot. You do not need to revert a drawing display change in the old component
+to update its assembly occurrences. Saved dependency bytes and exact pins are
+still verified, and BOM synchronization keeps its stricter unsaved-component check.
+**Create Next Revision** creates a separate revision;
 **Manage Component…** also offers explicit newer-revision adoption and item
 replacement. Different-item replacement retains explicit object mapping.
 

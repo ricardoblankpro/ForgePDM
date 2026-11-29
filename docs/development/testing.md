@@ -254,6 +254,18 @@ PDF exporter acceptance supplies a fixture configuration opener; it exercises
 the real export gate/cleanup but does not claim an HTTP publication. The optional
 prior-addon model proves format-5 edit rejection. Preserve the initial session.
 
+### Snapshot updates with modified old sources
+
+`freecad_server_update_integration.run(App, Gui, CASE_DIR, component_updates=True,
+preserve_dirty_sources=True)` requires a separate empty/signed-out FreeCAD process,
+`FREECAD_USER_HOME` inside the disposable `/tmp` case, an extracted addon under
+`CASE_DIR/addon`, and a private `connection.json` for a disposable loopback server
+other than port 8000. The thumbnail fixture server can supply that connection.
+It checks actual two-user publication and selected occurrence updates with unsaved
+old geometry, strict BOM rejection, cancellation, source preservation, unchanged
+placements/identities/joint and final exact-pin check-in. Review choices are fixtures;
+HTTP, CAD and workspace operations are real. Production data is never used.
+
 ### Automatic balloon attachments
 
 `test_balloon_auto.py` checks contact/ambiguity policy, restoration exclusion,

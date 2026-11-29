@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.29.5 — Preserve modified source documents during snapshot updates
+
+- Allow selected occurrences to adopt a reviewed same-revision server snapshot
+  while keeping their old source documents and unsaved edits open and unchanged.
+- Keep the saved-parent, checkout, exact-reference and structural guards;
+  BOM synchronization still rejects unsaved component geometry.
+
 ## 0.29.4 — Refresh resolvable automatic BOM balloons
 
 - Retry existing automatic links after geometry/view changes and before new

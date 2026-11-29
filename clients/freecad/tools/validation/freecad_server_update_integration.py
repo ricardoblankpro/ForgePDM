@@ -1,7 +1,14 @@
 """Real FreeCAD/HTTP multi-user refresh harness; invoke run(App, Gui, case)."""
 
 
-def run(App, Gui, directory, component_updates=False, tree_status_checks=False):
+def run(
+    App,
+    Gui,
+    directory,
+    component_updates=False,
+    tree_status_checks=False,
+    preserve_dirty_sources=False,
+):
     import importlib
     import json
     import secrets
@@ -13,7 +20,7 @@ def run(App, Gui, directory, component_updates=False, tree_status_checks=False):
 
     source = Path(__file__).resolve().parents[2] / "freecad/forgepdm"
     previous_package_path = list(package.__path__)
-    if str(source) not in package.__path__:
+    if not preserve_dirty_sources and str(source) not in package.__path__:
         package.__path__.insert(0, str(source))
     from freecad.forgepdm import (
         api,
@@ -33,6 +40,16 @@ def run(App, Gui, directory, component_updates=False, tree_status_checks=False):
     importlib.reload(commands)
     case = Path(directory)
     config = json.loads((case / "connection.json").read_text())
+    if preserve_dirty_sources:
+        import os
+
+        assert component_updates and not App.listDocuments() and session.Session.client is None
+        assert case.resolve().is_relative_to("/tmp")
+        assert Path(os.environ["FREECAD_USER_HOME"]).resolve().is_relative_to(case.resolve())
+        assert Path(package.__file__).resolve().is_relative_to(case / "addon")
+        assert config["base_url"].startswith("http://127.0.0.1:") and not config[
+            "base_url"
+        ].endswith(":8000")
     previous_session = session.Session.client, session.Session.user
     original_names = set(App.listDocuments())
     original_active = App.ActiveDocument.Name if App.ActiveDocument else None
@@ -65,6 +82,7 @@ def run(App, Gui, directory, component_updates=False, tree_status_checks=False):
     def check(label, condition):
         assert condition, label
         report["checks"].append(label)
+        (case / "progress.json").write_text(json.dumps(report, indent=2) + "\n")
 
     def worker(function, *args, **kwargs):
         def execute():
@@ -169,6 +187,7 @@ def run(App, Gui, directory, component_updates=False, tree_status_checks=False):
         session.Session.set_client(bob, bob_user)
         selected["workspace"] = "bob"
         drive(commands.CheckoutCommand())
+        bob_document = App.ActiveDocument
         bob_document.getObject("Box").Length = 25
         bob_document.recompute()
         drive(commands.CheckInCommand())
@@ -200,6 +219,30 @@ def run(App, Gui, directory, component_updates=False, tree_status_checks=False):
             placements = {n: parent.getObject(n).Placement for n in ("First", "Second")}
             labels = {n: parent.getObject(n).Label for n in ("First", "Second")}
             sources_hash = workspace.digest(document.FileName)[0]
+            source_dataset_count = len(worker(alice.list_datasets, revision_id))
+            if preserve_dirty_sources:
+                box.Length = 17
+                document.recompute()
+                check(
+                    "Old component has actual unsaved geometry edits",
+                    cad.document_modified(document),
+                )
+                try:
+                    cad.capture_bom(parent)
+                except workspace.WorkspaceError:
+                    check("BOM synchronization still rejects modified component geometry", True)
+                else:
+                    raise AssertionError("Modified geometry entered BOM capture")
+                # A real geometry edit also touches the parent through its links.
+                # Snapshot replacement still requires that parent to be saved.
+                commands._save_document(parent)
+                parent_hash = workspace.digest(parent_path)[0]
+                check(
+                    "Saving the parent leaves the old source edits unsaved",
+                    cad.document_modified(document)
+                    and box.Length.Value == 17
+                    and workspace.digest(document.FileName)[0] == sources_hash,
+                )
             count = len(worker(alice.list_datasets, parent_revision))
             bom_before = worker(alice.get_bom, parent_revision)
             selected["approve"] = False
@@ -222,7 +265,8 @@ def run(App, Gui, directory, component_updates=False, tree_status_checks=False):
             )
             check(
                 "unselected component keeps original geometry and target",
-                second.LinkedObject is box and box.Length.Value == 10,
+                second.LinkedObject is box
+                and box.Length.Value == (17 if preserve_dirty_sources else 10),
             )
             check(
                 "component revision remains unchanged",
@@ -257,12 +301,39 @@ def run(App, Gui, directory, component_updates=False, tree_status_checks=False):
                 "component update preserves parent checkout",
                 worker(alice.get_checkout, parent_revision)["user_id"] == alice_user["id"],
             )
+            if preserve_dirty_sources:
+                check(
+                    "Snapshot update preserves the old component document and its unsaved geometry",
+                    App.getDocument(document.Name) is document
+                    and cad.document_modified(document)
+                    and box.Length.Value == 17
+                    and workspace.digest(document.FileName)[0] == sources_hash,
+                )
+                commands._save_document(parent)
+                commands.select_replacement_occurrences = lambda *a: ["Second"]
+                drive(commands.UpdateSelectedComponentsCommand())
+                check(
+                    "The second occurrence can also adopt the server snapshot while old edits stay open",
+                    parent.getObject("Second").LinkedObject.Length.Value == 25
+                    and box.Length.Value == 17
+                    and cad.document_modified(document),
+                )
+                check(
+                    "Adoption does not publish or overwrite the dirty old part",
+                    len(worker(alice.list_datasets, revision_id)) == source_dataset_count
+                    and workspace.digest(document.FileName)[0] == sources_hash,
+                )
+                commands.select_replacement_occurrences = lambda *a: ["First"]
             drive(commands.CheckInCommand())
             new_pins = worker(alice.validate_references, cad.capture_bom(parent))
             check(
                 "explicit check-in persists mixed exact snapshot pins",
                 new_pins[0]["target_file_id"] != original_pins[0]["target_file_id"]
-                and new_pins[1]["target_file_id"] == original_pins[1]["target_file_id"],
+                and (
+                    new_pins[1]["target_file_id"] != original_pins[1]["target_file_id"]
+                    if preserve_dirty_sources
+                    else new_pins[1]["target_file_id"] == original_pins[1]["target_file_id"]
+                ),
             )
             uploaded = workspace.binding(parent.FileName, alice.base_url)["entry"]
             manifest = worker(alice.get_manifest, uploaded["dataset_id"])

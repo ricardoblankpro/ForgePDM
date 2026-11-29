@@ -1396,7 +1396,15 @@ class ReplaceRevisionCommand(Command):
             )
         yield from _editable(client, metadata)
         yield from _authorize_tree_labels(client, document)
-        baseline = cad.capture_bom(document)
+
+        def capture_baseline():
+            if self.update_snapshot:
+                # Replacing selected references does not save, upload or close
+                # their old source documents, including unsaved local edits.
+                return cad.capture_bom(document, allow_modified_components=True)
+            return cad.capture_bom(document)
+
+        baseline = capture_baseline()
         by_name = {
             ref["object_name"]: ref
             for ref in baseline
@@ -1591,7 +1599,7 @@ class ReplaceRevisionCommand(Command):
             if (
                 cad.document_modified(document)
                 or document.FileName != path
-                or cad.capture_bom(document) != baseline
+                or capture_baseline() != baseline
             ):
                 raise workspace.WorkspaceError(
                     "Assembly changed during review; prepare a new replacement"
@@ -1602,14 +1610,14 @@ class ReplaceRevisionCommand(Command):
             if (
                 cad.document_modified(document)
                 or document.FileName != path
-                or cad.capture_bom(document) != baseline
+                or capture_baseline() != baseline
             ):
                 raise workspace.WorkspaceError("Assembly changed while rechecking checkout")
             yield Request(
                 "Verifying original component snapshots…", client.validate_references, (matching,)
             )
             document = _guard_document(name, revision_id)
-            if cad.document_modified(document) or cad.capture_bom(document) != baseline:
+            if cad.document_modified(document) or capture_baseline() != baseline:
                 raise workspace.WorkspaceError("Assembly changed while verifying references")
             if self.update_snapshot:
                 current_parent = yield Request(
@@ -1624,7 +1632,7 @@ class ReplaceRevisionCommand(Command):
                     or any(pins.get(pin["object_name"]) != pin for pin in update["pins"])
                     or document.FileName != path
                     or cad.document_modified(document)
-                    or cad.capture_bom(document) != baseline
+                    or capture_baseline() != baseline
                 ):
                     raise workspace.WorkspaceError(
                         "Assembly or component snapshots changed during review"

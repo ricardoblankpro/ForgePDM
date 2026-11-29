@@ -136,7 +136,12 @@ def component_command(commands, context, monkeypatch):
     monkeypatch.setattr(commands, "_editable", authorize)
     monkeypatch.setattr(commands, "_authorize_tree_labels", authorize)
     monkeypatch.setattr(commands.tree_observer, "allow_edit", lambda *a: None)
-    monkeypatch.setattr(commands.cad, "capture_bom", lambda *a: refs)
+
+    def capture(*args, **kwargs):
+        assert kwargs == {"allow_modified_components": True}
+        return refs
+
+    monkeypatch.setattr(commands.cad, "capture_bom", capture)
     monkeypatch.setattr(
         commands.FreeCADGui,
         "Selection",
