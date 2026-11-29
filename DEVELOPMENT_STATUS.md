@@ -6,7 +6,7 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.29.5**
+- Addon: **0.29.6**
 - Backend package: **0.4.0**
 - Database schema: **21**
 
@@ -65,6 +65,37 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## Balloon problem review prepares automatic links — 2026-11-29
+
+Addon **0.29.6** closes the missing review/checkout entry points from 0.29.4:
+**Check BOM Balloons** and **Recheck** first retry existing automatic links in an
+eligible editable working copy, and verified edit-lease acquisition queues them
+without needing another arrow/geometry edit. Fresh server permission, lifecycle,
+checkout and local state guards remain in the linking workflow. Only unresolved
+cases remain flagged; an attempted overlap now explains the required part choice
+instead of repeating obsolete geometry evidence. Manual links, read-only/offline
+review, raw diagnostics and frozen PDF validation remain supported.
+
+**704 addon tests pass** (seven optional Qt modules skipped), plus **11 real Qt
+review tests** and **19 isolated native checks** using the packaged addon with
+Linux FreeCAD 1.1.4 / Qt 6.8.3. Native coverage invokes the actual review command
+and Recheck button with ordinary/projection-group unique matches, overlap, manual
+links, saved-byte preservation and the explicit remaining choice. Native transport
+is a permission/checkout/workspace/worker fixture, with no production publication.
+Backend **0.4.0**, schema **21** and binding/table formats are unchanged. See
+[validation evidence](docs/validation/balloon-review-refresh-2026-11-29.json).
+
+Both local addon profiles match the 0.29.6 archive and the running GUI is updated,
+including the existing panel's Recheck action. Three unique automatic links in the
+open drawing are repaired; only Balloon009 and Balloon010 remain ambiguous and
+require a part choice. Four open documents, saved bytes, manual/previously valid
+bindings, geometry/styles, links/placements and the session are preserved. The
+assembly remains unsaved; no production upload/check-in occurred. Prior profiles,
+saved CAD and unsaved document copies are backed up under
+`var/backups/before-balloon-review-refresh-2026-11-29`.
+Lint/format, manifest/archive, documentation links and four repository documentation
+tests pass.
 
 ## Snapshot updates preserve modified old sources — 2026-11-29
 

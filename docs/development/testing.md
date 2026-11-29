@@ -285,6 +285,13 @@ and recovery, and the internal graph staging context. Choosers are forbidden dur
 the unattended checks. Restoration, diagnostics and frozen PDF validation remain
 read-only; existing native placement and arrow movement coverage is retained.
 
+Also pass `review_refresh=True` to exercise the actual **Check BOM Balloons**
+command and **Recheck** button with stale unique ordinary/projection-group links
+and a genuine overlapping-component choice. The shared fixture verifies that
+only the ambiguous case remains in both the UI and strict diagnostics, manual
+links and saved bytes are retained, and an explicit choice resolves the last
+case. The Qt suite separately covers read-only Recheck and authenticated retry.
+
 ### Complete component insertion
 
 `component_insertion_gui.run(App, Gui, CONFIGURATION, CASE_DIR)` requires an empty,

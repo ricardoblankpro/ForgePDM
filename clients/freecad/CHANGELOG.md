@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.29.6 — Resolve unique balloon links before showing problems
+
+- Retry authorized automatic links when opening Check BOM Balloons, clicking
+  Recheck and obtaining an editable drawing checkout, without requiring another
+  arrow movement or geometry event.
+- Show the remaining ambiguity reason instead of an obsolete geometry-change
+  message. Preserve manual links, read-only diagnostics and frozen PDF validation.
+
 ## 0.29.5 — Preserve modified source documents during snapshot updates
 
 - Allow selected occurrences to adopt a reviewed same-revision server snapshot

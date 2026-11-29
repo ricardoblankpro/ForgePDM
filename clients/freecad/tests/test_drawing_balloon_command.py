@@ -350,3 +350,53 @@ def test_lost_checkout_prevents_automatic_repair(automatic_refresh):
     result = drive(auto.refresh_document(case.document))
     assert not result["updated"] and result["unresolved"]
     assert not case.bindings and not case.unresolved
+
+
+@pytest.mark.parametrize("editable", [False, True])
+def test_problem_panel_prepares_unique_links_before_showing_remaining_issues(
+    commands, case, monkeypatch, editable
+):
+    from freecad.forgepdm import balloon_auto as auto
+
+    events = []
+    review = ModuleType("freecad.forgepdm.balloon_review_ui")
+    review.show_review = lambda *a: events.append("show")
+    monkeypatch.setitem(sys.modules, review.__name__, review)
+    monkeypatch.setattr(auto, "can_refresh", lambda _: editable)
+    monkeypatch.setattr(
+        commands.FreeCADGui, "activeDocument", lambda: NS(activeView=lambda: NS()), raising=False
+    )
+
+    def refresh(document):
+        assert document is case.document
+        events.append("repair")
+        yield from ()
+
+    monkeypatch.setattr(commands, "_refresh_automatic_balloons", refresh)
+    commands.CheckBOMBalloonLinksCommand().Activated()
+    assert not commands._test_errors
+    assert events == (["repair", "show"] if editable else ["show"])
+
+
+def test_problem_panel_remains_available_if_refresh_loses_edit_permission(
+    commands, case, monkeypatch
+):
+    from freecad.forgepdm import balloon_auto as auto
+
+    events = []
+    review = ModuleType("freecad.forgepdm.balloon_review_ui")
+    review.show_review = lambda *a: events.append("show")
+    monkeypatch.setitem(sys.modules, review.__name__, review)
+    monkeypatch.setattr(auto, "can_refresh", lambda _: True)
+    monkeypatch.setattr(
+        commands.FreeCADGui, "activeDocument", lambda: NS(activeView=lambda: NS()), raising=False
+    )
+    monkeypatch.setattr(commands, "_open_status", lambda _: events.append("notice"))
+
+    def denied(document):
+        raise commands.workspace.WorkspaceError("Edit access changed")
+        yield
+
+    monkeypatch.setattr(commands, "_refresh_automatic_balloons", denied)
+    commands.CheckBOMBalloonLinksCommand().Activated()
+    assert events == ["notice", "show"] and not commands._test_errors

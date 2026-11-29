@@ -1,0 +1,85 @@
+{
+  "date": "2026-11-29",
+  "addon_version": "0.29.6",
+  "cause": "Existing stale automatic bindings were not retried on opening the review panel, Recheck, or verified checkout acquisition; geometry and publication hooks alone left these balloons flagged.",
+  "live_drawing": {
+    "initial_stale_automatic_links": 5,
+    "uniquely_resolved": [
+      "Balloon008",
+      "Balloon",
+      "Balloon011"
+    ],
+    "remaining_ambiguous": [
+      "Balloon009",
+      "Balloon010"
+    ],
+    "manual_and_previously_valid_bindings_preserved": true,
+    "styles_arrow_bubble_geometry_links_placements_saved_bytes_and_other_documents_preserved": true,
+    "assembly_left_unsaved": true,
+    "production_upload_checkin": false
+  },
+  "native": {
+    "freecad": [
+      "1",
+      "1",
+      "4"
+    ],
+    "qt": "6.8.3",
+    "checks": [
+      "Orthographic/isometric rotated and scaled views identify the correct pinned occurrence",
+      "Solid interiors resolve without requiring an edge selection",
+      "Native creation/property events trigger authorized automatic adoption through the observer",
+      "Moving the arrow retargets the existing native balloon to the second BOM Position",
+      "Undo/redo suppress observer replay and preserve separate native/link transactions",
+      "Bubble-only movement does not retarget",
+      "Component geometry changes refresh automatic links through the native observer without a chooser",
+      "Pre-publication refresh repairs a unique automatic link and preserves manual links; inspection stays read-only",
+      "Ambiguous overlapping geometry stays unresolved with no automatic chooser or guessed target",
+      "An unresolved automatic link repairs itself once the arrow has a unique target",
+      "The reviewed graph publication copy can refresh before freezing its CAD/PDF intent",
+      "Opening Check BOM Balloons repairs unique ordinary/projection links before showing only ambiguous geometry",
+      "The actual Recheck button repairs stale unique links while retaining manual links, saved bytes and the ambiguous warning",
+      "An explicit part choice resolves the remaining ambiguous balloon without weakening PDF validation",
+      "Save/reopen retains attachment evidence and does not automatically adopt restored objects",
+      "Format-7 native drawing passes FCStd reference inspection and real PDF rendering",
+      "Changed attachments block PDF preflight; unsupported perspective is rejected",
+      "Actual TechDraw_Balloon command on a selected projected edge automatically links via native observer events",
+      "Overlapping projections retain both candidates instead of guessing depth"
+    ],
+    "scope": "Disposable native documents; permission/checkout/workspace/worker fixtures, no HTTP publication or production writes"
+  },
+  "installed": {
+    "addon": "0.29.6",
+    "module": "/home/ricardoblank/.local/share/FreeCAD/v1-1/Mod/ForgePDM/freecad/forgepdm/balloon_auto.py",
+    "review_command_recheck_and_lease_hooks_active": true,
+    "existing_review_panel_updated": true,
+    "remaining": [
+      {
+        "balloon": "Balloon009",
+        "reason": "Overlapping geometry or split BOM entries; choose with Link BOM Balloon"
+      },
+      {
+        "balloon": "Balloon010",
+        "reason": "Overlapping geometry or split BOM entries; choose with Link BOM Balloon"
+      }
+    ],
+    "open_documents_preserved": 4,
+    "post_repair_document_states_saved_bytes_bindings_positions_and_session_preserved": true,
+    "production_upload_checkin": false,
+    "both_profiles_match_archive": true
+  },
+  "automated": {
+    "addon": "704 passed, 7 optional Qt modules skipped",
+    "real_qt_review": "11 passed, PySide6 6.8.3",
+    "lint_format_manifest_archive": "passed"
+  },
+  "archive_sha256": "ac920cc2086fadfc0b44608a5f8d956d16e58cc343412f62a70915c33f2a8b27",
+  "backup": "var/backups/before-balloon-review-refresh-2026-11-29",
+  "backend_schema_binding_or_table_format_change": false,
+  "limitations": [
+    "Linux FreeCAD 1.1.4 / Qt 6.8.3 native acceptance only",
+    "Disposable native acceptance uses permission/checkout/workspace/worker fixtures; no production publication was performed",
+    "Unique automatic arrow links require an authorized editable working copy and a matching frozen Direct BOM entry",
+    "Ambiguous or unsupported targets still require explicit selection; raw diagnostics and frozen PDF validation remain read-only"
+  ]
+}

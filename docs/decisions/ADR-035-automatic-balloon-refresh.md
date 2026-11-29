@@ -35,6 +35,16 @@ pre-publication context enables that path.
 
 ## Observer and publication boundaries
 
+Review preparation was extended on 2026-11-29 after the open drawing exposed
+missing entry points: three uniquely resolvable links were still flagged because
+no new geometry event followed checkout. **Check BOM Balloons** and its **Recheck**
+button now run authorized automatic repair before rendering the remaining issue
+list. Verified edit-lease acquisition queues existing links as well. Cached
+eligibility only schedules work; the linking workflow still performs fresh server
+permission/checkout and local geometry/session checks. Offline/read-only review
+does not repair links, and raw diagnostics remain read-only. Stored ambiguity
+reasons take precedence over obsolete attachment-change diagnostics.
+
 Geometry notifications queue work only for known editable managed working
 documents, excluding restoration and publication staging. Work waits for native
 transactions, edits, mouse gestures, modal windows and background calculations to

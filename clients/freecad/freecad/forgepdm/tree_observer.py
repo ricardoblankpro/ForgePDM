@@ -43,6 +43,13 @@ def allow_edit(document, checkout, client, user):
         checkout["user_id"],
         expires,
     )
+    # Opening/checking out an existing drawing may expose stale links without
+    # producing another geometry notification after this lease becomes usable.
+    if any(getattr(obj, "PDMBOMBinding", "") for obj in getattr(document, "Objects", ())):
+        from . import balloon_auto
+
+        if balloon_auto._observer is not None:
+            balloon_auto._observer.queue_document(document)
 
 
 def can_edit(document):

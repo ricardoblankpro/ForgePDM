@@ -1912,12 +1912,17 @@ class CheckBOMBalloonLinksCommand(Command):
 
     def action(self):
         from .balloon_review_ui import show_review
+        from . import balloon_auto
 
         document = _require_document()
+        if balloon_auto.can_refresh(document):
+            try:
+                yield from _refresh_automatic_balloons(document)
+            except (workspace.WorkspaceError, ForgePDMError) as error:
+                _open_status("Automatic balloon refresh unavailable: " + str(error))
         view = FreeCADGui.activeDocument().activeView()
         preferred = view.getPage() if hasattr(view, "getPage") else None
         show_review(_main_window(), document, preferred)
-        yield from ()
 
 
 class LinkBOMBalloonCommand(Command):

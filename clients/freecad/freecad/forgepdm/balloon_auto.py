@@ -8,6 +8,23 @@ from .session import Session
 _observer = None
 
 
+def can_refresh(document):
+    """Cached eligibility only; the workflow still verifies current server rights."""
+    from . import tree_observer, workspace
+
+    if (
+        Session.client is None
+        or getattr(document, "Restoring", False)
+        or not tree_observer.can_edit(document)
+    ):
+        return False
+    try:
+        working = workspace.working_path(document.FileName, Session.client.base_url)
+    except (workspace.WorkspaceError, OSError, ValueError):
+        return False
+    return bool(working and not working["entry"].get("publication_staging"))
+
+
 def _mutate(function, *args):
     """Do not let our own recomputes schedule another automatic refresh."""
     previous = _observer.suspended if _observer is not None else None
@@ -280,19 +297,7 @@ class Observer:
                 self.queue_document(document)
 
     def queue_document(self, document):
-        from . import tree_observer, workspace
-
-        if (
-            self.suspended
-            or getattr(document, "Restoring", False)
-            or not tree_observer.can_edit(document)
-        ):
-            return
-        try:
-            working = workspace.working_path(document.FileName, Session.client.base_url)
-        except (workspace.WorkspaceError, OSError, ValueError):
-            return
-        if not working or working["entry"].get("publication_staging"):
+        if self.suspended or not can_refresh(document):
             return
         if any(getattr(obj, "PDMBOMBinding", "") for obj in document.Objects):
             self.pending.add((document.Name, None))

@@ -207,6 +207,8 @@ def diagnostics(page):
             validate_target(page.Document, page, balloon, table)
             data = drawing_bom.read_table(table)
             binding = json.loads(balloon.PDMBOMBinding)
+            if balloon.PDMBOMStatus.startswith("Unresolved: "):
+                raise ValueError(balloon.PDMBOMStatus.removeprefix("Unresolved: "))
             validate_attachment(balloon, binding)
             line = resolve(binding, data)
             if (

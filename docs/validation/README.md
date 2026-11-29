@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Balloon problem review preparation
+
+- [Actual Check BOM Balloons and Recheck, unique ordinary/projection matches, ambiguity and live drawing repair](balloon-review-refresh-2026-11-29.json)
+
 ## Snapshot updates with modified old sources
 
 - [Two-user native/HTTP snapshot adoption, unsaved source preservation and exact-pin check-in](snapshot-update-source-preservation-2026-11-29.json)

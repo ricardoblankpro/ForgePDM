@@ -1,7 +1,7 @@
 """Disposable native picking, observer events, persistence and authorization fixtures."""
 
 
-def run(App, Gui, directory, refresh_links=False):
+def run(App, Gui, directory, refresh_links=False, review_refresh=False):
     import json
     from pathlib import Path
     from types import SimpleNamespace
@@ -21,6 +21,7 @@ def run(App, Gui, directory, refresh_links=False):
     from freecad.forgepdm.ui import QtCore
 
     case = Path(directory)
+    assert not review_refresh or refresh_links
     assert case.name.startswith("forgepdm-auto-balloons-qa") and not App.listDocuments()
     if refresh_links:
         import os
@@ -278,6 +279,30 @@ def run(App, Gui, directory, refresh_links=False):
                 "The reviewed graph publication copy can refresh before freezing its CAD/PDF intent"
             )
             auto.choose = previous_choice
+            if review_refresh:
+                import importlib.util
+
+                spec = importlib.util.spec_from_file_location(
+                    "balloon_review_refresh",
+                    Path(__file__).with_name("balloon_review_refresh_gui.py"),
+                )
+                harness = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(harness)
+                harness.run(
+                    App,
+                    Gui,
+                    case,
+                    root,
+                    occurrences,
+                    view,
+                    page,
+                    table,
+                    balloon,
+                    manual,
+                    drive,
+                    run_fixture,
+                    checks,
+                )
             # Avoid fixture source bytes diverging during the subsequent native reopen.
             for occurrence in occurrences:
                 occurrence.LinkedObject.Document.recompute()
@@ -310,7 +335,7 @@ def run(App, Gui, directory, refresh_links=False):
         TechDrawGui.exportPageAsPdf(page, str(case / "automatic-balloons.pdf"))
         assert (case / "automatic-balloons.pdf").read_bytes().startswith(b"%PDF-")
         _, references = fcstd.inspect(root.FileName)
-        assert len(references) == 2
+        assert len(references) == (3 if review_refresh else 2)
         checks.append(
             "Format-7 native drawing passes FCStd reference inspection and real PDF rendering"
         )

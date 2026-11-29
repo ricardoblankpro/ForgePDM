@@ -1,6 +1,6 @@
 """Modeless issue list and viewport-only markers; no native graphics-item access."""
 
-from . import balloon_review, drawing_balloons
+from . import balloon_auto, balloon_review, drawing_balloons
 from .session import Session
 from .ui import QtCore, QtGui, QtWidgets
 
@@ -95,7 +95,7 @@ class ReviewDock(QtWidgets.QDockWidget):
         layout.addWidget(self.reason)
         buttons = QtWidgets.QHBoxLayout()
         self.recheck = QtWidgets.QPushButton("Recheck")
-        self.recheck.clicked.connect(self.refresh)
+        self.recheck.clicked.connect(self.recheck_links)
         self.link = QtWidgets.QPushButton("Link selected…")
         self.link.clicked.connect(self.repair)
         buttons.addWidget(self.recheck)
@@ -235,6 +235,20 @@ class ReviewDock(QtWidgets.QDockWidget):
             self.reason.clear()
         self.link.setEnabled(index >= 0 and Session.client is not None and not Session.busy)
         self.update_markers()
+
+    def recheck_links(self, *_):
+        """Resolve authorized unique links before displaying the remaining issues."""
+        if not self.current_document() or Session.busy:
+            return
+        self.dirty = True
+        if balloon_auto.can_refresh(self.document):
+            from .tasks import run
+
+            self.clear_markers()
+            self.summary.setText("Updating automatic balloon links…")
+            run(balloon_auto.refresh_document(self.document))
+        else:
+            self.refresh()
 
     def selected_balloon(self):
         index = self.list.currentRow()

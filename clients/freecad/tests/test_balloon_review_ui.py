@@ -68,6 +68,7 @@ def case(monkeypatch):
     monkeypatch.setitem(sys.modules, "FreeCADGui", gui)
     monkeypatch.setattr(ui.Session, "client", object())
     monkeypatch.setattr(ui.Session, "busy", False)
+    monkeypatch.setattr(ui.balloon_auto, "can_refresh", lambda _: False)
     rows = [dict(balloon=b, reason="View scale changed; retry Link BOM Balloon") for b in balloons]
     monkeypatch.setattr(ui.drawing_balloons, "diagnostics", lambda _: list(rows))
     dock = ui.ReviewDock(parent)
@@ -202,3 +203,35 @@ def test_fresh_native_page_wrapper_still_maps_to_the_same_document_and_page(case
     case.active_page[0].Document.Name = "DifferentDocument"
     case.dock.poll()
     assert case.dock.markers is None
+
+
+def test_recheck_retries_unique_links_before_rebuilding_the_problem_list(case, monkeypatch):
+    calls = []
+    tasks = NS(run=lambda workflow: list(workflow))
+    monkeypatch.setitem(sys.modules, "freecad.forgepdm.tasks", tasks)
+    monkeypatch.setattr(ui.balloon_auto, "can_refresh", lambda _: True)
+
+    def refresh(document):
+        calls.append(document)
+        case.rows.pop(0)
+        yield from ()
+
+    monkeypatch.setattr(ui.balloon_auto, "refresh_document", refresh)
+    case.dock.recheck.click()
+    case.dock.poll()
+    assert calls == [case.dock.document]
+    assert case.dock.list.count() == 1 and len(case.dock.markers.points) == 1
+    assert case.dock.rows[0]["balloon"] is case.balloons[1]
+    assert not case.calls
+
+
+def test_readonly_recheck_remains_nonmutating(case, monkeypatch):
+    monkeypatch.setattr(
+        ui.balloon_auto,
+        "refresh_document",
+        lambda _: pytest.fail("Read-only inspection tried to repair"),
+    )
+    before = [vars(balloon).copy() for balloon in case.balloons]
+    case.dock.recheck.click()
+    assert case.dock.list.count() == 2
+    assert before == [vars(balloon) for balloon in case.balloons]

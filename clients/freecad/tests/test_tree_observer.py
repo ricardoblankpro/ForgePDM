@@ -72,6 +72,20 @@ def test_checkin_revokes_cached_label_editing_permission(context):
     assert not observer.can_edit(context.document)
 
 
+def test_verified_checkout_queues_existing_balloon_links_without_an_arrow_event(
+    context, monkeypatch
+):
+    from freecad.forgepdm import balloon_auto
+
+    case = context
+    case.document.Objects = [NS(PDMBOMBinding='{"format":3}')]
+    requested = []
+    monkeypatch.setattr(balloon_auto, "_observer", NS(queue_document=requested.append))
+    observer.allow_edit(case.document, case.checkout, case.client, case.user)
+    assert requested == [case.document]
+    assert observer.can_edit(case.document)
+
+
 def test_observer_defers_for_jobs_and_native_transactions_and_skips_after_logout(
     context, monkeypatch
 ):

@@ -114,16 +114,23 @@ addons reject edits to format-7 tables; upgrade before editing these drawings.
 
 Choose **ForgePDM → BOM and publishing → Check BOM Balloons…** with a drawing
 open. A **BOM balloon problems** panel lists the adopted balloons that fail the
-same checks used before PDF publication. Numbered red rings mark their bubbles
+same checks used before PDF publication. With an authorized editable working copy,
+the command first repairs existing automatic links that have a unique arrow/BOM
+match. **Recheck** also runs that repair before refreshing the list. Only the
+remaining unresolved cases need your attention; ambiguous overlaps explain that
+you must choose the intended component. This preparation changes local balloon
+bindings without saving or uploading the document. Numbered red rings mark their bubbles
 on the active page; the red numbers match the panel rows, not BOM Positions.
 
 Click a row to select and locate that balloon. The panel explains changes such
 as a different view scale, moved arrow, changed component geometry or missing
 table. **Link selected…** opens the existing linking workflow for that exact
 balloon. A login and an owned Working-copy checkout are still required to repair
-links. The inspection itself works offline and on read-only drawings.
+links. Offline and read-only drawings retain inspection without repair. Raw
+diagnostics and PDF validation remain read-only; invalid frozen links are not hidden.
 
-The list refreshes after edits and relinking; **Recheck** refreshes it immediately.
+The list refreshes after edits and relinking. Obtaining a verified editable checkout
+also queues existing automatic links, including drawings opened before checkout.
 Use the page selector for another page. Close the panel to remove the temporary
 markers. Markers follow page pan/zoom, do not change saved colors, text or bindings,
 and are excluded from PDFs. Unlinked literal balloons are not flagged or adopted.
