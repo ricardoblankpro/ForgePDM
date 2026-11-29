@@ -26,7 +26,7 @@ recent verification. Earlier phase numbering and implementation plans are
 | Contributor/release preparation | Stable Addon Manager distribution source, fresh-profile/clean-start acceptance and broader platform evidence |
 | Operations | Off-device backup policy, retention/alerts, disaster-cutover acceptance, production security, wider multiuser/failure acceptance and controlled garbage collection |
 | Drawings | Sheet splitting, Indented/Flattened balloon links, automatic placement and specialized-view recognition, CAD-property columns and publication freshness gates |
-| Browsing | Explicit preview backfill, per-row lazy loading and broader rendering/platform acceptance |
+| Browsing | [Approved contextual PDM status tooltips](plans/pdm-status-tooltips.md) (implementation deferred), explicit preview backfill, per-row lazy loading and broader rendering/platform acceptance |
 | Integrations | Broader supplier coverage and explicitly mapped ERPNext synchronization |
 
 Stock/cutting optimization, workflow designers, effectivity/variants, general
