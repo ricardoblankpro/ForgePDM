@@ -14,7 +14,73 @@ from test_open_dialog import Client  # noqa: E402
 from freecad.forgepdm import browser_library, browser_panel  # noqa: E402
 from freecad.forgepdm.open_model import shortcut_items  # noqa: E402
 from freecad.forgepdm.session import Session  # noqa: E402
-from freecad.forgepdm.ui import QtWidgets  # noqa: E402
+from freecad.forgepdm.ui import QtCore, QtWidgets  # noqa: E402
+
+
+@pytest.fixture
+def layouts():
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    windows = []
+
+    def window(names):
+        host = QtWidgets.QMainWindow()
+        windows.append(host)
+        host.resize(1100, 800)
+        docks = {}
+        for name in names:
+            dock = QtWidgets.QDockWidget(name, host)
+            dock.setObjectName(name)
+            dock.setWidget(QtWidgets.QLabel(name))
+            host.addDockWidget(QtCore.Qt.LeftDockWidgetArea, dock)
+            docks[name] = dock
+        host.show()
+        app.processEvents()
+        return host, docks
+
+    yield app, window
+    for host in windows:
+        host.close()
+        host.deleteLater()
+    app.processEvents()
+
+
+@pytest.mark.parametrize("anchor", ["Model", "Combo View", "Tasks", None])
+def test_new_browser_joins_native_panels_when_no_saved_position(layouts, anchor):
+    app, window = layouts
+    host, docks = window([anchor] if anchor else [])
+    browser = QtWidgets.QDockWidget("Browser", host)
+    browser.setObjectName("ForgePDMBrowserDock")
+    browser.setWidget(QtWidgets.QLabel("Browser"))
+    browser_panel.place_dock(host, browser)
+    app.processEvents()
+    assert host.dockWidgetArea(browser) == QtCore.Qt.LeftDockWidgetArea
+    if anchor:
+        assert browser in host.tabifiedDockWidgets(docks[anchor])
+
+
+@pytest.mark.parametrize("floating", [False, True])
+def test_late_browser_restores_saved_layout_after_restart(layouts, floating):
+    app, window = layouts
+    source, docks = window(["Model", "Tasks", "ForgePDMBrowserDock"])
+    source.tabifyDockWidget(docks["Model"], docks["Tasks"])
+    source.tabifyDockWidget(docks["Model"], docks["ForgePDMBrowserDock"])
+    if floating:
+        docks["ForgePDMBrowserDock"].setFloating(True)
+    app.processEvents()
+    state = source.saveState()
+
+    # FreeCAD restores its window before the authenticated browser exists.
+    target, native = window(["Model", "Tasks"])
+    assert target.restoreState(state)
+    browser = QtWidgets.QDockWidget("Browser", target)
+    browser.setObjectName("ForgePDMBrowserDock")
+    browser.setWidget(QtWidgets.QLabel("Browser"))
+    browser_panel.place_dock(target, browser)
+    browser.show()
+    app.processEvents()
+    assert browser.isFloating() == floating
+    assert native["Tasks"] in target.tabifiedDockWidgets(native["Model"])
+    assert (browser in target.tabifiedDockWidgets(native["Model"])) == (not floating)
 
 
 class API(Client):

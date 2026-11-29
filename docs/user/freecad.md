@@ -20,6 +20,12 @@ affects local history only. Unavailable records are omitted without deleting
 bookmarks. Missing native CAD prevents opening that snapshot. Hiding/reopening
 the browser preserves its controls; changing accounts clears protected content.
 
+The browser remembers its dock position across normal FreeCAD restarts, including
+tabs alongside **Model** and **Tasks**. Without a saved position it joins the native
+Model/Tasks panel area. You can still drag it elsewhere or float it. After restarting,
+log in and choose **Open from ForgePDM…** to show it in its restored position;
+login and catalog contents are not restored automatically.
+
 Use **Session → Set Workspace…** to configure a local root per server/account.
 Managed working copies live under `working/<uuid>/model.FCStd`; retrieved
 configurations live under `configurations/<uuid>`. The `.forgepdm` directory holds

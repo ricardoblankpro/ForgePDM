@@ -238,6 +238,7 @@ def login_form(values):
     buttons.accepted.connect(dialog.accept)
     buttons.rejected.connect(dialog.reject)
     layout.addRow(buttons)
+    password.setFocus()
     if not execute_dialog(dialog):
         password.clear()
         return None

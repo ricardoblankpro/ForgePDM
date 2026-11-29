@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-29",
+  "installed_native": {
+    "addon": "0.29.1",
+    "module": "/home/ricardoblank/.local/share/FreeCAD/v1-1/Mod/ForgePDM/freecad/forgepdm/browser_panel.py",
+    "FreeCAD": "1.1.4",
+    "Qt": "6.8.3",
+    "checks": [
+      "Default location: Model",
+      "Default location: Combo View",
+      "Default location: Tasks",
+      "Default location: None",
+      "Saved tab group: old-order failure reproduced",
+      "Saved tab group: fixed",
+      "Saved floating layout retained"
+    ],
+    "primary_layout_browser_session_documents_preserved": true,
+    "documents": []
+  },
+  "scope": "Temporary QMainWindows inside the running FreeCAD GUI; saved window state is restored before the browser dock is created. The primary FreeCAD process was not restarted.",
+  "automated": {
+    "addon": "636 passed, 7 optional Qt modules skipped",
+    "browser_qt": "12 passed with PySide6 6.8.3",
+    "lint_format_docs_manifest_archive": "passed"
+  },
+  "backup": "var/backups/before-browser-dock-restore-2026-11-29",
+  "installed_profiles": [
+    "default",
+    "v1-1"
+  ],
+  "production_http_mutations": false,
+  "limitations": [
+    "Linux FreeCAD 1.1.4 / Qt 6.8.3 acceptance only",
+    "Login and Open from ForgePDM are still required after restart"
+  ]
+}

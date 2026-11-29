@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.29.2 — Focus the password when logging in
+
+- Open the Connect to ForgePDM dialog with keyboard focus in Password.
+
+## 0.29.1 — Restore the browser dock tab group
+
+- Restore the browser's saved Qt dock position before adding it to the window,
+  preserving its Model/Tasks tab group after a normal FreeCAD restart.
+- Default to the native Model/Tasks area when no saved position exists; retain
+  saved floating/custom layouts and the ability to move the browser.
+
 ## 0.29.0 — Automatic drawing PDFs with CAD publication
 
 - Add a remembered Automatic Drawing PDFs option per document for all TechDraw pages.

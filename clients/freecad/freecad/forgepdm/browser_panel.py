@@ -7,6 +7,18 @@ from .ui import QtCore, QtWidgets
 _dock = None
 
 
+def place_dock(parent, dock):
+    # Adding first consumes Qt's saved placeholder and loses its tab group.
+    if parent.restoreDockWidget(dock):
+        return
+    parent.addDockWidget(QtCore.Qt.LeftDockWidgetArea, dock)
+    for name in ("Model", "Combo View", "Tasks"):
+        anchor = parent.findChild(QtWidgets.QDockWidget, name)
+        if anchor is not None and not anchor.isFloating():
+            parent.tabifyDockWidget(anchor, dock)
+            break
+
+
 def current_session(client, actor):
     return (
         Session.client is client and (Session.user or {}).get("id") == actor and bool(client.token)
@@ -43,8 +55,7 @@ class BrowserDock(QtWidgets.QDockWidget):
         self.setWidget(self.view)
         self.view.finished.connect(self.deleteLater)
         self.visibilityChanged.connect(self.visibility)
-        parent.addDockWidget(QtCore.Qt.LeftDockWidgetArea, self)
-        parent.restoreDockWidget(self)
+        place_dock(parent, self)
 
     def visibility(self, visible):
         if visible and not self.view.finishing:

@@ -6,7 +6,7 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.29.0**
+- Addon: **0.29.2**
 - Backend package: **0.4.0**
 - Database schema: **21**
 
@@ -63,6 +63,34 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## Login password focus — 2026-11-29
+
+Addon **0.29.2** is installed in both local profiles and loaded in FreeCAD.
+The Connect to ForgePDM dialog now opens with keyboard focus in Password.
+A native modal-dialog check confirms password focus and unchanged cancellation,
+session identity and document list. Lint, format, docs, manifest and archive checks
+pass. Prior profiles are retained under
+`var/backups/before-login-password-focus-2026-11-29`. Backend/schema are unchanged.
+
+## Browser dock restoration — 2026-11-29
+
+Addon **0.29.1** is installed in both local profiles and loaded in FreeCAD.
+The browser now calls Qt's `restoreDockWidget` before `addDockWidget`: adding
+first consumed the saved placeholder and discarded its Model/Tasks tab group.
+Without a saved position the browser joins Model, legacy Combo View or Tasks;
+saved floating/custom positions remain supported. Login and **Open from ForgePDM…**
+are still required after restart. Backend **0.4.0** and schema **21** are unchanged.
+
+**636 addon tests** pass (seven optional Qt modules skipped), plus **12 browser
+Qt tests**. Seven installed native layout checks reproduce the old failure,
+restore a late-created browser's saved tab group, retain a floating layout and
+cover native-panel fallbacks. Native acceptance recreates temporary QMainWindows
+inside FreeCAD 1.1.4 / Qt 6.8.3; the primary process was not restarted. Its layout,
+browser instance, authenticated session and document list are preserved. Lint,
+format, docs, manifest and archive checks pass. Prior addon installations are
+retained under `var/backups/before-browser-dock-restore-2026-11-29`. See
+[validation evidence](docs/validation/browser-dock-restore-2026-11-29.json).
 
 ## Automatic drawing publication — 2026-11-28
 

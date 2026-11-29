@@ -32,6 +32,7 @@ rather than overlaying old files; restart FreeCAD after a normal upgrade.
 
 Select **View → Workbench → ForgePDM**, then **Log In**. Enter the server URL,
 username and password. The local default URL is `http://127.0.0.1:8000`.
+The password field receives keyboard focus when the login dialog opens.
 The addon remembers URL, username and timeout; passwords and bearer tokens stay
 in memory. Expired or revoked sessions require sign-in again.
 
