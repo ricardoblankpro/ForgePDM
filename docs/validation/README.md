@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Embedded welding symbols
+
+- [Embedded SVG validation, native managed reconstruction without source paths, PDF comparison and installed assembly check](embedded-weld-symbols-2026-11-29.json)
+
 ## Browser dock restoration
 
 - [Saved Model/Tasks tab group, native layout regression and installed runtime preservation](browser-dock-restore-2026-11-29.json)

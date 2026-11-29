@@ -164,6 +164,15 @@ External resources and unsupported SVG references are rejected rather than
 silently reconstructed from arbitrary paths. Use managed retrieval to restore
 an exact drawing configuration.
 
+Native TechDraw welding symbols are supported with addon 0.29.3 or later. Their
+`SymbolIncluded` SVGs must be present and self-contained in the saved FCStd file;
+ForgePDM validates those embedded bytes rather than requiring the original
+`SymbolFile` paths on another machine. Welding text, leaders and symbol settings
+remain native FreeCAD data. Managed retrieval creates rendering copies beside the
+reconstructed FCStd file from those exact embedded bytes; it never substitutes
+an original SVG that has changed since upload. Missing or unsupported embedded symbols block upload;
+unrelated external file properties remain unsupported.
+
 ## Publish PDFs automatically with CAD
 
 On a managed Working document with your checkout, choose **ForgePDM → BOM and

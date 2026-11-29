@@ -163,6 +163,30 @@ These LGPL-2.0-or-later sources were consulted as references; the Python adapter
 and viewport painting were written in this repository. Native acceptance remains
 limited to the runtime recorded in the dated evidence.
 
+### Embedded welding symbols
+
+`test_techdraw.py` covers the exact native `TechDraw::DrawTileWeld` /
+`SymbolFile` / `SymbolIncluded` contract, retained archive bytes, missing/unsafe
+members, SVG content/size limits and rejection of unrelated external assets.
+`weld_symbols_gui.run(App, Gui, CASE_DIR)` requires an empty, signed-out FreeCAD
+process with `FREECAD_USER_HOME` below its disposable `/tmp` case directory.
+It creates fixture geometry, a page, leader and both native weld tiles, then
+saves/reconstructs/reopens/edits them after moving the original SVGs out of reach.
+Compare `before.pdf` and `after.pdf` rasterizations and inspect the weld symbol;
+the harness makes no HTTP requests and never loads engineering documents.
+Native FreeCAD's LGPL-2.0-or-later
+[DrawTileWeld implementation](https://github.com/FreeCAD/FreeCAD/blob/4fd3bf320d9566a27e60069fc8387448aaa3a094/src/Mod/TechDraw/App/DrawTileWeld.cpp)
+and header were consulted for the property/restore contract; no upstream code or
+symbol assets were copied into the implementation or test fixtures.
+FreeCAD 1.1.4's
+[QGITile renderer](https://github.com/FreeCAD/FreeCAD/blob/4fd3bf320d9566a27e60069fc8387448aaa3a094/src/Mod/TechDraw/Gui/QGITile.cpp)
+reads `SymbolFile` directly. `cad.open_configuration` therefore validates native
+`SymbolIncluded` extractions, creates hash-named SVG copies in a sibling
+`<file>.FCStd.weld-symbols` directory, and points only the owned reconstructed
+document at those copies before recomputing/saving it cleanly. Source snapshots
+and user editing documents are not rewritten by this restoration. Unit tests also
+reject altered rendering caches and symlinked cache directories.
+
 ## Documentation and packaging checks
 
 `tools/check_docs.py` checks local Markdown targets/anchors, the current handoff

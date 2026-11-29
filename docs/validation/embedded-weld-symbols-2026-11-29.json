@@ -1,0 +1,74 @@
+{
+  "date": "2026-11-29",
+  "addon_version": "0.29.3",
+  "automated": {
+    "addon": "667 passed, 7 optional Qt modules skipped",
+    "techdraw_archive": "48 passed",
+    "lint_format_manifest_archive": "passed"
+  },
+  "native": {
+    "addon": "0.29.3",
+    "freecad": [
+      "1",
+      "1",
+      "4",
+      "20260928 (Git shallow)",
+      "Unknown",
+      "2026/09/28 13:46:34",
+      "(HEAD detached at 4fd3bf320)",
+      "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+    ],
+    "qt": "6.8.3",
+    "scope": "Separate temporary FreeCAD process/profile; fixture CAD only; no HTTP requests",
+    "checks": [
+      "Native weld creates both tile objects",
+      "Native saved welding symbols pass CAD validation",
+      "Both native symbol SVGs are embedded",
+      "Original template and both symbol paths are unavailable",
+      "Workspace reconstruction retains every embedded asset byte",
+      "Both weld tiles reopen from embedded files without source SVGs",
+      "Weld leader, size text and all-around symbol survive",
+      "Managed restoration renders from embedded SVGs and leaves a clean document",
+      "before.pdf is a complete PDF",
+      "after.pdf is a complete PDF",
+      "Edited welding symbols can be saved and validated without source SVGs",
+      "Source CAD bytes were preserved"
+    ],
+    "status": "passed"
+  },
+  "installed": {
+    "addon": "0.29.3",
+    "module": "/home/ricardoblank/.local/share/FreeCAD/v1-1/Mod/ForgePDM/freecad/forgepdm/fcstd.py",
+    "saved_weld_tiles_validated": 2,
+    "open_documents_preserved": 4,
+    "saved_bytes_objects_properties_dirty_states_preserved": true,
+    "active_document_and_session_preserved": true,
+    "production_upload_or_checkin": false
+  },
+  "pdf_comparison": {
+    "resolution_dpi": 120,
+    "full_page_differing_pixels": 166,
+    "geometry_weld_and_annotation_region": {
+      "crop": "992x550+0+0",
+      "differing_pixels": 0
+    },
+    "visual_review": "Both PDFs retain the same geometry, fillet symbol, size 3, leader and all-around marker. Full-page differences are confined to the fixture title area."
+  },
+  "backend_and_schema_change": false,
+  "backup": "var/backups/before-embedded-weld-symbols-2026-11-29",
+  "limitations": [
+    "Native acceptance limited to Linux FreeCAD 1.1.4 / Qt 6.8.3",
+    "HTTP upload/check-in was not exercised; native CAD validation and managed reconstruction/export were exercised",
+    "Portable rendering restoration applies to managed configuration loading; arbitrary raw File Open is outside that adapter"
+  ],
+  "upstream_reference": {
+    "revision": "4fd3bf320d9566a27e60069fc8387448aaa3a094",
+    "files": [
+      "src/Mod/TechDraw/App/DrawTileWeld.cpp",
+      "src/Mod/TechDraw/App/DrawTileWeld.h",
+      "src/Mod/TechDraw/Gui/QGITile.cpp"
+    ],
+    "license": "LGPL-2.0-or-later",
+    "use": "Property and renderer contracts consulted; no upstream implementation or assets copied"
+  }
+}

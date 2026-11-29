@@ -435,6 +435,61 @@ def capture_bom(document, allow_incomplete=False):
     return result
 
 
+def restore_weld_symbols(document):
+    """Render owned configuration copies from their validated embedded SVGs.
+
+    FreeCAD 1.1.4 embeds SymbolIncluded but renders SymbolFile directly. Always
+    prefer the frozen embedded bytes, even if an unrelated original path exists.
+    """
+    import hashlib
+
+    from .techdraw import MAX_TEMPLATE_BYTES, validate_svg
+
+    pending = []
+    for obj in getattr(document, "Objects", ()):
+        if obj.TypeId != "TechDraw::DrawTileWeld":
+            continue
+
+        def fail(message):
+            raise WorkspaceError("TechDraw welding symbol '{}': {}".format(obj.Name, message))
+
+        path = Path(obj.SymbolIncluded)
+        try:
+            if not path.is_file() or path.stat().st_size > MAX_TEMPLATE_BYTES:
+                fail("Embedded SVG is missing or too large")
+            data = path.read_bytes()
+            validate_svg(data, fail)
+        except OSError as error:
+            raise WorkspaceError(
+                "TechDraw welding symbol '{}': Embedded SVG could not be read".format(obj.Name)
+            ) from error
+        pending.append((obj, data))
+    if not pending:
+        return 0
+    # Pointing SymbolFile at SymbolIncluded itself makes FreeCAD try to copy a
+    # file onto itself. Keep derived, hash-named rendering copies beside the
+    # owned configuration; the authoritative bytes stay embedded in FCStd.
+    assets = Path(document.FileName + ".weld-symbols")
+    if assets.is_symlink():
+        raise WorkspaceError("Welding symbol cache must not be a symbolic link")
+    assets.mkdir(exist_ok=True)
+    changed = 0
+    for obj, data in pending:
+        path = assets / (hashlib.sha256(data).hexdigest() + ".svg")
+        if path.is_symlink():
+            raise WorkspaceError("Welding symbol cache member must not be a symbolic link")
+        if path.exists():
+            if path.read_bytes() != data:
+                raise WorkspaceError("Welding symbol rendering cache differs from its embedded SVG")
+        else:
+            with path.open("xb") as stream:
+                stream.write(data)
+        if obj.SymbolFile != str(path):
+            obj.SymbolFile = str(path)
+            changed += 1
+    return changed
+
+
 def open_configuration(configuration, set_metadata):
     import FreeCAD as App
     import FreeCADGui as Gui
@@ -461,6 +516,7 @@ def open_configuration(configuration, set_metadata):
             physical_materials.preload(paths[key])
             document = App.openDocument(str(paths[key]))
             owned.append(document)
+            restore_weld_symbols(document)
             documents[key] = document
             entry = entries[key]
             set_metadata(

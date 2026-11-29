@@ -1,4 +1,4 @@
-"""Bounded validation of TechDraw SVG templates embedded in FCStd archives."""
+"""Bounded validation of TechDraw SVG resources embedded in FCStd archives."""
 
 import base64
 import binascii
@@ -20,7 +20,7 @@ def _resource(value, fail):
                 return
         except (ValueError, binascii.Error):
             pass
-    fail("Template references an external or unsupported resource; embed images as PNG/JPEG")
+    fail("SVG references an external or unsupported resource; embed images as PNG/JPEG")
 
 
 def validate_svg(data, fail):
@@ -35,9 +35,9 @@ def validate_svg(data, fail):
     try:
         root = ET.fromstring(data)
     except (ET.ParseError, ValueError):
-        fail("Embedded template is not valid SVG XML")
+        fail("Embedded SVG is not valid SVG XML")
     if root.tag not in ("svg", "{" + SVG + "}svg"):
-        fail("Embedded template root is not SVG")
+        fail("Embedded SVG root is not SVG")
     for node in root.iter():
         tag = node.tag.rsplit("}", 1)[-1].lower()
         if tag in ("script", "foreignobject"):
@@ -78,31 +78,32 @@ def validate_svg(data, fail):
                 _resource(url.strip().strip("\"'"), fail)
 
 
-def embedded_templates(archive, tree, objects, error_type):
-    """Return only Template properties proven to have a self-contained PageResult."""
+def _embedded_svg_assets(
+    archive, tree, objects, error_type, object_type, source_property, included_property, label
+):
     allowed = set()
     for obj in tree.findall("./ObjectData/Object"):
         name = obj.get("name")
-        if objects.get(name) != "TechDraw::DrawSVGTemplate":
+        if objects.get(name) != object_type:
             continue
 
         def fail(message):
             raise error_type(
-                "TechDraw template '{}': {}. Save a complete self-contained template before uploading.".format(
-                    name, message
+                "TechDraw {} '{}': {}. Save a complete self-contained {} before uploading.".format(
+                    label, name, message, label
                 )
             )
 
         properties = obj.findall("./Properties/Property")
-        templates = [p for p in properties if p.get("name") == "Template"]
-        results = [p for p in properties if p.get("name") == "PageResult"]
+        templates = [p for p in properties if p.get("name") == source_property]
+        results = [p for p in properties if p.get("name") == included_property]
         if len(templates) != 1 or templates[0].get("type") != "App::PropertyFile":
-            fail("Unsupported Template property")
+            fail("Unsupported {} property".format(source_property))
         if len(results) != 1 or results[0].get("type") != "App::PropertyFileIncluded":
-            fail("Missing embedded PageResult")
+            fail("Missing embedded {}".format(included_property))
         included = list(results[0])
         if len(included) != 1 or included[0].tag != "FileIncluded":
-            fail("Invalid embedded PageResult")
+            fail("Invalid embedded {}".format(included_property))
         filename = included[0].get("file", "")
         path = PurePosixPath(filename)
         if (
@@ -120,5 +121,33 @@ def embedded_templates(archive, tree, objects, error_type):
         if info.is_dir() or info.file_size > MAX_TEMPLATE_BYTES:
             fail("Embedded SVG member is invalid or too large")
         validate_svg(archive.read(info), fail)
-        allowed.add((name, "Template"))
+        allowed.add((name, source_property))
     return allowed
+
+
+def embedded_templates(archive, tree, objects, error_type):
+    """Return only Template properties proven to have a self-contained PageResult."""
+    return _embedded_svg_assets(
+        archive,
+        tree,
+        objects,
+        error_type,
+        "TechDraw::DrawSVGTemplate",
+        "Template",
+        "PageResult",
+        "template",
+    )
+
+
+def embedded_weld_symbols(archive, tree, objects, error_type):
+    """Exempt native welding source paths only after validating SymbolIncluded."""
+    return _embedded_svg_assets(
+        archive,
+        tree,
+        objects,
+        error_type,
+        "TechDraw::DrawTileWeld",
+        "SymbolFile",
+        "SymbolIncluded",
+        "welding symbol",
+    )

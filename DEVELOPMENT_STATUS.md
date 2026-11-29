@@ -6,7 +6,7 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.29.2**
+- Addon: **0.29.3**
 - Backend package: **0.4.0**
 - Database schema: **21**
 
@@ -63,6 +63,33 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## Embedded welding symbols — 2026-11-29
+
+Addon **0.29.3** is installed in both local profiles and loaded in FreeCAD.
+Native `TechDraw::DrawTileWeld.SymbolFile` paths are accepted only after validating
+their saved `SymbolIncluded` SVGs. Missing/unsafe/oversized/external-resource SVGs
+and unrelated file properties still fail. Shared template validation and saved
+CAD pins remain supported. Backend **0.4.0** and schema **21** are unchanged.
+
+FreeCAD 1.1.4 embeds weld SVGs but renders their original paths. Managed
+configuration loading now restores rendering from validated embedded bytes into
+hash-named sibling cache files before recompute/save. It never substitutes newer
+original symbols or modifies source snapshots/user editing documents. See
+[drawing support](docs/user/drawings.md#embedded-pages-and-templates).
+
+**667 addon tests pass** (seven optional Qt modules skipped), including archive
+and rendering-cache integrity regressions. Twelve isolated native checks use a
+separate FreeCAD 1.1.4 / Qt 6.8.3 process/profile and packaged addon: both tiles,
+leader, size text and all-around marker survive missing original SVGs, managed
+reconstruction, clean save, editing and PDF export. The geometry/weld region of
+before/after PDF rasterizations is pixel-identical; 166 title-area pixels differ.
+Both weld tiles in the user's saved assembly pass the installed validator. Four
+open documents retain saved bytes, objects/properties, dirty states, active
+document and session. No production upload/check-in was performed. Lint/format,
+docs and addon manifest/archive checks pass. Prior profiles and saved CAD copies
+are under `var/backups/before-embedded-weld-symbols-2026-11-29`. See
+[validation evidence](docs/validation/embedded-weld-symbols-2026-11-29.json).
 
 ## Login password focus — 2026-11-29
 

@@ -7,7 +7,7 @@ from copy import copy
 from pathlib import Path, PurePosixPath
 from zipfile import BadZipFile, ZipFile
 
-from .techdraw import embedded_templates
+from .techdraw import embedded_templates, embedded_weld_symbols
 
 
 class CADIntegrityError(Exception):
@@ -56,9 +56,12 @@ def inspect(path):
     objects = {node.get("name"): node.get("type") for node in tree.findall("./Objects/Object")}
     try:
         with ZipFile(path) as archive:
-            template_properties = embedded_templates(archive, tree, objects, CADIntegrityError)
+            embedded_properties = embedded_templates(archive, tree, objects, CADIntegrityError)
+            embedded_properties.update(
+                embedded_weld_symbols(archive, tree, objects, CADIntegrityError)
+            )
     except (BadZipFile, OSError, RuntimeError) as error:
-        raise CADIntegrityError("Embedded TechDraw template could not be read") from error
+        raise CADIntegrityError("Embedded TechDraw SVG resource could not be read") from error
     references = []
     for obj in tree.findall("./ObjectData/Object"):
         for prop in obj.findall("./Properties/Property"):
@@ -105,7 +108,7 @@ def inspect(path):
                     }
                 )
             if prop.get("type") in ("App::PropertyFile", "App::PropertyPath"):
-                if (obj.get("name"), prop.get("name")) in template_properties:
+                if (obj.get("name"), prop.get("name")) in embedded_properties:
                     continue
                 values = [node.get("value", "") for node in prop]
                 if any(values):

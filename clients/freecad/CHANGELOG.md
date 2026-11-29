@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.29.3 — Support embedded TechDraw welding symbols
+
+- Validate native welding tiles' embedded SymbolIncluded SVGs before accepting
+  their SymbolFile source paths, including when the original SVG is unavailable.
+- Preserve embedded symbol bytes through managed configuration reconstruction;
+  reject missing, oversized, unsafe or externally dependent SVGs and unrelated assets.
+- Restore weld rendering from exact embedded SVGs in owned configuration copies,
+  compensating for FreeCAD 1.1.4's dependence on the original SymbolFile path.
+
 ## 0.29.2 — Focus the password when logging in
 
 - Open the Connect to ForgePDM dialog with keyboard focus in Password.

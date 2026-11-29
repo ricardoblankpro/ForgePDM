@@ -1,5 +1,6 @@
-"""Only proven embedded TechDraw templates may bypass external-file rejection."""
+"""Only proven embedded TechDraw resources may bypass external-file rejection."""
 
+import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 import pytest
@@ -21,21 +22,23 @@ def drawing(
     included="sheet.svg",
     page_result=True,
     extra="",
+    source_property="Template",
+    included_property="PageResult",
 ):
     result = (
         (
-            '<Property name="PageResult" type="App::PropertyFileIncluded">'
-            '<FileIncluded file="{}"/></Property>'.format(included)
+            '<Property name="{}" type="App::PropertyFileIncluded">'
+            '<FileIncluded file="{}"/></Property>'.format(included_property, included)
         )
         if page_result
         else ""
     )
     xml = (
         '<Document><Objects><Object name="Template" type="{}"/></Objects><ObjectData>'
-        '<Object name="Template"><Properties><Property name="Template" type="App::PropertyFile">'
+        '<Object name="Template"><Properties><Property name="{}" type="App::PropertyFile">'
         '<String value="/missing/on/another/machine.svg"/></Property>{}{}'
         "</Properties></Object></ObjectData></Document>"
-    ).format(object_type, result, extra)
+    ).format(object_type, source_property, result, extra)
     path = tmp_path / "drawing.FCStd"
     with ZipFile(path, "w") as archive:
         archive.writestr("Document.xml", xml)
@@ -43,6 +46,94 @@ def drawing(
             archive.writestr(member, svg)
         archive.writestr("Shape.brp", b"untouched shape data")
     return path
+
+
+def weld_drawing(tmp_path, **kwargs):
+    return drawing(
+        tmp_path,
+        **{
+            "object_type": "TechDraw::DrawTileWeld",
+            "source_property": "SymbolFile",
+            "included_property": "SymbolIncluded",
+            **kwargs,
+        },
+    )
+
+
+def test_embedded_weld_symbol_survives_validation_and_workspace_rewrite(tmp_path):
+    source = weld_drawing(tmp_path)
+    fcstd.validate(source, [])
+    destination = tmp_path / "rewritten.FCStd"
+    fcstd.rewrite(source, destination, [], {})
+    fcstd.validate(destination, [])
+    with ZipFile(source) as before, ZipFile(destination) as after:
+        assert before.namelist() == after.namelist()
+        assert all(
+            before.read(name) == after.read(name)
+            for name in before.namelist()
+            if name != "Document.xml"
+        )
+        assert ET.tostring(ET.fromstring(before.read("Document.xml"))) == ET.tostring(
+            ET.fromstring(after.read("Document.xml"))
+        )
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"page_result": False},
+        {"member": None},
+        {"included": "../sheet.svg"},
+        {"included": "/sheet.svg"},
+        {"included": "C:sheet.svg"},
+        {"included": "folder\\sheet.svg"},
+        {"svg": b""},
+        {"svg": b"<html/>"},
+        {"svg": b"<svg>"},
+        {"svg": b'<!DOCTYPE svg [<!ENTITY x "bad">]><svg>&x;</svg>'},
+        {"svg": "<svg/>".encode("utf-16")},
+        {"included_property": "OtherIncluded"},
+        {
+            "extra": '<Property name="SymbolIncluded" type="App::PropertyFileIncluded">'
+            '<FileIncluded file="sheet.svg"/></Property>'
+        },
+        {"extra": '<Property name="SymbolFile" type="App::PropertyFile"/>'},
+    ],
+)
+def test_incomplete_or_unsafe_embedded_weld_symbols_are_rejected(tmp_path, kwargs):
+    with pytest.raises(fcstd.CADIntegrityError, match="TechDraw welding symbol"):
+        fcstd.inspect(weld_drawing(tmp_path, **kwargs))
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        '<image href="file:///tmp/logo.png"/>',
+        '<use href="https://example.test/symbol.svg#fillet"/>',
+        '<style>@import "external.css";</style>',
+        '<path style="fill:url(external.svg#paint)"/>',
+        "<script>bad()</script>",
+        '<path onclick="bad()"/>',
+    ],
+)
+def test_external_or_active_weld_svg_content_remains_rejected(tmp_path, body):
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg">' + body + "</svg>").encode()
+    with pytest.raises(fcstd.CADIntegrityError, match="TechDraw welding symbol"):
+        fcstd.inspect(weld_drawing(tmp_path, svg=svg))
+
+
+def test_weld_adapter_does_not_exempt_other_objects_or_file_properties(tmp_path):
+    with pytest.raises(fcstd.CADIntegrityError, match="External file assets.*SymbolFile"):
+        fcstd.inspect(weld_drawing(tmp_path, object_type="Part::Feature"))
+    extra = '<Property name="OtherAsset" type="App::PropertyFile"><String value="/external.svg"/></Property>'
+    with pytest.raises(fcstd.CADIntegrityError, match="OtherAsset"):
+        fcstd.inspect(weld_drawing(tmp_path, extra=extra))
+
+
+def test_oversize_weld_symbol_is_rejected_before_read(tmp_path, monkeypatch):
+    monkeypatch.setattr(techdraw, "MAX_TEMPLATE_BYTES", 8)
+    with pytest.raises(fcstd.CADIntegrityError, match="TechDraw welding symbol.*too large"):
+        fcstd.inspect(weld_drawing(tmp_path))
 
 
 def test_embedded_template_does_not_require_original_path_and_is_preserved_on_rewrite(tmp_path):
