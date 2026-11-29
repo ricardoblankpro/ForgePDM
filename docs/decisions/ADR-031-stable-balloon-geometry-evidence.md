@@ -3,6 +3,10 @@
 Status: accepted, 2026-11-20, following the owner's request to fix the reproduced
 geometry-fingerprint failures. Extends [ADR-030](ADR-030-automatic-balloon-attachments.md).
 
+The later [ADR-035](ADR-035-automatic-balloon-refresh.md) extends the refresh policy
+for resolvable automatic links; fingerprint normalization and read-only inspection
+remain unchanged.
+
 ## Problem and decision
 
 Raw `exportBrepToString()` hashes include OCCT processing flags and insignificant

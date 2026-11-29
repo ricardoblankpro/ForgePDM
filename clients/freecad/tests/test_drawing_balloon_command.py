@@ -103,8 +103,8 @@ def drive(workflow, after_request=None):
     while True:
         try:
             request = workflow.send(value)
-        except StopIteration:
-            return
+        except StopIteration as done:
+            return done.value
         value = request.function(*request.args, **request.kwargs)
         if after_request:
             after_request(request)
@@ -167,7 +167,10 @@ def test_cancellation_does_not_revalidate_or_mutate(commands, case, monkeypatch)
 
 
 @pytest.mark.parametrize("damage", ["none", "lease", "permission", "geometry", "table", "session"])
-def test_automatic_workflow_revalidates_before_mutation(commands, case, monkeypatch, damage):
+@pytest.mark.parametrize("interactive", [False, True])
+def test_automatic_workflow_revalidates_before_mutation(
+    commands, case, monkeypatch, damage, interactive
+):
     from freecad.forgepdm import balloon_auto as auto
 
     case.page = case.document.Objects[0]
@@ -202,11 +205,11 @@ def test_automatic_workflow_revalidates_before_mutation(commands, case, monkeypa
 
         case.client.bom_snapshot = denied
     if damage == "none":
-        drive(auto.workflow(case.balloon), after)
+        drive(auto.workflow(case.balloon, interactive=interactive), after)
         assert len(case.bindings) == 1 and len(case.bindings[0]) == 6
     else:
         with pytest.raises((ValueError, commands.workspace.WorkspaceError)):
-            drive(auto.workflow(case.balloon), after)
+            drive(auto.workflow(case.balloon, interactive=interactive), after)
         assert not case.bindings
 
 
@@ -254,3 +257,96 @@ def test_automatic_part_choice_includes_frozen_description_and_keeps_target_iden
     assert labels[1] == f"P1 Rev A — Position 6 — {expected}"
     assert case.bindings[0][4] == "part1:6"
     assert options[1][1]["description"] == description
+
+
+@pytest.fixture
+def automatic_refresh(case, monkeypatch):
+    from freecad.forgepdm import balloon_auto as auto, drawing_balloons as links
+
+    case.document.Objects[0].TypeId = "TechDraw::DrawPage"
+    case.balloon.SourceView = object()
+    case.balloon.PDMBOMBinding = '{"format": 2}'
+    case.balloon.ExpressionEngine = [("Text", links.EXPRESSION)]
+    evidence = {"origin": [0, 0]}
+    monkeypatch.setattr(auto.geometry, "signature", lambda _: str(evidence))
+    monkeypatch.setattr(auto.geometry, "evidence", lambda _: evidence.copy())
+    monkeypatch.setattr(
+        auto.geometry,
+        "candidates",
+        lambda *args: [(NS(Name="Part"), {"component_revision_id": "part", "position": 5})],
+    )
+    monkeypatch.setattr(
+        links,
+        "diagnostics",
+        lambda _: [{"balloon": case.balloon, "reason": "Component geometry changed"}],
+    )
+    case.unresolved = []
+    monkeypatch.setattr(links, "unresolved", lambda *args: case.unresolved.append(args))
+    monkeypatch.setattr(
+        auto, "choose", lambda *a, **k: pytest.fail("automatic refresh opened a chooser")
+    )
+    return case
+
+
+def test_geometry_refresh_binds_a_unique_arrow_match_without_user_choices(automatic_refresh):
+    from freecad.forgepdm import balloon_auto as auto
+
+    case = automatic_refresh
+    result = drive(auto.refresh_document(case.document))
+    assert result == {"updated": ["Balloon"], "unresolved": []}
+    assert len(case.bindings) == 1 and case.bindings[0][4] == "part:5"
+    assert not case.unresolved
+
+
+def test_ambiguous_refresh_is_left_for_user_review_without_choosing(automatic_refresh, monkeypatch):
+    from freecad.forgepdm import balloon_auto as auto
+
+    case = automatic_refresh
+    monkeypatch.setattr(auto.geometry, "candidates", lambda *a: [(object(), {})] * 2)
+    result = drive(auto.refresh_document(case.document))
+    assert not result["updated"] and "Overlapping" in result["unresolved"][0]["reason"]
+    assert not case.bindings and len(case.unresolved) == 1
+
+
+@pytest.mark.parametrize("problem", ["manual", "unknown_format", "unknown_profile", "literal_text"])
+def test_refresh_preserves_manual_or_unsupported_bindings(automatic_refresh, problem):
+    from freecad.forgepdm import balloon_auto as auto
+
+    case = automatic_refresh
+    if problem == "manual":
+        case.balloon.PDMBOMBinding = '{"format": 1}'
+    elif problem == "unknown_format":
+        case.balloon.PDMBOMBinding = '{"format": 99}'
+    elif problem == "unknown_profile":
+        case.balloon.PDMBOMBinding = (
+            '{"format": 3, "attachment":{"geometry":{"fingerprint":"future"}}}'
+        )
+    else:
+        case.balloon.ExpressionEngine = []
+    assert drive(auto.refresh_document(case.document)) == {"updated": [], "unresolved": []}
+    assert not case.calls and not case.bindings and not case.unresolved
+
+
+@pytest.mark.parametrize("allowed", [False, True])
+def test_staging_refresh_requires_explicit_graph_context(automatic_refresh, monkeypatch, allowed):
+    from freecad.forgepdm import balloon_auto as auto
+
+    case = automatic_refresh
+    from freecad.forgepdm import workspace
+
+    monkeypatch.setattr(
+        workspace, "working_path", lambda *a: {"entry": {"publication_staging": True}}
+    )
+    result = drive(auto.refresh_document(case.document, allow_staging=allowed))
+    assert bool(result["updated"]) == allowed
+    assert bool(case.bindings) == allowed
+
+
+def test_lost_checkout_prevents_automatic_repair(automatic_refresh):
+    from freecad.forgepdm import balloon_auto as auto
+
+    case = automatic_refresh
+    case.lease["user_id"] = "someone-else"
+    result = drive(auto.refresh_document(case.document))
+    assert not result["updated"] and result["unresolved"]
+    assert not case.bindings and not case.unresolved

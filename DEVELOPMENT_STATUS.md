@@ -6,7 +6,7 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.29.3**
+- Addon: **0.29.4**
 - Backend package: **0.4.0**
 - Database schema: **21**
 
@@ -50,8 +50,10 @@ An installable Addon Manager distribution source/publication is still separate.
   preserves nested subtrees, positions, row notes and frozen source evidence.
 - Native TechDraw balloons automatically resolve connected managed component geometry
   for ordinary/projection-group views, with explicit manual fallback, and link to frozen Direct BOM entries using existing
-  BOM Positions. Table/balloon updates are atomic; unresolved targets require explicit
-  relinking and block new ForgePDM PDF rendering. Leader placement/style are preserved.
+  BOM Positions. Table/balloon updates are atomic; unique arrow matches refresh
+  automatically after geometry changes and before new publication sources are saved.
+  Ambiguous/missing targets require user review and block new ForgePDM PDF rendering.
+  Leader placement/style are preserved.
   See [drawing workflow](docs/user/drawings.md#link-a-balloon-to-a-bom-entry) and
   [ADR-029](docs/decisions/ADR-029-linked-drawing-balloons.md).
 - Shared 384px isometric previews for new native uploads/check-ins. Each image is
@@ -63,6 +65,36 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## Automatic balloon refresh — 2026-11-29
+
+Addon **0.29.4** retries existing automatic balloon links after component/view
+changes, explicit Drawing BOM updates and before saving new Upload / Check In
+and assembly graph sources. A unique arrow contact and frozen Direct BOM entry
+relink without a chooser. Ambiguous/missing targets remain unresolved for user
+review; manual/literal links and unknown profiles are preserved. Lifecycle,
+edit access, live owned checkout and geometry/session/table races remain checked.
+See [ADR-035](docs/decisions/ADR-035-automatic-balloon-refresh.md).
+
+Restoration, diagnostics and frozen PDF validation stay read-only. Graph staging
+refresh is limited to the reviewed source before its per-document intent is
+frozen; already-frozen publication recovery retains its original CAD/PDF bundle.
+Native observer writes suppress recursive refresh; undo/redo/abort clear queued work.
+Backend **0.4.0**, schema **21**, binding versions and table formats are unchanged.
+
+**693 addon tests pass** (seven optional Qt modules skipped). Sixteen isolated
+native checks use the packaged addon in a separate FreeCAD 1.1.4 / Qt 6.8.3
+process/profile. They cover component-change notification, unique unattended
+refresh, manual-link preservation, ambiguous failure/recovery, graph preparation,
+native creation/arrow movement, undo/redo, save/reopen and PDF export. The native
+permission/checkout/workspace/worker transport is a fixture; production graph
+publication is not exercised. The update is installed in both profiles and its
+observer/publication hooks are active. Three open documents retain saved bytes,
+object states, balloon bindings/text and dirty flags, and the active document and
+session are preserved. No production upload/check-in or pending graph resume was
+performed. Prior profiles and saved CAD copies are retained under
+`var/backups/before-automatic-balloon-refresh-2026-11-29`. Lint/format, docs and
+manifest/archive checks pass. See [validation evidence](docs/validation/automatic-balloon-refresh-2026-11-29.json).
 
 ## Embedded welding symbols — 2026-11-29
 
@@ -543,6 +575,10 @@ including data preservation and earlier Qt/browser counts, remains in dated
 [history](docs/history/development-log.md) and the validation index.
 
 ## Current limits and next priorities
+
+- The contextual PDM hover design is approved for later implementation. Preserve
+  the [eight examples and implementation requirements](docs/development/plans/pdm-status-tooltips.md);
+  the current tooltip behavior is unchanged.
 
 - Localization covers descriptions, with en/pt-BR shipped choices. No interface
   translation, automatic language detection, bulk legacy classification, external

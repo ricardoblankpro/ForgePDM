@@ -7,6 +7,9 @@ use normal TechDraw balloons and follow the connected component when its arrow m
 with stable version-3 attachments and format-7 tables; the legacy contract below
 remains supported.
 
+The later [ADR-035](ADR-035-automatic-balloon-refresh.md) extends automatic refresh
+triggers and reserves manual repair for unresolved arrow matches.
+
 A deferred document observer handles newly placed native balloons and changes to
 OriginX/OriginY/SourceView. It ignores restoration, bubble X/Y changes and internal
 binding writes. Undo/redo discards pending automatic work. It waits for mouse release,

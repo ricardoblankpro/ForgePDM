@@ -154,3 +154,53 @@ def test_unknown_stable_fingerprint_is_rejected_without_geometry_guessing(monkey
         links.validate_attachment(
             object(), {"format": 3, "attachment": {"geometry": {"fingerprint": "future"}}}
         )
+
+
+@pytest.mark.parametrize(
+    "event", ["Shape", "Placement", "LinkedObject", "Source", "Scale", "PDMTableData"]
+)
+def test_geometry_edits_queue_existing_links_in_editable_drawings(observer, monkeypatch, event):
+    import sys
+    from freecad.forgepdm import tree_observer, workspace
+
+    doc = NS(
+        Name="root", FileName="working.FCStd", Restoring=False, Objects=[NS(PDMBOMBinding="saved")]
+    )
+    monkeypatch.setitem(sys.modules, "FreeCAD", NS(listDocuments=lambda: {doc.Name: doc}))
+    monkeypatch.setattr(tree_observer, "can_edit", lambda _: True)
+    monkeypatch.setattr(workspace, "working_path", lambda *a: {"entry": {}})
+    monkeypatch.setattr(auto.Session, "client", NS(base_url="http://fixture"))
+    observer.slotChangedObject(NS(TypeId="Part::Feature", Document=doc), event)
+    assert observer.pending == {("root", None)}
+
+
+@pytest.mark.parametrize("blocked", ["restoring", "read_only", "staging", "suspended"])
+def test_geometry_queue_preserves_restore_and_editing_boundaries(observer, monkeypatch, blocked):
+    from freecad.forgepdm import tree_observer, workspace
+
+    doc = NS(
+        Name="root",
+        FileName="working.FCStd",
+        Restoring=blocked == "restoring",
+        Objects=[NS(PDMBOMBinding="saved")],
+    )
+    observer.suspended = blocked == "suspended"
+    monkeypatch.setattr(tree_observer, "can_edit", lambda _: blocked != "read_only")
+    monkeypatch.setattr(
+        workspace,
+        "working_path",
+        lambda *a: {"entry": {"publication_staging": blocked == "staging"}},
+    )
+    monkeypatch.setattr(auto.Session, "client", NS(base_url="http://fixture"))
+    observer.queue_document(doc)
+    assert not observer.pending
+
+
+def test_binding_recompute_suppresses_recursive_refresh_and_restores_observer(monkeypatch):
+    state = NS(suspended=False)
+    monkeypatch.setattr(auto, "_observer", state)
+    assert auto._mutate(lambda: state.suspended) is True
+    assert state.suspended is False
+    with pytest.raises(ValueError):
+        auto._mutate(lambda: (_ for _ in ()).throw(ValueError("failed")))
+    assert state.suspended is False

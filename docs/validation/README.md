@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Automatic balloon refresh
+
+- [Unattended arrow-based refresh after geometry changes, native ambiguity/recovery and installed-session preservation](automatic-balloon-refresh-2026-11-29.json)
+
 ## Embedded welding symbols
 
 - [Embedded SVG validation, native managed reconstruction without source paths, PDF comparison and installed assembly check](embedded-weld-symbols-2026-11-29.json)

@@ -49,3 +49,4 @@ as a current release gate without checking the current handoff.
 - [ADR-033: Managed editing sessions and recoverable cancellation](ADR-033-managed-editing-sessions.md)
 
 - [ADR-034: Automatic PDFs in atomic native publication](ADR-034-automatic-drawing-publication.md)
+- [ADR-035: Refresh resolvable automatic balloons after geometry changes](ADR-035-automatic-balloon-refresh.md)

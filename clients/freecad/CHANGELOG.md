@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.29.4 — Refresh resolvable automatic BOM balloons
+
+- Retry existing automatic links after geometry/view changes and before new
+  Upload, Check In and assembly graph snapshots; uniquely identified arrows
+  relink without a chooser.
+- Leave ambiguous/missing targets for user review; preserve manual/literal links,
+  checkout and permission guards, read-only inspection and frozen-intent recovery.
+
 ## 0.29.3 — Support embedded TechDraw welding symbols
 
 - Validate native welding tiles' embedded SymbolIncluded SVGs before accepting

@@ -1,0 +1,54 @@
+{
+  "date": "2026-11-29",
+  "addon_version": "0.29.4",
+  "native": {
+    "freecad": [
+      "1",
+      "1",
+      "4"
+    ],
+    "qt": "6.8.3",
+    "checks": [
+      "Orthographic/isometric rotated and scaled views identify the correct pinned occurrence",
+      "Solid interiors resolve without requiring an edge selection",
+      "Native creation/property events trigger authorized automatic adoption through the observer",
+      "Moving the arrow retargets the existing native balloon to the second BOM Position",
+      "Undo/redo suppress observer replay and preserve separate native/link transactions",
+      "Bubble-only movement does not retarget",
+      "Component geometry changes refresh automatic links through the native observer without a chooser",
+      "Pre-publication refresh repairs a unique automatic link and preserves manual links; inspection stays read-only",
+      "Ambiguous overlapping geometry stays unresolved with no automatic chooser or guessed target",
+      "An unresolved automatic link repairs itself once the arrow has a unique target",
+      "The reviewed graph publication copy can refresh before freezing its CAD/PDF intent",
+      "Save/reopen retains attachment evidence and does not automatically adopt restored objects",
+      "Format-7 native drawing passes FCStd reference inspection and real PDF rendering",
+      "Changed attachments block PDF preflight; unsupported perspective is rejected",
+      "Actual TechDraw_Balloon command on a selected projected edge automatically links via native observer events",
+      "Overlapping projections retain both candidates instead of guessing depth"
+    ],
+    "scope": "Disposable native documents; permission/checkout/workspace/worker fixtures, no HTTP publication or production writes"
+  },
+  "installed": {
+    "addon": "0.29.4",
+    "module": "/home/ricardoblank/.local/share/FreeCAD/v1-1/Mod/ForgePDM/freecad/forgepdm/balloon_auto.py",
+    "new_observer_and_publication_hooks_active": true,
+    "open_documents_preserved": 3,
+    "saved_bytes_object_states_balloon_bindings_text_styles_and_dirty_states_preserved": true,
+    "active_document_session_and_pending_events_preserved": true,
+    "production_upload_checkin_or_graph_resume": false
+  },
+  "automated": {
+    "addon": "693 passed, 7 optional Qt modules skipped",
+    "lint_format_manifest_archive": "passed"
+  },
+  "native_pdf_visual_review": "The exported fixture shows automatic BOM Position 6 and manual Position 5, leaders, component geometry and unchanged frozen Direct BOM positions.",
+  "backup": "var/backups/before-automatic-balloon-refresh-2026-11-29",
+  "backend_schema_binding_or_table_format_change": false,
+  "production_http_mutations": false,
+  "limitations": [
+    "Linux FreeCAD 1.1.4 / Qt 6.8.3 native acceptance only",
+    "Native permission, checkout, workspace and worker transport are fixtures; no production graph was published or resumed",
+    "Automatic refresh requires a unique arrow/component and frozen Direct BOM entry; ambiguous or unsupported targets require review",
+    "Restoration, diagnostics, PDF validation and recovery of already-frozen publication intents do not refresh bindings"
+  ]
+}

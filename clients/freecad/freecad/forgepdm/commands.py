@@ -389,6 +389,12 @@ def _prepare_automatic_drawings(client, document, references):
         workspace.incomplete(plan["configuration"])
 
 
+def _refresh_automatic_balloons(document, *, allow_staging=False):
+    from . import balloon_auto
+
+    return (yield from balloon_auto.refresh_document(document, allow_staging=allow_staging))
+
+
 def _upload_native(client, document, path, references):
     if cad.capture(document) != references:
         raise workspace.WorkspaceError(
@@ -398,6 +404,7 @@ def _upload_native(client, document, path, references):
     yield from _authorize_tree_labels(client, document)
     yield from _prepare_description(client, document, metadata)
     tree_labels.refresh(document)
+    yield from _refresh_automatic_balloons(document)
     _save_document(document)
     drawings = yield from _prepare_automatic_drawings(client, document, references)
     preview = thumbnail_render.optional(document)
@@ -1176,6 +1183,7 @@ class CheckInCommand(Command):
         yield from _authorize_tree_labels(client, document)
         tree_labels.refresh(document)
         yield from _prepare_description(client, document, metadata)
+        yield from _refresh_automatic_balloons(document)
         _save_document(document)
         drawings = yield from _prepare_automatic_drawings(client, document, references)
         preview = thumbnail_render.optional(document)
@@ -1867,6 +1875,7 @@ class DrawingBOMCommand(Command):
         ):
             raise workspace.WorkspaceError("Drawing table changed while checking the server")
         drawing_bom.apply(document, page, target, report, definition, notes, x, y)
+        yield from _refresh_automatic_balloons(document)
         from . import drawing_balloons
 
         problems = drawing_balloons.issues(page)
@@ -3472,6 +3481,7 @@ class UploadAssemblyGraphCommand(Command):
                 if cad.document_modified(dependency) or dependency is document:
                     yield from _editable(client, _require_metadata(dependency))
                     yield from _authorize_tree_labels(client, dependency)
+                    yield from _refresh_automatic_balloons(dependency)
                     _save_document(dependency)
             nodes = cad.capture_graph(document)
             subtree_publication = yield Request(
@@ -3569,6 +3579,7 @@ class UploadAssemblyGraphCommand(Command):
                     "Staged publication copy has unsaved edits; preserve and inspect it before recovery"
                 )
             yield from _authorize_tree_labels(client, doc, allow_staging=True)
+            yield from _refresh_automatic_balloons(doc, allow_staging=True)
             _save_document(doc)
             refs = cad.capture(doc)
             expected_targets = {

@@ -1,12 +1,13 @@
 """Disposable native picking, observer events, persistence and authorization fixtures."""
 
 
-def run(App, Gui, directory):
+def run(App, Gui, directory, refresh_links=False):
     import json
     from pathlib import Path
     from types import SimpleNamespace
     import Part
     from freecad.forgepdm import cad
+    from freecad.forgepdm import tree_observer
     from freecad.forgepdm import (
         balloon_geometry as geometry,
         balloon_auto as auto,
@@ -21,6 +22,10 @@ def run(App, Gui, directory):
 
     case = Path(directory)
     assert case.name.startswith("forgepdm-auto-balloons-qa") and not App.listDocuments()
+    if refresh_links:
+        import os
+
+        assert Path(os.environ["FREECAD_USER_HOME"]).resolve().is_relative_to(case.resolve())
     case.mkdir(parents=True, exist_ok=True)
     original = Session.client, Session.user, Session.busy
     choice_original = auto.choose
@@ -36,6 +41,7 @@ def run(App, Gui, directory):
     observer = auto._observer or auto.Observer()
     owned_observer = auto._observer is None
     if owned_observer:
+        auto._observer = observer
         App.addDocumentObserver(observer)
     observer.suspended = True
 
@@ -44,8 +50,8 @@ def run(App, Gui, directory):
         while True:
             try:
                 request = flow.send(value)
-            except StopIteration:
-                return
+            except StopIteration as done:
+                return done.value
             value = request.function(*request.args, **request.kwargs)
 
     try:
@@ -138,6 +144,7 @@ def run(App, Gui, directory):
         lease = dict(
             id="fixture",
             version=1,
+            revision_id="root",
             user_id="actor",
             expires_at=(datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(),
         )
@@ -147,10 +154,11 @@ def run(App, Gui, directory):
             get_revision=lambda _: dict(item_id="fixture-item", lifecycle_state="working"),
             bom_snapshot=lambda _: {},
             get_checkout=lambda _: lease.copy(),
+            is_expired=lambda: False,
         )
         Session.user = {"id": "actor"}
         workspace.binding = lambda *a, **k: {}
-        workspace.working_path = lambda *a, **k: root.FileName
+        workspace.working_path = lambda *a, **k: {"entry": {}}
 
         def run_fixture(flow):
             Session.busy = True
@@ -196,6 +204,84 @@ def run(App, Gui, directory):
         observer.flush()
         assert not observer.pending and geometry.signature(balloon) == saved
         checks.append("Bubble-only movement does not retarget")
+        if refresh_links:
+            tree_observer.allow_edit(root, lease, Session.client, Session.user)
+            # A changed component invalidates evidence even without moving the arrow.
+            Session.busy = True
+            occurrences[1].LinkedObject.Shape = Part.makeBox(12, 10, 10)
+            root.recompute()
+            assert links.issues(page)
+            assert (root.Name, None) in observer.pending
+            Session.busy = False
+            previous_choice = auto.choose
+            auto.choose = lambda *a, **k: (_ for _ in ()).throw(
+                AssertionError("Unexpected chooser")
+            )
+            observer.flush()
+            assert not links.issues(page) and balloon.Text == "6"
+            assert not observer.pending
+            checks.append(
+                "Component geometry changes refresh automatic links through the native observer without a chooser"
+            )
+
+            observer.suspended = True
+            manual = root.addObject("TechDraw::DrawViewBalloon", "ManualBalloon")
+            manual.SourceView = view
+            page.addView(manual)
+            links.bind(root, page, manual, table, bom.row_key(report["lines"][0]))
+            manual_before = manual.PDMBOMBinding, manual.Text
+            # Publication preparation also works if the live observer was unavailable.
+            occurrences[1].LinkedObject.Shape = Part.makeBox(13, 10, 10)
+            root.recompute()
+            before = balloon.PDMBOMBinding
+            assert links.issues(page) and balloon.PDMBOMBinding == before
+            observer.suspended = False
+            drive(commands._refresh_automatic_balloons(root))
+            assert not links.issues(page) and balloon.PDMBOMBinding != before
+            assert (manual.PDMBOMBinding, manual.Text) == manual_before
+            checks.append(
+                "Pre-publication refresh repairs a unique automatic link and preserves manual links; inspection stays read-only"
+            )
+
+            observer.suspended = True
+            occurrences[0].Placement.Base = App.Vector(25, 0, 0)
+            root.recompute()
+            point(App.Vector(30, 5, 5))
+            observer.suspended = False
+            result = drive(auto.refresh_document(root))
+            assert result["unresolved"] and balloon.Text == "?" and links.issues(page)
+            assert (manual.PDMBOMBinding, manual.Text) == manual_before
+            checks.append(
+                "Ambiguous overlapping geometry stays unresolved with no automatic chooser or guessed target"
+            )
+
+            observer.suspended = True
+            occurrences[0].Placement.Base = App.Vector(0, 0, 0)
+            root.recompute()
+            point(App.Vector(30, 5, 5))
+            observer.suspended = False
+            result = drive(auto.refresh_document(root))
+            assert result["updated"] == [balloon.Name] and not links.issues(page)
+            checks.append(
+                "An unresolved automatic link repairs itself once the arrow has a unique target"
+            )
+
+            observer.suspended = True
+            occurrences[1].LinkedObject.Shape = Part.makeBox(14, 10, 10)
+            root.recompute()
+            observer.suspended = False
+            workspace.working_path = lambda *a, **k: {"entry": {"publication_staging": True}}
+            result = drive(commands._refresh_automatic_balloons(root, allow_staging=True))
+            assert result["updated"] == [balloon.Name] and not links.issues(page)
+            workspace.working_path = lambda *a, **k: {"entry": {}}
+            checks.append(
+                "The reviewed graph publication copy can refresh before freezing its CAD/PDF intent"
+            )
+            auto.choose = previous_choice
+            # Avoid fixture source bytes diverging during the subsequent native reopen.
+            for occurrence in occurrences:
+                occurrence.LinkedObject.Document.recompute()
+                occurrence.LinkedObject.Document.save()
         root.recompute()
         root.save()
         cad.settle_techdraw(root)
@@ -289,11 +375,13 @@ def run(App, Gui, directory):
         auto.choose = choice_original
         if owned_observer:
             App.removeDocumentObserver(observer)
+            auto._observer = None
         observer.pending.clear()
         observer.suspended = False
         observer.timer.stop()
         workspace.binding, workspace.working_path, tasks.run = binding, working, runner
         Session.client, Session.user, Session.busy = original
         for doc in docs:
+            tree_observer.revoke_document(doc)
             if doc.Name in App.listDocuments():
                 App.closeDocument(doc.Name)

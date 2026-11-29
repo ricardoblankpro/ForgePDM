@@ -266,6 +266,13 @@ TechDraw balloon command, arrow movements, projection coordinates, overlapping
 candidates, native persistence and PDF output. Chooser results are supplied by
 the fixture; no production CAD, HTTP publication or server BOM mutation occurs.
 
+Pass `refresh_links=True` in a separate FreeCAD process with `FREECAD_USER_HOME`
+inside that case directory to additionally exercise component/view-change refresh,
+unattended publication preparation, manual-link preservation, ambiguous failure
+and recovery, and the internal graph staging context. Choosers are forbidden during
+the unattended checks. Restoration, diagnostics and frozen PDF validation remain
+read-only; existing native placement and arrow movement coverage is retained.
+
 ### Complete component insertion
 
 `component_insertion_gui.run(App, Gui, CONFIGURATION, CASE_DIR)` requires an empty,

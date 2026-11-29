@@ -72,7 +72,9 @@ With a managed Working assembly checked out and a Direct Drawing BOM on the page
 create a balloon with the normal **TechDraw → Insert Balloon Annotation** tool.
 After placement finishes, ForgePDM identifies the touched managed component and
 fills in its existing **BOM Position**. Moving the arrow to another component
-retargets the link; moving only the bubble preserves it.
+retargets the link; moving only the bubble preserves it. With addon 0.29.4 or later,
+changes to component geometry or view configuration also retry existing automatic
+links. A unique arrow match and unique frozen BOM entry update without a dialog.
 
 Ordinary orthographic/isometric and projection-group views are supported. The
 arrow must touch geometry or be inside its projected solid region, within 0.25 mm
@@ -82,24 +84,30 @@ frozen BOM description (or item name when absent), using the table's saved langu
 require a table choice unless the balloon already has a compatible target.
 
 Unmanaged geometry or a component absent from the frozen BOM cannot be assigned.
-Update the table if needed, then select the balloon and use **Link BOM Balloon… →
-Automatic from arrow** to retry. Ambiguous cancellation/resolution failure shows
-**?**. Without a valid session, permission and owned live checkout, automatic CAD
+Update the table if needed; existing automatic links are retried after the update.
+Ambiguous or failed automatic refreshes show **?** and require **Check BOM Balloons…**
+or **Link BOM Balloon… → Automatic from arrow** to resolve the remaining choices.
+Unattended refresh does not open a chooser or guess among overlapping parts.
+Without a valid session, permission and owned live checkout, automatic CAD
 changes are withheld; log in and retry explicitly.
 
 Undo the automatic linking transaction separately from the native placement/drag.
 Undo/redo does not immediately rerun detection. Reopening a drawing does not adopt
-old balloons. New automatic attachments use table format 7 and retain frozen geometry
-and view evidence; changed attachments block ForgePDM PDF rendering until corrected.
+old balloons. Upload / Check In and the assembly graph commands retry existing
+automatic links before saving a new publication source, including when the observer
+was unavailable. Explicit manual links and literal balloons remain unchanged.
+New automatic attachments use table format 7 and retain frozen geometry and view
+evidence; unresolved attachments still block ForgePDM PDF rendering.
 Save/upload explicitly. Section, detail, broken and perspective views use manual
 linking below. CAD-derived engineering BOM changes remain separately reviewed.
 
 Addon 0.26.0 and later use stable geometry evidence so insignificant numeric and
 kernel bookkeeping differences after save/retrieval do not invalidate new links.
-Real geometry, placement, view, arrow or revision changes still require review.
-Older automatic links keep their original validation until explicitly relinked;
-**Link BOM Balloon… → Automatic from arrow** creates the new evidence. Inspection
-and opening a drawing never reset an old link's baseline automatically. Older
+Real geometry, placement, view, arrow or revision changes are checked against the
+current arrow and frozen BOM. Supported older automatic links can receive current
+evidence through an authorized, unambiguous retry; unknown profiles require explicit
+review. Inspection, opening a drawing and PDF validation never reset a link's baseline.
+Already-frozen upload/check-in recovery retains its original source and PDFs. Older
 addons reject edits to format-7 tables; upgrade before editing these drawings.
 
 ## Find balloons that need repair
