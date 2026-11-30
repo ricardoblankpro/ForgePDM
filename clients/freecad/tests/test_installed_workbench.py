@@ -25,6 +25,7 @@ registered = {}
 command_calls = []
 workbenches = {}
 language_paths = []
+preference_pages = []
 class Workbench:
     def appendToolbar(self, title, names): self.toolbar = list(names)
     def appendMenu(self, title, names):
@@ -39,6 +40,7 @@ gui.listWorkbenches = lambda: workbenches
 gui.addCommand = add_command
 gui.addLanguagePath = language_paths.append
 gui.updateLocale = lambda: None
+gui.addPreferencePage = lambda page, group: preference_pages.append((page, group))
 sys.modules["FreeCADGui"] = gui
 app = ModuleType("FreeCAD")
 app.ActiveDocument = None
@@ -84,6 +86,7 @@ assert set(visible) == set(expected) - {'ForgePDM_ReplaceRevision',
     'ForgePDM_ReplaceComponent', 'ForgePDM_UpdateSelectedComponents'}
 assert wb.GetClassName() == 'Gui::PythonWorkbench'
 assert len(language_paths) == 1 and Path(language_paths[0]).is_dir()
+assert len(preference_pages) == 1 and preference_pages[0][1] == 'ForgePDM'
 assert len(observers) == 2
 icons = []
 for command in registered.values():

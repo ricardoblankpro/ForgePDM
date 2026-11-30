@@ -184,6 +184,29 @@ def run(App, Gui, directory):
     if doc.HasPendingTransaction:
         doc.commitTransaction()
     Gui.getDocument(doc.Name).Modified = False
+    # A native frame skeleton is authoring geometry even inside Assembly.
+    from freecad.forgepdm import cad
+
+    assembly = doc.addObject("Assembly::AssemblyObject", "Assembly")
+    assembly.Group = [
+        sketch,
+        beam,
+        trim,
+        hole_sketch,
+        hole,
+        cross,
+        line,
+        custom,
+        corner,
+        *corner_beams,
+        miter,
+    ]
+    assert cad.capture_bom(doc, allow_incomplete=True) == []
+    doc.recompute()
+    doc.save()
+    if doc.HasPendingTransaction:
+        doc.commitTransaction()
+    Gui.getDocument(doc.Name).Modified = False
     source_hash = ws.digest(doc.FileName)[0]
     for m in report["members"]:
         ff.stage_member(
@@ -195,6 +218,7 @@ def run(App, Gui, directory):
             {
                 "checks": [
                     "Native offset profile",
+                    "Consumed skeleton/cutout sketches inside Assembly are excluded from member BOM",
                     "Native skeleton-connected End Miter",
                     "Skeleton and ParametricLine support",
                     "Trim and cutout chain resolves only final physical member",

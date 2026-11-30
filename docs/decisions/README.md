@@ -52,3 +52,5 @@ as a current release gate without checking the current handoff.
 - [ADR-035: Refresh resolvable automatic balloons after geometry changes](ADR-035-automatic-balloon-refresh.md)
 
 | 036 | [ADR-036 — FrameForge master and derived members](ADR-036-frameforge-master-and-derived-members.md) |
+
+- [ADR-037: Frozen BOM number formatting](ADR-037-frozen-bom-number-format.md)

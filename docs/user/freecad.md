@@ -246,7 +246,7 @@ P snapshot does not update its frame.
 **ForgePDM → Maintenance → Review FrameForge Members…** lists finished occurrences,
 PID, section, nominal/finished length, cuts, material text and estimated mass
 without modifying or saving the model. Hidden members count; intermediate modeling
-features do not. Unsupported versions, missing proxies, broken chains and direct
+features and directly consumed native skeleton/cutout sketches do not. Unsupported versions, missing proxies, broken chains and direct
 external subelement dependencies stop the operation for review.
 
 Choose the project when first registering the A master. Later uploads/check-ins

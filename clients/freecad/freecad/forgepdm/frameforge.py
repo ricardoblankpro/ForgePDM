@@ -75,6 +75,7 @@ def inspect(document):
     features = {obj.Name: obj for obj in document.Objects if kind(obj)}
     if not features:
         return {"format": 1, "adapter": VERSION, "members": [], "authoring": []}
+    authoring_sketches = set()
     for obj in features.values():
         feature = kind(obj)
         if feature != "construction" and getattr(obj, "FrameforgeVersion", None) != VERSION:
@@ -101,6 +102,16 @@ def inspect(document):
                             obj.Name, name
                         )
                     )
+                elif (
+                    getattr(value, "TypeId", None) == "Sketcher::SketchObject"
+                    and value.Document is document
+                ):
+                    if getattr(value, "Proxy", None) is not None:
+                        raise WorkspaceError(
+                            "Custom FrameForge sketch proxies require a dedicated adapter: "
+                            + value.Name
+                        )
+                    authoring_sketches.add(value.Name)
     consumed = set()
     roots = {}
     for obj in features.values():
@@ -187,6 +198,7 @@ def inspect(document):
         "members": sorted(members, key=lambda row: row["object_name"]),
         "authoring": sorted(
             set(features)
+            | authoring_sketches
             | {
                 obj.CustomProfile.Name
                 for obj in features.values()

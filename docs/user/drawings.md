@@ -33,8 +33,33 @@ and layouts without a sort setting retain that order until explicitly changed.
 Configure columns, headings, column order, widths, alignment and font size. Default
 columns are position, item, revision, Qty / root and Description / Material.
 Optional columns include quantity per parent, material, type, lifecycle,
-unit/extended mass and custom text. Mass can use kg/g and 0–6 decimals; unknown
-and estimated values keep their markers. The font family is currently fixed.
+unit/extended mass and custom text. Frame members use the same managed P-revision
+description as ordinary parts: assigned material text or the reviewed manual
+description. Section, size, finished length and cuts are separate optional frame
+columns. When frame publication changes mapped part numbers, review **BOM / Mass →
+Update from CAD** before updating the drawing table. A frozen table continues to
+show its older part numbers/descriptions until those explicit updates are accepted.
+Mass can use kg/g; unknown and estimated values keep their markers. The font
+family is currently fixed.
+
+Activate the ForgePDM Workbench, then open **Edit → Preferences → ForgePDM →
+BOM formatting** to choose **Decimal places** (0–6) and **Show trailing zeros**.
+The default is three decimal places with trailing zeros hidden: frame lengths
+1081.7, 1500.0000000000005 and 1121.2000000000005 display as 1081.7, 1500 and
+1121.2. Two decimal places with trailing zeros enabled display 1081.70, 1500.00
+and 1121.20. The page includes a live example.
+
+This shared format covers supported numeric columns: lengths, quantities, mass
+(after unit conversion) and plain numeric cut angles. Positions, item numbers,
+revisions, custom text and annotated angle text remain unchanged. Rounding affects
+display only; source precision, numeric sorting and BOM quantities remain intact.
+
+New tables use the Workbench preference. Existing tables retain their saved format
+when reopened, shared or exported. To adopt the current preference, select the
+table, open **Drawing BOM**, choose **Use Workbench formatting**, preview and accept
+the update. The dialog also allows a table-specific decimal/trailing-zero choice.
+That choice is frozen in the drawing; changing preferences does not silently
+rewrite existing engineering tables.
 
 **Preview / edit custom text** makes custom cells editable; generated cells remain
 read-only. Up to 12 columns, 500 rows and 30 local named layouts are supported.
@@ -62,7 +87,9 @@ Explicitly sorted tables use format 4 and retain the same frozen language and
 provenance when present. Older addons can display their embedded SVG but reject
 updates they cannot preserve. Linked tables use format 5 so older addons refuse
 updates that cannot maintain balloon links. Legacy automatic attachments use format 6;
-new stable attachments use format 7. Formats 1–7 remain viewable offline
+stable attachments use format 7, or retain format 8 when numeric formatting is
+saved. Tables with the shared numeric format use format 8; older clients refuse
+edits that would lose that setting. Formats 1–8 remain viewable offline
 without ForgePDM. Active CAD edit mode, changed
 permissions/lease or stale report evidence rejects insertion/update.
 
@@ -96,7 +123,8 @@ Undo/redo does not immediately rerun detection. Reopening a drawing does not ado
 old balloons. Upload / Check In and the assembly graph commands retry existing
 automatic links before saving a new publication source, including when the observer
 was unavailable. Explicit manual links and literal balloons remain unchanged.
-New automatic attachments use table format 7 and retain frozen geometry and view
+New automatic attachments use table format 7 (or retain numeric-format table
+format 8) and retain frozen geometry and view
 evidence; unresolved attachments still block ForgePDM PDF rendering.
 Save/upload explicitly. Section, detail, broken and perspective views use manual
 linking below. CAD-derived engineering BOM changes remain separately reviewed.
@@ -108,7 +136,7 @@ current arrow and frozen BOM. Supported older automatic links can receive curren
 evidence through an authorized, unambiguous retry; unknown profiles require explicit
 review. Inspection, opening a drawing and PDF validation never reset a link's baseline.
 Already-frozen upload/check-in recovery retains its original source and PDFs. Older
-addons reject edits to format-7 tables; upgrade before editing these drawings.
+addons reject edits to format-7/8 tables; upgrade before editing these drawings.
 
 ## Find balloons that need repair
 

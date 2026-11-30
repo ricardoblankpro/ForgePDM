@@ -347,3 +347,19 @@ def test_native_assembly_accepts_only_members_validated_by_frame_adapter(
         captured = cad.capture_bom(root)
         assert captured[0] == reference
         assert [row["object_name"] for row in captured] == ["FrameMember", "First", "Second"]
+
+
+def test_validated_frame_skeleton_is_ignored_but_unrelated_sketch_is_not(monkeypatch):
+    from freecad.forgepdm import frameforge
+
+    root, assembly, _, _ = builtin_document()
+    sketch = NS(Name="Skeleton", TypeId="Sketcher::SketchObject", Document=root)
+    assembly.Group.append(sketch)
+    root.Objects.append(sketch)
+    monkeypatch.setattr(frameforge, "capture_bom", lambda *args, **kwargs: ([], {sketch.Name}))
+    assert [r["object_name"] for r in cad.capture_bom(root)] == ["First", "Second"]
+    other = NS(Name="UnrelatedSketch", TypeId="Sketcher::SketchObject", Document=root)
+    assembly.Group.append(other)
+    root.Objects.append(other)
+    with pytest.raises(WorkspaceError, match="Unsupported Assembly member 'UnrelatedSketch'"):
+        cad.capture_bom(root)

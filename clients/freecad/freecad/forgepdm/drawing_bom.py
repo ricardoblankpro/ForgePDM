@@ -5,7 +5,7 @@ import json
 import math
 import re
 import unicodedata
-from decimal import Decimal, localcontext
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
 from xml.sax.saxutils import escape
 
 FIELDS = {
@@ -56,6 +56,37 @@ DEFAULT = {
     "font": 3.0,
     "precision": 3,
 }
+NUMBER_FORMAT = {"version": 1, "decimals": 3, "trailing_zeros": False}
+NUMERIC_FIELDS = {
+    "quantity",
+    "quantity_per_parent",
+    "unit_mass",
+    "total_mass",
+    "frame_length_mm",
+    "frame_cut_a",
+    "frame_cut_b",
+}
+
+
+def number_format(value):
+    if (
+        not isinstance(value, dict)
+        or set(value) != {"version", "decimals", "trailing_zeros"}
+        or type(value["version"]) is not int
+        or value["version"] != 1
+        or type(value["decimals"]) is not int
+        or not 0 <= value["decimals"] <= 6
+        or type(value["trailing_zeros"]) is not bool
+    ):
+        raise ValueError("BOM number format requires 0–6 decimal places and a trailing-zero choice")
+    return copy.deepcopy(value)
+
+
+def default_layout(formatting=None):
+    definition = copy.deepcopy(DEFAULT)
+    definition["number_format"] = number_format(NUMBER_FORMAT if formatting is None else formatting)
+    definition["precision"] = definition["number_format"]["decimals"]
+    return definition
 
 
 def layout(value):
@@ -107,6 +138,8 @@ def layout(value):
     if not math.isfinite(font) or not 1.5 <= font <= 10 or not 0 <= int(value["precision"]) <= 6:
         raise ValueError("Font must be 1.5–10 mm and precision 0–6")
     value["font"], value["precision"] = font, int(value["precision"])
+    if "number_format" in value:
+        value["number_format"] = number_format(value["number_format"])
     return value
 
 
@@ -189,7 +222,28 @@ def ordered_lines(report, definition):
     return result
 
 
-def cell(line, column, notes, precision):
+def format_number(value, decimals, trailing_zeros=False, *, mass=False):
+    try:
+        amount = Decimal(str(value))
+    except (InvalidOperation, ValueError) as error:
+        raise ValueError("Invalid numeric BOM value") from error
+    if not amount.is_finite() or abs(amount.adjusted()) > 100:
+        raise ValueError("Invalid or excessive numeric BOM value")
+    with localcontext() as context:
+        context.prec = max(
+            28, len(amount.as_tuple().digits) + abs(amount.adjusted()) + decimals + 4
+        )
+        quantum = Decimal(1).scaleb(-decimals)
+        if mass and 0 < amount < quantum:
+            return "<" + format(quantum, "f")
+        rounded = amount.quantize(quantum, rounding=ROUND_HALF_UP)
+        if rounded == 0:
+            rounded = abs(rounded)
+        text = format(rounded, f".{decimals}f")
+        return text if trailing_zeros or not decimals else text.rstrip("0").rstrip(".")
+
+
+def cell(line, column, notes, precision, formatting=None):
     if column["field"] == "custom":
         return str(notes.get(row_key(line), {}).get(column["key"], ""))
     value = line.get(column["field"])
@@ -205,16 +259,28 @@ def cell(line, column, notes, precision):
         with localcontext() as context:
             context.prec = 4096
             amount = Decimal(value) * (1000 if column["unit"] == "g" else 1)
-            threshold = Decimal(1).scaleb(-precision)
-            text = (
-                "<" + format(threshold, "f")
-                if 0 < amount < threshold
-                else format(amount, f".{precision}f").rstrip("0").rstrip(".")
-                if precision
-                else format(amount, ".0f")
-            )
+            if formatting:
+                text = format_number(
+                    amount, formatting["decimals"], formatting["trailing_zeros"], mass=True
+                )
+            else:
+                threshold = Decimal(1).scaleb(-precision)
+                text = (
+                    "<" + format(threshold, "f")
+                    if 0 < amount < threshold
+                    else format(amount, f".{precision}f").rstrip("0").rstrip(".")
+                    if precision
+                    else format(amount, ".0f")
+                )
         source = line.get("mass_source", {})
         return ("~" if source.get("status") == "cad_estimate" else "") + text
+    if formatting and column["field"] in NUMERIC_FIELDS and value is not None:
+        if column["field"] in ("frame_cut_a", "frame_cut_b"):
+            try:
+                Decimal(str(value))
+            except InvalidOperation:
+                return str(value)  # Preserve FrameForge cutting notation, e.g. @ 45.0.
+        return format_number(value, formatting["decimals"], formatting["trailing_zeros"])
     return "" if value is None else str(value)
 
 
@@ -279,7 +345,11 @@ def render(report, definition, notes, measure=None):
         ]
     ]
     rows += [
-        [cell(line, column, notes, definition["precision"]) for column in columns] for line in lines
+        [
+            cell(line, column, notes, definition["precision"], definition.get("number_format"))
+            for column in columns
+        ]
+        for line in lines
     ]
     indents = [[0] * len(columns)]
     for line in lines:
@@ -353,9 +423,11 @@ def read_table(obj):
     if not hasattr(obj, "PDMTableData"):
         return None
     data = json.loads(obj.PDMTableData)
-    if data.get("format") not in (1, 2, 3, 4, 5, 6, 7):
+    if data.get("format") not in (1, 2, 3, 4, 5, 6, 7, 8):
         raise ValueError("Unsupported saved drawing BOM format")
     definition = layout(data["layout"])
+    if (data["format"] == 8) != ("number_format" in definition):
+        raise ValueError("Saved BOM number formatting requires table format 8")
     if data["format"] == 4 and not {"sort_by", "sort_order"} <= data["layout"].keys():
         raise ValueError("Invalid saved table sorting; original contents preserved")
     if not isinstance(data.get("report"), dict) or not isinstance(data.get("notes"), dict):
@@ -401,7 +473,9 @@ def apply(document, page, target, report, definition, notes, x, y):
     svg = placement(page, target, report, definition, notes, x, y)
     definition = layout(definition)
     data = {
-        "format": 4
+        "format": 8
+        if "number_format" in definition
+        else 4
         if definition["sort_by"] != "bom_order"
         else 3
         if report.get("language")
@@ -413,9 +487,11 @@ def apply(document, page, target, report, definition, notes, x, y):
         "notes": notes,
     }
     if target is not None and (
-        read_table(target)["format"] in (5, 6, 7) or drawing_balloons.linked(document, target)
+        read_table(target)["format"] in (5, 6, 7, 8) or drawing_balloons.linked(document, target)
     ):
-        data["format"] = max(5, read_table(target)["format"])
+        data["format"] = max(data["format"], 5, read_table(target)["format"])
+    if data["format"] == 8 and "number_format" not in definition:
+        raise ValueError("Keep the saved number format when updating this table")
     document.openTransaction("ForgePDM Drawing BOM")
     try:
         if target is None:

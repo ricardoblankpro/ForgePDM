@@ -1,0 +1,87 @@
+{
+  "date": "2026-11-30",
+  "addon_version": "0.33.0",
+  "backend_version": "0.5.2",
+  "schema": 22,
+  "automated": {
+    "addon_passed": 786,
+    "optional_qt_modules_skipped": 9,
+    "real_qt_dialog_tests_passed": 11
+  },
+  "native": {
+    "freecad": "1.1.4",
+    "checks_passed": 8,
+    "harness": "clients/freecad/tools/validation/bom_number_format_gui.py",
+    "scope": "Isolated signed-out process, disposable CAD and preferences, no production server",
+    "checks": [
+      "Preference page registration and native rendering",
+      "Preference persistence and live examples",
+      "Length, quantity and converted-mass formatting",
+      "Full-precision frozen source data preserved",
+      "Format-8 balloon binding and diagnostics",
+      "Frozen format survives different Workbench preferences",
+      "Save/reopen retains source data, format and balloon links",
+      "PDF export and rasterized visual review"
+    ],
+    "pdf_visible_lengths": [
+      "1081.70",
+      "1500.00",
+      "1121.20"
+    ],
+    "pdf_text_extraction": "Native SVG table text exported as paths; rasterized PDF was visually checked"
+  },
+  "compatibility": {
+    "legacy_table_formats": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "numeric_format_table_version": 8,
+    "backend_or_schema_changes": false,
+    "global_preferences_do_not_rewrite_existing_tables": true
+  },
+  "installed_runtime": {
+    "addon_version": "0.33.0",
+    "preferences_registered": true,
+    "formatting": {
+      "version": 1,
+      "decimals": 3,
+      "trailing_zeros": false
+    },
+    "assembly": "A000005",
+    "existing_table_format": 4,
+    "existing_table_changed": false,
+    "reason": "Assembly edit mode active; preserved the edit session",
+    "read_only_preview_lengths": [
+      "1081.7",
+      "1500",
+      "1121.2"
+    ],
+    "geometry_constraints_links_saved_bytes_and_all_documents_preserved": true,
+    "session_selection_active_document_view_and_undo_preserved": true,
+    "drawing_remains_unsaved": true,
+    "open_documents": 4,
+    "server_mutations": 0
+  },
+  "installation": {
+    "archive": "/home/ricardoblank/Development/ForgePDM/clients/freecad/dist/ForgePDM-0.33.0.zip",
+    "archive_sha256": "c033571dfec9ed03bfdc5c1fef6ab7c2a1eb773c82b6aa05059e5cf1ab75cb01",
+    "backup": "var/backups/before-bom-number-format-2026-11-30",
+    "profiles": [
+      {
+        "profile": "/home/ricardoblank/.local/share/FreeCAD/Mod/ForgePDM",
+        "version": "0.33.0",
+        "archive_files_match": true
+      },
+      {
+        "profile": "/home/ricardoblank/.local/share/FreeCAD/v1-1/Mod/ForgePDM",
+        "version": "0.33.0",
+        "archive_files_match": true
+      }
+    ]
+  }
+}

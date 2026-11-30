@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.33.0 — Shared BOM numeric formatting
+
+- Add Workbench preferences for 0–6 decimal places and optional trailing zeros, with a live example.
+- Format supported lengths, quantities, mass and plain numeric angles consistently without changing source precision.
+- Freeze each table’s chosen format in version 8; keep older tables readable, offer explicit preference adoption and preserve linked balloons.
+
+## 0.32.3 — Frame skeletons in native assembly BOMs
+
+- Exclude native sketches consumed by supported FrameForge features from assembly BOM members, allowing reviewed synchronization of skeleton-driven frames.
+- Keep unrelated sketches and custom sketch proxies behind the existing adapter guards; preserve explicit EBOM and frozen drawing-table updates.
+
 ## 0.32.2 — Fasteners 0.6.03 compatibility
 
 - Support chamfer angle, pitch/start count and pin surface/tolerance in exact Fasteners geometry, with backend 0.5.2 capability checks.

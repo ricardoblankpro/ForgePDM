@@ -15,9 +15,11 @@ class ForgePDMWorkbench(Gui.Workbench):
             return
 
         from . import commands
+        from .preferences_ui import register
         from .i18n import install_translations, translate
 
         install_translations(Gui)
+        register(Gui)
         entries = (
             ("ForgePDM_Login", commands.LoginCommand),
             ("ForgePDM_Logout", commands.LogoutCommand),

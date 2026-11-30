@@ -1,4 +1,4 @@
-"""Only non-secret connection preferences live in FreeCAD's parameter store."""
+"""Non-secret Workbench preferences in FreeCAD's parameter store."""
 
 
 def _parameters():
@@ -47,3 +47,21 @@ def description_language(server, actor):
 
 def save_description_language(server, actor, language):
     _workspace_parameters(server, actor).SetString("DescriptionLanguage", language or "")
+
+
+def bom_number_format():
+    parameters = _parameters()
+    return dict(
+        version=1,
+        decimals=max(0, min(6, parameters.GetInt("BOMDecimalPlaces", 3))),
+        trailing_zeros=parameters.GetBool("BOMTrailingZeros", False),
+    )
+
+
+def save_bom_number_format(value):
+    from .drawing_bom import number_format
+
+    value = number_format(value)
+    parameters = _parameters()
+    parameters.SetInt("BOMDecimalPlaces", value["decimals"])
+    parameters.SetBool("BOMTrailingZeros", value["trailing_zeros"])

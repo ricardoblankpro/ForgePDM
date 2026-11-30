@@ -380,3 +380,80 @@ def test_sorted_format_requires_an_explicit_sort_policy():
     )
     with pytest.raises(ValueError, match="sorting"):
         bom.read_table(obj)
+
+
+@pytest.mark.parametrize(
+    "decimals,expected",
+    [
+        (0, ["1082", "1500", "1121"]),
+        (1, ["1081.7", "1500", "1121.2"]),
+        (2, ["1081.7", "1500", "1121.2"]),
+        (6, ["1081.7", "1500", "1121.2"]),
+    ],
+)
+def test_shared_numeric_precision_cleans_frame_lengths_without_changing_report(decimals, expected):
+    raw = [1081.7, 1500.0000000000005, 1121.2000000000005]
+    formatting = dict(version=1, decimals=decimals, trailing_zeros=False)
+    rows = [dict(frame_length_mm=value) for value in raw]
+    before = copy.deepcopy(rows)
+    assert [
+        bom.cell(row, dict(field="frame_length_mm"), {}, 3, formatting) for row in rows
+    ] == expected
+    assert rows == before
+
+
+def test_formatting_covers_quantities_mass_and_numeric_angles_and_preserves_identifiers():
+    formatting = dict(version=1, decimals=2, trailing_zeros=True)
+    row = dict(
+        quantity="2",
+        quantity_per_parent="1.236",
+        unit_mass="0.012345",
+        frame_cut_a="45.123",
+        frame_cut_b="@ 45.123",
+        position="1.10",
+        item_number="000012",
+        revision_label="01",
+        description="1020",
+    )
+    assert bom.cell(row, dict(field="quantity"), {}, 3, formatting) == "2.00"
+    assert bom.cell(row, dict(field="quantity_per_parent"), {}, 3, formatting) == "1.24"
+    assert bom.cell(row, dict(field="unit_mass", unit="g"), {}, 3, formatting) == "12.35"
+    assert bom.cell(row, dict(field="frame_cut_a"), {}, 3, formatting) == "45.12"
+    assert bom.cell(row, dict(field="frame_cut_b"), {}, 3, formatting) == "@ 45.123"
+    for key in ("position", "item_number", "revision_label", "description"):
+        assert bom.cell(row, dict(field=key), {}, 3, formatting) == row[key]
+    assert (
+        bom.cell(
+            dict(row, unit_mass="0.000001", mass_source=dict(status="cad_estimate")),
+            dict(field="unit_mass", unit="kg"),
+            {},
+            3,
+            formatting,
+        )
+        == "~<0.01"
+    )
+    assert bom.format_number("-0.0000005", 2) == "0"
+    assert bom.format_number("9.995", 2) == "10"
+
+
+def test_legacy_layout_retains_raw_frame_length_until_explicit_format_upgrade():
+    row = dict(frame_length_mm=1500.0000000000005)
+    assert bom.cell(row, dict(field="frame_length_mm"), {}, 3) == "1500.0000000000005"
+    legacy = copy.deepcopy(bom.DEFAULT)
+    assert "number_format" not in bom.layout(legacy)
+    assert bom.default_layout()["number_format"] == bom.NUMBER_FORMAT
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        dict(version=1, decimals=-1, trailing_zeros=False),
+        dict(version=1, decimals=7, trailing_zeros=False),
+        dict(version=1, decimals=1.5, trailing_zeros=False),
+        dict(version=1, decimals=2, trailing_zeros="false"),
+        dict(version=2, decimals=2, trailing_zeros=False),
+    ],
+)
+def test_invalid_number_format_is_rejected(value):
+    with pytest.raises(ValueError):
+        bom.layout(dict(bom.DEFAULT, number_format=value))

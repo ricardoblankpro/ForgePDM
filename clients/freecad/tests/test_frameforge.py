@@ -166,3 +166,30 @@ def test_grouped_member_geometry_divergence_requires_explicit_split(monkeypatch)
     b.Length = NS(Value=200)
     with pytest.raises(ff.WorkspaceError, match="different geometry"):
         ff.identity_plan(doc, ff.inspect(doc))
+
+
+@pytest.mark.parametrize("custom_proxy", [False, True])
+def test_consumed_native_skeleton_sketch_is_authoring_not_a_bom_member(custom_proxy):
+    doc = NS(Objects=[])
+    skeleton = NS(
+        Name="Skeleton",
+        TypeId="Sketcher::SketchObject",
+        Document=doc,
+        Proxy=object() if custom_proxy else None,
+    )
+    unrelated = NS(Name="Unrelated", TypeId="Sketcher::SketchObject", Document=doc)
+    doc.Objects.extend([skeleton, unrelated])
+    feature(
+        doc,
+        "Beam",
+        Target=(skeleton, ["Edge1"]),
+        PropertiesList=["Target"],
+        getTypeIdOfProperty=lambda _: "App::PropertyLinkSub",
+    )
+    if custom_proxy:
+        with pytest.raises(ff.WorkspaceError, match="Custom.*sketch"):
+            ff.inspect(doc)
+    else:
+        report = ff.inspect(doc)
+        assert report["authoring"] == ["Beam", "Skeleton"]
+        assert [m["object_name"] for m in report["members"]] == ["Beam"]

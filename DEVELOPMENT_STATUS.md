@@ -6,7 +6,7 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.32.2**
+- Addon: **0.33.0**
 - Backend package: **0.5.2**
 - Database schema: **22**
 
@@ -43,7 +43,7 @@ An installable Addon Manager distribution source/publication is still separate.
   description controls and account/project administration.
 - Direct/Indented/Flattened BOM reports shared across clients. CAD-to-BOM changes
   remain explicit reviewed direct replacements; quantities/exact pins are retained.
-- Frozen customizable TechDraw BOMs, format-1 direct/format-2 non-direct/format-3 localized/format-4 sorted/format-5 linked/format-6 automatic/format-7 stable-geometry tables,
+- Frozen customizable TechDraw BOMs, format-1 direct/format-2 non-direct/format-3 localized/format-4 sorted/format-5 linked/format-6 automatic/format-7 stable-geometry/format-8 numeric-format tables,
   and manual or configured automatic PDF publication pinned to exact native source
   bytes. New drawing
   tables default to item-number sorting; configurable ascending/descending order
@@ -65,6 +65,61 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## BOM numeric formatting — 2026-11-30
+
+Addon **0.33.0** adds **Edit → Preferences → ForgePDM → BOM formatting** after
+Workbench activation: 0–6 decimal places and optional trailing zeros, with live
+examples. Default three places/hidden zeros cleans floating-point frame lengths.
+Lengths, quantities, converted mass and plain numeric angles share this format;
+identifiers, positions and custom text do not. Original numeric evidence and sorting
+remain unchanged. New tables copy the preference; each format-8 table freezes its
+choice. Existing formats 1–7 retain their rendering until explicit update. Drawing
+BOM offers **Use Workbench formatting** and per-table overrides. Balloon bindings
+preserve format 8; no backend/schema change. See [ADR-037](docs/decisions/ADR-037-frozen-bom-number-format.md).
+
+Validation: **786 addon tests passed**, nine optional Qt modules skipped; **11 real
+Qt dialog tests passed**. Eight isolated native checks cover preferences, numeric
+fields, frozen data/settings, balloons, save/reopen and PDF export. The rasterized
+PDF visibly contains 1081.70, 1500.00 and 1121.20. See [evidence](docs/validation/bom-number-format-2026-11-30.json).
+Installed archive files match in both local profiles; the running GUI reports
+0.33.0 and the native preference page is registered. A read-only preview of A000005
+shows 1081.7, 1500 and 1121.2 with the default settings. Its table remains format 4:
+Assembly edit mode is active, so no automatic table update was applied. Finish the
+edit and use Drawing BOM → Use Workbench formatting to update explicitly. All four
+open documents, saved bytes, unsaved edits, geometry, session, selection, view and
+undo state were verified unchanged. Local profile/source backups are under
+`var/backups/before-bom-number-format-2026-11-30`. No server writes, CAD save,
+upload or publication occurred. The 0.33.0 delivery includes the preceding native
+frame-skeleton BOM fix and its validation evidence.
+
+## Frame BOM description consistency — 2026-11-30
+
+The reported drawing used older P000012–P000014 entries with unassigned generated
+profile descriptions. The current published frame uses P000018–P000020 with
+canonical assigned-material text. With explicit user approval, A000005's stored
+BOM and its existing drawing table now reference the current three members,
+quantity 1 at positions 1–3. All descriptions match the ordinary P-item material
+rule. Table layout/notes/placement/scale/rotation and other open documents are
+preserved; no balloon issues remain. The drawing retains its unsaved edits and
+has not been saved, uploaded or published by this correction.
+
+Addon **0.32.3** fixes a refresh blocker: native skeleton/cutout sketches consumed
+by supported FrameForge features are excluded from Assembly BOM members. Unrelated
+sketches and custom sketch proxies retain existing rejection. No description,
+material, exact-pin or frozen-table policy changes; backend **0.5.2** / schema **22**
+are unchanged. **774 addon tests** (nine optional Qt modules skipped), eight native
+geometry checks, lint/format, manifest/archive and documentation checks pass.
+See [evidence](docs/validation/frame-bom-description-2026-11-30.json).
+
+At the earlier frame-fix validation, both profiles and the running GUI used
+0.32.3; the numeric-format delivery above supersedes that installation. Four open documents retained
+geometry, sketch constraints, pins/bindings, saved bytes, selection and views through
+read-only verification; the subsequent approved table update adds only its normal
+local undo step. Session remains authenticated. The pre-update database/blob backup,
+prior addon profiles and previous table SVG/report/placement are preserved under
+`var/backups/before-frame-bom-description-2026-11-30`. Future member changes still
+require reviewed EBOM synchronization and explicit Drawing BOM refresh.
 
 ## Fasteners 0.6.03 compatibility — 2026-11-30
 

@@ -5,6 +5,14 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## BOM numeric formatting
+
+- [Shared preferences, frozen numeric presentation, native save/reopen/PDF and installed drawing preservation](bom-number-format-2026-11-30.json)
+
+## Frame BOM description consistency
+
+- [Approved current-member EBOM/table refresh, material descriptions, native sketch dependency support and preserved engineering state](frame-bom-description-2026-11-30.json)
+
 ## Fasteners 0.6.03 compatibility
 
 - [Extended parameter identity, ordinary associations, native publication/retrieval and installed-session preservation](fasteners-0603-2026-11-30.json)

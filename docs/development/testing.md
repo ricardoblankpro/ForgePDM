@@ -394,3 +394,19 @@ pins, verifies all five added fields and association invalidation, publishes
 nine occurrences, checks repeated BOM quantity, then retrieves the exact native
 snapshot and compares all associations. Caller macros own failure reporting and
 process shutdown. Keep its disposable credentials outside the repository.
+
+### BOM numeric formatting
+
+`test_drawing_bom.py` covers rounding, zero trimming, units, quantity/angle fields,
+legacy rendering, strict versioned settings and untouched frozen evidence. Qt tests
+cover preference save/cancel, defaults, explicit adoption and preview rendering;
+balloon tests cover stable bindings on formats 7 and 8.
+
+`bom_number_format_gui.run(App, Gui, CASE_DIR)` requires an empty signed-out native
+FreeCAD process with `FREECAD_USER_HOME` inside a new `/tmp/forgepdm-bom-numbers-qa*`
+directory and the packaged addon on its namespace path. It changes disposable
+preferences only, creates a formatted table with a linked balloon, checks frozen
+settings after preference changes and save/reopen, and exports a PDF. Caller macros
+own exception reporting and process shutdown. Rasterize the PDF for visual review;
+SVG table text may export as paths and be absent from text extraction. No production
+server, login or engineering documents are used.

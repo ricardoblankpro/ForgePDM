@@ -160,12 +160,15 @@ def bind(document, page, balloon, table, row_key, attachment=None, *, convert_fr
         for name in PROPERTIES:
             balloon.setEditorMode(name, 1)
         # Older addons must refuse table edits that would leave balloons stale.
-        data["format"] = (
-            7
-            if binding["format"] == 3 or data["format"] == 7
-            else 6
-            if attachment is not None or data["format"] == 6
-            else 5
+        data["format"] = max(
+            data["format"],
+            (
+                7
+                if binding["format"] == 3 or data["format"] == 7
+                else 6
+                if attachment is not None or data["format"] == 6
+                else 5
+            ),
         )
         table.PDMTableData = json.dumps(data, sort_keys=True)
         document.recompute()
@@ -222,8 +225,8 @@ def diagnostics(page):
             validate_attachment(balloon, binding)
             line = resolve(binding, data)
             if (
-                data["format"] not in (5, 6, 7)
-                or (binding.get("format") == 3 and data["format"] != 7)
+                data["format"] not in (5, 6, 7, 8)
+                or (binding.get("format") == 3 and data["format"] not in (7, 8))
                 or balloon.PDMBOMStatus != "Linked"
                 or text_expression(balloon) != EXPRESSION
                 or balloon.PDMBOMPosition != str(line["position"])

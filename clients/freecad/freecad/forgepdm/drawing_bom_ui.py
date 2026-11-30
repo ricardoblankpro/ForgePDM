@@ -62,7 +62,7 @@ class DrawingBOMDialog(QtWidgets.QDialog):
         )
         form.addRow("Title", self.title)
         self.presets = QtWidgets.QComboBox()
-        self.presets.addItem("Default", copy.deepcopy(model.DEFAULT))
+        self.presets.addItem("Default", model.default_layout(settings.bom_number_format()))
         self.preset_error = ""
         try:
             saved = json.loads(
@@ -106,15 +106,29 @@ class DrawingBOMDialog(QtWidgets.QDialog):
         self.precision = QtWidgets.QSpinBox()
         self.precision.setRange(0, 6)
         self.precision.setValue(3)
-        self.precision.setSuffix(" mass decimals")
+        self.precision.setSuffix(" decimals")
+        self.precision.setToolTip(
+            "Decimal places for numeric BOM values, including length, quantity and mass."
+        )
+        self.trailing_zeros = QtWidgets.QCheckBox("Show trailing zeros")
+        use_defaults = QtWidgets.QPushButton("Use Workbench formatting")
+        use_defaults.setToolTip("Use Edit → Preferences → ForgePDM → BOM formatting.")
+        use_defaults.clicked.connect(self.use_workbench_formatting)
         self.x = QtWidgets.QDoubleSpinBox()
         self.x.setRange(0, 2000)
         self.x.setSuffix(" mm X")
         self.y = QtWidgets.QDoubleSpinBox()
         self.y.setRange(0, 2000)
         self.y.setSuffix(" mm Y")
-        for widget in [self.font, self.precision, self.x, self.y]:
+        for widget in [self.font, self.x, self.y]:
             sizing.addWidget(widget)
+        formatting_row = QtWidgets.QHBoxLayout()
+        formatting_row.addWidget(QtWidgets.QLabel("Numbers"))
+        formatting_row.addWidget(self.precision)
+        formatting_row.addWidget(self.trailing_zeros)
+        formatting_row.addWidget(use_defaults)
+        formatting_row.addStretch()
+        box.addLayout(formatting_row)
         refresh = QtWidgets.QPushButton("Preview / edit custom text")
         refresh.clicked.connect(self.preview)
         sizing.addWidget(refresh)
@@ -205,7 +219,11 @@ class DrawingBOMDialog(QtWidgets.QDialog):
         self.sort_order.setEnabled(value["sort_by"] != "bom_order")
         self.title.setText(value["title"])
         self.font.setValue(value["font"])
-        self.precision.setValue(value["precision"])
+        formatting = value.get(
+            "number_format", dict(version=1, decimals=value["precision"], trailing_zeros=False)
+        )
+        self.precision.setValue(formatting["decimals"])
+        self.trailing_zeros.setChecked(formatting["trailing_zeros"])
         self.columns.setRowCount(0)
         self.keys = []
         for column in value["columns"]:
@@ -237,6 +255,11 @@ class DrawingBOMDialog(QtWidgets.QDialog):
                 "title": self.title.text(),
                 "font": self.font.value(),
                 "precision": self.precision.value(),
+                "number_format": dict(
+                    version=1,
+                    decimals=self.precision.value(),
+                    trailing_zeros=self.trailing_zeros.isChecked(),
+                ),
                 "columns": [
                     {
                         "field": self.columns.cellWidget(i, 0).currentText(),
@@ -250,6 +273,12 @@ class DrawingBOMDialog(QtWidgets.QDialog):
                 ],
             }
         )
+
+    def use_workbench_formatting(self):
+        value = settings.bom_number_format()
+        self.precision.setValue(value["decimals"])
+        self.trailing_zeros.setChecked(value["trailing_zeros"])
+        self.preview()
 
     def add_column(self):
         self.stash()
@@ -297,7 +326,13 @@ class DrawingBOMDialog(QtWidgets.QDialog):
             for row, line in enumerate(model.ordered_lines(self.report, definition)):
                 for i, column in enumerate(definition["columns"]):
                     item = QtWidgets.QTableWidgetItem(
-                        model.cell(line, column, self.notes, definition["precision"])
+                        model.cell(
+                            line,
+                            column,
+                            self.notes,
+                            definition["precision"],
+                            definition.get("number_format"),
+                        )
                     )
                     if column["field"] != "custom":
                         item.setFlags(item.flags() & ~QtCore.Qt.ItemIsEditable)

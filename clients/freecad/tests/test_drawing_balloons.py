@@ -190,8 +190,11 @@ def test_format5_keeps_all_table_evidence(data):
     assert obj.PDMTableData == json.dumps(data)
 
 
-def test_stable_binding_resolves_same_frozen_identity_and_keeps_format7(data):
-    data["format"] = 7
+@pytest.mark.parametrize("version", [7, 8])
+def test_stable_binding_resolves_same_frozen_identity_and_keeps_format7(data, version):
+    data["format"] = version
+    if version == 8:
+        data["layout"] = bom.layout(bom.default_layout())
     binding = dict(balloons.identity(data, data["report"]["lines"][0]), format=3, attachment={})
     assert balloons.resolve(binding, data) is data["report"]["lines"][0]
     obj = NS(PDMTableData=json.dumps(data))

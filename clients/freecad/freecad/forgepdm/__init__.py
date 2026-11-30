@@ -1,3 +1,3 @@
 """Thin FreeCAD API client; safe to import without FreeCAD or Qt."""
 
-__version__ = "0.32.2"
+__version__ = "0.33.0"

@@ -19,6 +19,10 @@ def case(monkeypatch):
     parameters = SimpleNamespace(
         GetString=lambda key, default: values.get(key, default),
         SetString=lambda key, value: values.update({key: value}),
+        GetInt=lambda key, default: values.get(key, default),
+        SetInt=lambda key, value: values.update({key: value}),
+        GetBool=lambda key, default: values.get(key, default),
+        SetBool=lambda key, value: values.update({key: value}),
     )
     monkeypatch.setattr(ui.settings, "_parameters", lambda: parameters)
     report = {
@@ -78,7 +82,7 @@ def test_existing_table_title_is_loaded_for_update(case):
     table = SimpleNamespace(
         Label="BOM",
         PDMTableData=json.dumps(
-            {"format": 1, "report": dialog.report, "layout": definition, "notes": {}}
+            {"format": 8, "report": dialog.report, "layout": definition, "notes": {}}
         ),
         X=140,
         Y=50,
@@ -189,6 +193,7 @@ def test_saved_table_sort_loads_and_legacy_table_keeps_original_order(case):
         Label="Sort QA", Views=[], Template=SimpleNamespace(Width=297, Height=210)
     )
     definition = previous.definition()
+    definition.pop("number_format")
     legacy = {k: v for k, v in definition.items() if k not in ("sort_by", "sort_order")}
     for name, layout, version in [
         ("Legacy", legacy, 1),
@@ -218,3 +223,40 @@ def test_saved_table_sort_loads_and_legacy_table_keeps_original_order(case):
     finally:
         dialog.reject()
         dialog.deleteLater()
+
+
+def test_workbench_preferences_supply_defaults_and_explicit_existing_table_override(case):
+    _, dialog, values = case
+    assert dialog.definition()["number_format"] == dict(version=1, decimals=3, trailing_zeros=False)
+    values.update(BOMDecimalPlaces=2, BOMTrailingZeros=True)
+    dialog.use_workbench_formatting()
+    assert dialog.definition()["number_format"] == dict(version=1, decimals=2, trailing_zeros=True)
+    assert dialog.grid.item(0, 3).text() == "2.00"
+    saved = dialog.definition()
+    values.update(BOMDecimalPlaces=5, BOMTrailingZeros=False)
+    dialog.load_layout(saved)
+    assert dialog.precision.value() == 2 and dialog.trailing_zeros.isChecked()
+    assert dialog.grid.item(0, 3).text() == "2.00"
+
+
+def test_preference_page_save_cancel_and_preview(case, monkeypatch):
+    from freecad.forgepdm.preferences_ui import BOMPreferencesPage, register
+    from types import SimpleNamespace
+
+    _, _, values = case
+    page = BOMPreferencesPage()
+    page.decimals.setValue(2)
+    page.trailing_zeros.setChecked(True)
+    assert "1500.00" in page.example.text()
+    assert "BOMDecimalPlaces" not in values
+    page.saveSettings()
+    assert values["BOMDecimalPlaces"] == 2 and values["BOMTrailingZeros"] is True
+    page.decimals.setValue(6)
+    page.loadSettings()
+    assert page.decimals.value() == 2
+    calls = []
+    gui = SimpleNamespace(addPreferencePage=lambda *args: calls.append(args))
+    register(gui)
+    register(gui)
+    assert len(calls) == 1 and calls[0][1] == "ForgePDM"
+    page.form.deleteLater()

@@ -1,0 +1,83 @@
+{
+  "date": "2026-11-30",
+  "addon": "0.32.3",
+  "backend": "0.5.2",
+  "schema": 22,
+  "root_cause": "The stored EBOM and frozen drawing referenced older unassigned frame P-items. Current published members already used the canonical assigned-material description.",
+  "scope": "User explicitly approved updating EBOM and drawing table to current published frame members; all other drawing/model edits retained.",
+  "correction": {
+    "parent": "A000005",
+    "members_replaced": 3,
+    "positions_preserved": [
+      1,
+      2,
+      3
+    ],
+    "quantity_each": 1,
+    "description_source": "Canonical managed P-revision material/manual text, identical to ordinary parts",
+    "drawing_table_refreshed": true,
+    "table_layout_notes_scale_rotation_preserved": true,
+    "balloon_issues": 0,
+    "drawing_left_unsaved": true
+  },
+  "adapter_fix": "Directly consumed native sketches are authoring dependencies inside native Assembly containers; unrelated/custom sketches remain rejected.",
+  "validation": {
+    "addon_tests": 774,
+    "optional_qt_modules_skipped": 9,
+    "native_geometry_checks": [
+      "Native offset profile",
+      "Consumed skeleton/cutout sketches inside Assembly are excluded from member BOM",
+      "Native skeleton-connected End Miter",
+      "Skeleton and ParametricLine support",
+      "Trim and cutout chain resolves only final physical member",
+      "Custom section geometry stages as standalone member",
+      "Hidden final member included",
+      "Source saved bytes preserved during staging"
+    ],
+    "visual_table_review": true
+  },
+  "runtime": {
+    "FreeCAD": "1.1.4",
+    "FrameForge": "0.2.1",
+    "Qt": "6.8.3",
+    "os": "Linux x86_64"
+  },
+  "installation": {
+    "archive": "/home/ricardoblank/Development/ForgePDM/clients/freecad/dist/ForgePDM-0.32.3.zip",
+    "archive_sha256": "e5f56ff29e4c138f8a3117458b2ef9a8bbfba54f5e18d5530a0a1bd024fa7165",
+    "backup": "/home/ricardoblank/Development/ForgePDM/var/backups/before-frame-bom-description-2026-11-30",
+    "profiles": [
+      {
+        "profile": "/home/ricardoblank/.local/share/FreeCAD/Mod/ForgePDM",
+        "version": "0.32.3",
+        "archive_files_match": true
+      },
+      {
+        "profile": "/home/ricardoblank/.local/share/FreeCAD/v1-1/Mod/ForgePDM",
+        "version": "0.32.3",
+        "archive_files_match": true
+      }
+    ]
+  },
+  "live_installation": {
+    "addon_version": "0.32.3",
+    "open_documents": 4,
+    "saved_bytes_geometry_constraints_links_placements_and_unsaved_edits_preserved": true,
+    "session_selection_and_views_preserved": true,
+    "frame_bom_candidates": 3,
+    "verification": "Geometry at 1e-7 precision; native lazy shape caches excluded from property-list comparison"
+  },
+  "production_changes": {
+    "approved_stored_bom_update": true,
+    "approved_local_table_update": true,
+    "cad_saved_or_uploaded": false,
+    "items_or_materials_changed": false,
+    "other_open_documents_preserved": true
+  },
+  "recovery": "Verified pre-update database/blob backup and exact previous table SVG/report/placement under var/backups/before-frame-bom-description-2026-11-30",
+  "limitations": [
+    "Frozen tables do not follow member changes automatically; explicit BOM review and table refresh remain required",
+    "The approved update uses the existing published frame manifest and exact revision pins, retaining the current unuploaded drawing edits",
+    "Native acceptance limited to the recorded Linux FreeCAD/FrameForge runtime"
+  ]
+}
