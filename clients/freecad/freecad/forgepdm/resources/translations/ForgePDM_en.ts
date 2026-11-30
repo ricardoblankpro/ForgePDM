@@ -311,5 +311,17 @@
       <source>Prepare a separate working copy and review available same-revision component updates</source>
       <translation type="unfinished" />
     </message>
-  </context>
+
+    <message>
+      <source>Review FrameForge Members…</source>
+      <translation>Review FrameForge Members…</translation>
+    </message>
+    <message>
+      <source>Inspect finished FrameForge members and fabrication data without changing the model</source>
+      <translation>Inspect finished FrameForge members and fabrication data without changing the model</translation>
+    </message>
+
+    <message><source>Synchronize FrameForge Members…</source><translation>Synchronize FrameForge Members…</translation></message>
+    <message><source>Review managed member parts and publish the FrameForge master and members atomically</source><translation>Review managed member parts and publish the FrameForge master and members atomically</translation></message>
+</context>
 </TS>

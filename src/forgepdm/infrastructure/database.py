@@ -448,6 +448,28 @@ CREATE TABLE checkout_cancel_operations (
 );
 """,
     ),
+    (
+        22,
+        """
+CREATE TABLE frame_publications (
+ actor_id TEXT NOT NULL REFERENCES users(id), operation_id TEXT NOT NULL,
+ revision_id TEXT NOT NULL REFERENCES item_revisions(id), fingerprint TEXT NOT NULL,
+ result_json TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY(actor_id,operation_id)
+);
+CREATE TABLE frame_member_manifests (
+ source_dataset_id TEXT PRIMARY KEY REFERENCES datasets(id), source_file_id TEXT NOT NULL REFERENCES files(id),
+ manifest_json TEXT NOT NULL
+);
+CREATE TABLE frame_member_derivations (
+ source_dataset_id TEXT NOT NULL REFERENCES datasets(id), member_dataset_id TEXT NOT NULL REFERENCES datasets(id),
+ member_id TEXT NOT NULL, reused INTEGER NOT NULL CHECK(reused IN (0,1)),
+ PRIMARY KEY(source_dataset_id, member_id)
+);
+CREATE TABLE frame_member_evidence (
+ dataset_id TEXT PRIMARY KEY REFERENCES datasets(id), evidence_json TEXT NOT NULL
+);
+""",
+    ),
 )
 
 

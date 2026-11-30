@@ -1,0 +1,646 @@
+"""Atomic FrameForge source/member publication, without a CAD runtime dependency."""
+
+import hashlib
+import json
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from decimal import Decimal
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from uuid import UUID, uuid5
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from forgepdm.application.authorization import AuthorizationService
+from forgepdm.application.checkins import CheckInService
+from forgepdm.application.descriptions import DescriptionService
+from forgepdm.application.items import ItemService
+from forgepdm.application.revisions import RevisionService
+from forgepdm.domain.entities import Conflict, ItemKind, NotFound
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+class Occurrence(Strict):
+    occurrence_id: UUID
+    object_name: str = Field(min_length=1, max_length=200)
+    feature_name: str = Field(min_length=1, max_length=200)
+    placement: list[float] = Field(min_length=16, max_length=16)
+
+
+class Member(Strict):
+    member_id: UUID
+    occurrences: list[Occurrence] = Field(min_length=1, max_length=10000)
+    description: str = Field(min_length=1, max_length=1000)
+    target_revision_id: UUID | None = None
+    next_revision: bool = False
+    reuse: bool = False
+    target_dataset_id: UUID | None = None
+    target_file_id: UUID | None = None
+    expected_checkout_id: UUID | None = None
+    expected_checkout_version: int | None = Field(default=None, ge=1)
+    expected_description_token: str | None = None
+    material_revision_id: UUID | None = None
+    material_token: str | None = None
+    keep_material_snapshot: bool = False
+    content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    byte_size: int = Field(gt=0, le=1024**3)
+    volume_mm3: float = Field(gt=0, le=1e18)
+    fabrication: dict
+
+
+class Intent(Strict):
+    format: int = Field(default=1, ge=1, le=1)
+    adapter: str = Field(default="0.2.1", pattern=r"^0\.2\.1$")
+    operation_id: UUID
+    expected_checkout_id: UUID
+    expected_checkout_version: int = Field(ge=1)
+    content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    byte_size: int = Field(gt=0, le=1024**3)
+    keep_checkout: bool
+    members: list[Member] = Field(min_length=1, max_length=1000)
+    references: list[dict] = Field(default_factory=list, max_length=10000)
+    drawing_pages: list[dict] | None = None
+    project_id: UUID | None = None
+
+
+class EnlistedDatabase:
+    """Connection-scoped service composition. Never commits or changes shared services."""
+
+    def __init__(self, database, connection):
+        self.path = database.path
+        self._connection = connection
+
+    @contextmanager
+    def connection(self):
+        yield self._connection
+
+    transaction = connection
+
+
+def native_xml(path):
+    with ZipFile(path) as archive:
+        if (
+            archive.namelist().count("Document.xml") != 1
+            or archive.getinfo("Document.xml").file_size > 16 * 1024**2
+        ):
+            raise ValueError("invalid native source XML")
+        data = archive.read("Document.xml")
+    if b"<!DOCTYPE" in data.upper() or b"<!ENTITY" in data.upper():
+        raise ValueError("unsupported native XML declarations")
+    try:
+        return ET.fromstring(data)
+    except ET.ParseError as error:
+        raise ValueError("invalid native XML") from error
+
+
+class FramePublicationService:
+    def __init__(self, database, storage, authorization, revisions):
+        self.database, self.storage, self.authorization, self.revisions = (
+            database,
+            storage,
+            authorization,
+            revisions,
+        )
+
+    def status(self, user, revision_id, operation_id):
+        with self.database.connection() as c:
+            self.authorization.require_read_revision(user, revision_id, c)
+            row = c.execute(
+                "SELECT result_json FROM frame_publications WHERE actor_id=? AND revision_id=? AND operation_id=?",
+                (user.id, revision_id, str(UUID(operation_id))),
+            ).fetchone()
+            if row is None:
+                raise NotFound("frame publication not found")
+            value = json.loads(row[0])
+            for member in value["manifest"]["members"]:
+                self.authorization.require_read_revision(user, member["target_revision_id"], c)
+            return value
+
+    def manifest(self, user, dataset_id):
+        with self.database.connection() as c:
+            row = c.execute(
+                "SELECT d.revision_id,m.manifest_json FROM datasets d LEFT JOIN frame_member_manifests m ON m.source_dataset_id=d.id WHERE d.id=?",
+                (dataset_id,),
+            ).fetchone()
+            if row is None:
+                raise NotFound("dataset not found")
+            self.authorization.require_read_revision(user, row[0], c)
+            value = json.loads(row[1]) if row[1] else None
+            for member in (value or {}).get("members", []):
+                self.authorization.require_read_revision(user, member["target_revision_id"], c)
+            return value
+
+    def publish(self, user, revision_id, payload, bundle_source):
+        revision_id = str(UUID(revision_id))
+        intent = Intent.model_validate(payload).model_dump(mode="json")
+        encoded = json.dumps(intent, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        fingerprint = hashlib.sha256((revision_id + encoded).encode()).hexdigest()
+        with self.database.connection() as c:
+            self.authorization.require_read_revision(user, revision_id, c)
+            old = self._existing(c, user, intent, fingerprint)
+            if old:
+                return old
+        mids, oids, names, revisions = set(), set(), set(), set()
+        for member in intent["members"]:
+            if member["target_revision_id"] is None and (
+                member["next_revision"] or member["reuse"]
+            ):
+                raise ValueError("revision actions require an existing member target")
+            if any(
+                any(ord(ch) < 32 or ord(ch) == 127 or ch in "/\\" for ch in o[field])
+                for o in member["occurrences"]
+                for field in ("object_name", "feature_name")
+            ):
+                raise ValueError("invalid frame occurrence name")
+            if (
+                member["member_id"] in mids
+                or member["target_revision_id"]
+                and member["target_revision_id"] in revisions
+            ):
+                raise ValueError(
+                    "duplicate frame member or target revision; group occurrences explicitly"
+                )
+            mids.add(member["member_id"])
+            if member["target_revision_id"]:
+                revisions.add(member["target_revision_id"])
+            if len(json.dumps(member["fabrication"], allow_nan=False)) > 32000:
+                raise ValueError("fabrication evidence exceeds limits")
+            for occurrence in member["occurrences"]:
+                if occurrence["occurrence_id"] in oids or occurrence["object_name"] in names:
+                    raise ValueError("duplicate frame occurrence")
+                oids.add(occurrence["occurrence_id"])
+                names.add(occurrence["object_name"])
+        # Stage and verify every byte before acquiring a metadata write lock.
+        staged = self.storage.stage(bundle_source)
+        try:
+            with (
+                TemporaryDirectory(prefix="forgepdm-frame-") as directory,
+                ZipFile(staged.path) as archive,
+            ):
+                expected = {"frame.FCStd": (intent["content_hash"], intent["byte_size"])}
+                expected.update(
+                    {
+                        "members/" + m["member_id"] + ".FCStd": (m["content_hash"], m["byte_size"])
+                        for m in intent["members"]
+                    }
+                )
+                if intent["drawing_pages"] is not None:
+                    expected["drawings.zip"] = (None, None)
+                infos = archive.infolist()
+                if (
+                    len(infos) != len(expected)
+                    or {i.filename for i in infos} != set(expected)
+                    or sum(i.file_size for i in infos) > 1024**3
+                ):
+                    raise ValueError("invalid frame bundle membership or size")
+                files = {}
+                for index, info in enumerate(infos):
+                    declared_hash, declared_size = expected[info.filename]
+                    if (
+                        info.is_dir()
+                        or info.flag_bits & 1
+                        or declared_size is not None
+                        and info.file_size != declared_size
+                    ):
+                        raise ValueError("invalid frame bundle entry")
+                    path = Path(directory) / str(index)
+                    digest = hashlib.sha256()
+                    with archive.open(info) as incoming, path.open("xb") as outgoing:
+                        remaining = info.file_size
+                        while chunk := incoming.read(min(1024**2, remaining + 1)):
+                            remaining -= len(chunk)
+                            if remaining < 0:
+                                raise ValueError("oversized frame entry")
+                            digest.update(chunk)
+                            outgoing.write(chunk)
+                    if remaining or declared_hash and digest.hexdigest() != declared_hash:
+                        raise ValueError("frame bundle hash/size mismatch")
+                    files[info.filename] = path
+                source = native_xml(files["frame.FCStd"])
+                objects = {o.get("name"): o for o in source.findall("./ObjectData/Object")}
+                types = {o.get("name"): o.get("type") for o in source.findall("./Objects/Object")}
+                metadata = objects.get("ForgePDM_Metadata")
+                declared = (
+                    metadata.find("./Properties/Property[@name='RevisionId']/String")
+                    if metadata is not None
+                    else None
+                )
+                if declared is None or declared.get("value") != revision_id:
+                    raise Conflict("native source belongs to another master revision")
+                for member in intent["members"]:
+                    derived = native_xml(files["members/" + member["member_id"] + ".FCStd"])
+                    geometry = derived.findall("./Objects/Object")
+                    if (
+                        len(geometry) != 1
+                        or geometry[0].get("name") != "Member"
+                        or geometry[0].get("type") != "Part::Feature"
+                    ):
+                        raise ValueError(
+                            "derived members must contain one standalone Part::Feature named Member"
+                        )
+                    for prop in derived.findall("./ObjectData/Object/Properties/Property"):
+                        if (
+                            "Link" in prop.get("type", "")
+                            and list(prop)
+                            and any(node.get("name") or node.get("file") for node in prop)
+                        ):
+                            raise ValueError("derived member has a CAD dependency")
+                    for occurrence in member["occurrences"]:
+                        obj = objects.get(occurrence["object_name"])
+                        feature = objects.get(occurrence["feature_name"])
+                        proxy = (
+                            feature.find("./Properties/Property[@name='Proxy']/Python")
+                            if feature is not None
+                            else None
+                        )
+                        version = (
+                            feature.find("./Properties/Property[@name='FrameforgeVersion']/String")
+                            if feature is not None
+                            else None
+                        )
+                        supported = {
+                            ("freecad.frameforge.profile", "Profile"),
+                            ("freecad.frameforge.trimmed_profile", "TrimmedProfile"),
+                            ("freecad.frameforge.extruded_cutout", "ExtrudedCutout"),
+                        }
+                        if (
+                            types.get(occurrence["feature_name"]) != "Part::FeaturePython"
+                            or proxy is None
+                            or (proxy.get("module"), proxy.get("class")) not in supported
+                            or version is None
+                            or version.get("value") != "0.2.1"
+                        ):
+                            raise ValueError(
+                                "source member is not a supported FrameForge final feature"
+                            )
+                        if occurrence["object_name"] != occurrence["feature_name"]:
+                            link = (
+                                obj.find("./Properties/Property[@name='LinkedObject']/XLink")
+                                if obj is not None
+                                else None
+                            )
+                            if (
+                                types.get(occurrence["object_name"]) != "App::Link"
+                                or link is None
+                                or link.get("name") != occurrence["feature_name"]
+                                or link.get("file")
+                                or link.get("sub")
+                                or link.get("count") not in (None, "0")
+                            ):
+                                raise ValueError(
+                                    "frame occurrence is not a whole-object local member link"
+                                )
+                        prop = (
+                            obj.find("./Properties/Property[@name='PDMFrameIdentity']/String")
+                            if obj is not None
+                            else None
+                        )
+                        identity = (
+                            json.loads(prop.get("value", "null")) if prop is not None else None
+                        )
+                        if (
+                            identity
+                            != {
+                                "format": 1,
+                                "member_id": member["member_id"],
+                                "occurrence_id": occurrence["occurrence_id"],
+                            }
+                            or occurrence["feature_name"] not in objects
+                        ):
+                            raise Conflict("frame occurrence differs from frozen source identity")
+                return self._commit(user, revision_id, intent, fingerprint, files)
+        finally:
+            staged.path.unlink(missing_ok=True)
+
+    def _existing(self, c, user, intent, fingerprint):
+        old = c.execute(
+            "SELECT fingerprint,result_json FROM frame_publications WHERE actor_id=? AND operation_id=?",
+            (user.id, intent["operation_id"]),
+        ).fetchone()
+        if old is not None:
+            if old[0] != fingerprint:
+                raise Conflict("frame operation already used with different intent")
+            value = json.loads(old[1])
+            for member in value["manifest"]["members"]:
+                self.authorization.require_read_revision(user, member["target_revision_id"], c)
+            return value
+        return None
+
+    def _commit(self, user, revision_id, intent, fingerprint, files):
+        with self.database.transaction() as c:
+            self.authorization.require_read_revision(user, revision_id, c)
+            old = self._existing(c, user, intent, fingerprint)
+            if old:
+                return old
+            db = EnlistedDatabase(self.database, c)
+            auth = AuthorizationService(db)
+            revisions = RevisionService(db, auth)
+            publisher = CheckInService(db, self.storage, auth, revisions)
+            publisher._fence(
+                c,
+                user,
+                revision_id,
+                intent["expected_checkout_id"],
+                intent["expected_checkout_version"],
+            )
+            parent = c.execute(
+                "SELECT i.number_series FROM items i JOIN item_revisions r ON r.item_id=i.id WHERE r.id=?",
+                (revision_id,),
+            ).fetchone()
+            if parent[0] != "A":
+                raise Conflict("frame master must be an A revision")
+            project = intent["project_id"]
+            if (
+                project is not None
+                and c.execute(
+                    "SELECT 1 FROM project_items pi JOIN item_revisions r ON r.item_id=pi.item_id WHERE r.id=? AND pi.project_id=?",
+                    (revision_id, project),
+                ).fetchone()
+                is None
+            ):
+                raise Conflict("member project must belong to the master frame")
+            auth.require_create_item(user, project)
+            descriptions = DescriptionService(db, auth, revisions)
+            manifest = {"format": 1, "adapter": "0.2.1", "revision_id": revision_id, "members": []}
+            for member in intent["members"]:
+                rid = member["target_revision_id"]
+                if member["reuse"]:
+                    if (
+                        not rid
+                        or member["next_revision"]
+                        or not member["target_dataset_id"]
+                        or not member["target_file_id"]
+                    ):
+                        raise ValueError("reuse requires exact revision/dataset/file pins")
+                    auth.require_read_revision(user, rid, c)
+                    saved_member = c.execute(
+                        "SELECT e.evidence_json FROM frame_member_evidence e JOIN datasets d ON d.id=e.dataset_id JOIN dataset_files df ON df.dataset_id=d.id WHERE d.id=? AND d.revision_id=? AND df.file_id=?",
+                        (member["target_dataset_id"], rid, member["target_file_id"]),
+                    ).fetchone()
+                    if saved_member is None:
+                        raise Conflict(
+                            "reuse requires an exact previously published FrameForge member"
+                        )
+                    evidence = json.loads(saved_member[0])
+                    keys = (
+                        "geometry_hash",
+                        "family",
+                        "size",
+                        "finished_length_mm",
+                        "cut_angle_a",
+                        "cut_angle_b",
+                        "has_cutout",
+                    )
+                    if (
+                        not member["fabrication"].get("geometry_hash")
+                        or any(
+                            member["fabrication"].get(k) != evidence["fabrication"].get(k)
+                            for k in keys
+                        )
+                        or member["volume_mm3"] != evidence["volume_mm3"]
+                        or member["material_revision_id"] != evidence["material_revision_id"]
+                    ):
+                        raise Conflict(
+                            "frame geometry/material differs from the selected published member"
+                        )
+                    manifest["members"].append(
+                        {
+                            **evidence,
+                            "member_id": member["member_id"],
+                            "occurrences": member["occurrences"],
+                            "fabrication": member["fabrication"],
+                        }
+                    )
+                    continue
+                if rid is None:
+                    item = ItemService(db).create_item(
+                        kind=ItemKind.PART,
+                        name=member["description"][:200],
+                        description=member["description"],
+                        created_by=user.id,
+                        project_id=project,
+                    )
+                    rid = item.current_revision_id
+                    checkout = revisions.require_checkout_owner(user, rid, c)
+                else:
+                    auth.require_read_revision(user, rid, c)
+                    row = c.execute(
+                        "SELECT r.item_id,i.number_series FROM item_revisions r JOIN items i ON i.id=r.item_id WHERE r.id=?",
+                        (rid,),
+                    ).fetchone()
+                    if row[1] != "P":
+                        raise Conflict("frame members require P revisions")
+                    if member["next_revision"]:
+                        current = c.execute(
+                            "SELECT current_revision_id FROM items WHERE id=?", (row[0],)
+                        ).fetchone()[0]
+                        if current != rid:
+                            raise Conflict("selected member revision is no longer current")
+                        new_revision, checkout = revisions.create_next_revision(
+                            user, row[0], "FrameForge member change"
+                        )
+                        rid = new_revision.id
+                    else:
+                        checkout = publisher._fence(
+                            c,
+                            user,
+                            rid,
+                            member["expected_checkout_id"],
+                            member["expected_checkout_version"],
+                        )
+                        if (
+                            descriptions.read_in(c, rid)["token"]
+                            != member["expected_description_token"]
+                        ):
+                            raise Conflict("member description changed after review")
+                current = descriptions.read_in(c, rid)
+                material = member["material_revision_id"]
+                if material:
+                    auth.require_read_revision(user, material, c)
+                    if descriptions.read_in(c, material)["token"] != member["material_token"]:
+                        raise Conflict("material changed after review")
+                # Derived snapshots carry geometry, while their assignment/evidence
+                # is committed here. Remove the previous assignment only inside
+                # this transaction; failure restores every prior row.
+                c.execute("DELETE FROM part_physical_assignments WHERE revision_id=?", (rid,))
+                source = files["members/" + member["member_id"] + ".FCStd"]
+                with source.open("rb") as incoming:
+                    result = publisher.check_in(
+                        user=user,
+                        revision_id=rid,
+                        operation_id=str(uuid5(UUID(intent["operation_id"]), member["member_id"])),
+                        expected_checkout_id=checkout.id,
+                        expected_checkout_version=checkout.version,
+                        content_hash=member["content_hash"],
+                        byte_size=member["byte_size"],
+                        filename="member.FCStd",
+                        media_type="application/octet-stream",
+                        source=incoming,
+                        keep_checkout=True,
+                    )
+                preserve_material = member["keep_material_snapshot"]
+                if preserve_material and (
+                    member["target_revision_id"] is None
+                    or material != current["material_revision_id"]
+                ):
+                    raise Conflict(
+                        "keeping a material snapshot requires the mapped member's existing assignment"
+                    )
+                if preserve_material and current.get("physical_material") is not None:
+                    c.execute(
+                        "INSERT OR REPLACE INTO part_physical_assignments VALUES (?,?)",
+                        (rid, json.dumps(current["physical_material"], sort_keys=True)),
+                    )
+                description = (
+                    current["description"]
+                    if preserve_material
+                    else descriptions.read_in(c, material)["description"]
+                    if material
+                    else member["description"]
+                )
+                saved = descriptions.save(
+                    user,
+                    rid,
+                    description,
+                    material,
+                    descriptions.read_in(c, rid)["token"],
+                    connection=c,
+                    source_snapshot=preserve_material,
+                    native_physical=current.get("physical_material") if preserve_material else None,
+                )
+                physical = saved.get("physical_material")
+                mass = (
+                    str(
+                        Decimal(str(member["volume_mm3"]))
+                        * Decimal(physical["density_kg_m3"])
+                        / Decimal(10**9)
+                    )
+                    if physical
+                    else None
+                )
+                identity = c.execute(
+                    "SELECT i.id,i.number,r.label FROM item_revisions r JOIN items i ON i.id=r.item_id WHERE r.id=?",
+                    (rid,),
+                ).fetchone()
+                entry = {
+                    **member,
+                    "item_id": identity[0],
+                    "item_number": identity[1],
+                    "revision_label": identity[2],
+                    "target_revision_id": rid,
+                    "target_dataset_id": result["dataset"]["id"],
+                    "target_file_id": result["dataset"]["files"][0]["id"],
+                    "physical_material": physical,
+                    "mass_kg": mass,
+                    "basis": "frame_source_volume_density" if mass else "unassigned_material",
+                    "description": saved["description"],
+                }
+                c.execute(
+                    "INSERT INTO frame_member_evidence(dataset_id,evidence_json) VALUES (?,?)",
+                    (entry["target_dataset_id"], json.dumps(entry, allow_nan=False)),
+                )
+                manifest["members"].append(entry)
+                if not intent["keep_checkout"]:
+                    c.execute(
+                        "UPDATE checkouts SET released_at=?,release_reason='checked in',version=version+1 WHERE id=?",
+                        (datetime.now(UTC).isoformat(), checkout.id),
+                    )
+            with files["frame.FCStd"].open("rb") as incoming:
+                if intent["drawing_pages"] is not None:
+                    with files["drawings.zip"].open("rb") as drawings:
+                        frame = publisher.check_in(
+                            user=user,
+                            revision_id=revision_id,
+                            operation_id=str(uuid5(UUID(intent["operation_id"]), "master")),
+                            expected_checkout_id=intent["expected_checkout_id"],
+                            expected_checkout_version=intent["expected_checkout_version"],
+                            content_hash=intent["content_hash"],
+                            byte_size=intent["byte_size"],
+                            filename="frame.FCStd",
+                            media_type="application/octet-stream",
+                            source=incoming,
+                            references=intent["references"],
+                            keep_checkout=intent["keep_checkout"],
+                            drawing_pages=intent["drawing_pages"],
+                            drawing_source=drawings,
+                        )
+                else:
+                    frame = publisher.check_in(
+                        user=user,
+                        revision_id=revision_id,
+                        operation_id=str(uuid5(UUID(intent["operation_id"]), "master")),
+                        expected_checkout_id=intent["expected_checkout_id"],
+                        expected_checkout_version=intent["expected_checkout_version"],
+                        content_hash=intent["content_hash"],
+                        byte_size=intent["byte_size"],
+                        filename="frame.FCStd",
+                        media_type="application/octet-stream",
+                        source=incoming,
+                        references=intent["references"],
+                        keep_checkout=intent["keep_checkout"],
+                    )
+            manifest.update(
+                source_dataset_id=frame["dataset"]["id"],
+                source_file_id=frame["dataset"]["files"][0]["id"],
+                source_content_hash=intent["content_hash"],
+            )
+            for entry in manifest["members"]:
+                c.execute(
+                    "INSERT INTO frame_member_derivations VALUES (?,?,?,?)",
+                    (
+                        manifest["source_dataset_id"],
+                        entry["target_dataset_id"],
+                        entry["member_id"],
+                        int(
+                            next(
+                                m["reuse"]
+                                for m in intent["members"]
+                                if m["member_id"] == entry["member_id"]
+                            )
+                        ),
+                    ),
+                )
+                if not next(
+                    m["reuse"] for m in intent["members"] if m["member_id"] == entry["member_id"]
+                ):
+                    entry.update(
+                        source_dataset_id=manifest["source_dataset_id"],
+                        source_file_id=manifest["source_file_id"],
+                        source_content_hash=manifest["source_content_hash"],
+                        source_revision_id=revision_id,
+                    )
+                    c.execute(
+                        "UPDATE frame_member_evidence SET evidence_json=? WHERE dataset_id=?",
+                        (json.dumps(entry, allow_nan=False), entry["target_dataset_id"]),
+                    )
+            c.execute(
+                "INSERT INTO frame_member_manifests VALUES (?,?,?)",
+                (
+                    manifest["source_dataset_id"],
+                    manifest["source_file_id"],
+                    json.dumps(manifest, allow_nan=False),
+                ),
+            )
+            result = {
+                "operation_id": intent["operation_id"],
+                "status": "completed",
+                "frame": frame,
+                "manifest": manifest,
+            }
+            c.execute(
+                "INSERT INTO frame_publications VALUES (?,?,?,?,?,?)",
+                (
+                    user.id,
+                    intent["operation_id"],
+                    revision_id,
+                    fingerprint,
+                    json.dumps(result, allow_nan=False),
+                    datetime.now(UTC).isoformat(),
+                ),
+            )
+            return result

@@ -66,3 +66,12 @@ def test_approved_package_license_and_contact_boundaries():
     assert "GNU LESSER GENERAL PUBLIC LICENSE" in (ROOT / "clients/freecad/LICENSE").read_text()
     assert (ROOT / "LICENSE").stat().st_size > 30000
     assert (ROOT / "clients/freecad/LICENSE").stat().st_size > 20000
+
+
+def test_backend_runtime_version_matches_packaging():
+    import tomllib
+
+    from forgepdm import __version__
+
+    metadata = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    assert __version__ == metadata["project"]["version"]

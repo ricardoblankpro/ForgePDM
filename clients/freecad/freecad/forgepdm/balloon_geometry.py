@@ -11,7 +11,11 @@ SUPPORTED = {"TechDraw::DrawViewPart", "TechDraw::DrawProjGroupItem"}
 
 
 def revision(obj):
-    from . import fasteners
+    from . import fasteners, frameforge
+
+    member = frameforge.occurrence(obj.Document, obj) if hasattr(obj, frameforge.IDENTITY) else None
+    if member:
+        return member["target_revision_id"]
 
     association = fasteners.association(obj) if hasattr(obj, "PDMStandardAssociation") else None
     if association:

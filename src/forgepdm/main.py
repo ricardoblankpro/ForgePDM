@@ -10,6 +10,7 @@ from forgepdm import __version__
 from forgepdm.api.v1 import (
     descriptions,
     drawings,
+    frames,
     localization,
     management,
     materials,
@@ -27,6 +28,7 @@ from forgepdm.application.catalog import CatalogService
 from forgepdm.application.checkins import CheckInService
 from forgepdm.application.datasets import DatasetService
 from forgepdm.application.drawings import DrawingService
+from forgepdm.application.frame_publications import FramePublicationService
 from forgepdm.application.items import ItemService
 from forgepdm.application.management import ManagementService
 from forgepdm.application.manifests import ManifestService
@@ -68,11 +70,15 @@ def create_app(database_path: str | Path | None = None) -> FastAPI:
     app.state.revision_service = revisions
     app.state.checkin_service = CheckInService(database, storage, authorization, revisions)
     app.state.manifest_service = ManifestService(database, authorization, revisions)
+    app.state.frame_publication_service = FramePublicationService(
+        database, storage, authorization, revisions
+    )
     app.state.dataset_service = DatasetService(database, storage, authorization, revisions)
     app.state.drawing_service = DrawingService(database, storage, authorization, revisions)
     app.state.file_storage = storage
     app.state.thumbnail_service = ThumbnailService(database, storage, authorization)
     app.include_router(routes.router)
+    app.include_router(frames.router)
     app.include_router(materials.router)
     app.include_router(descriptions.router)
     app.include_router(physical_materials.router)

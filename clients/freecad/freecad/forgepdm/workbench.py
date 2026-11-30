@@ -44,6 +44,8 @@ class ForgePDMWorkbench(Gui.Workbench):
             ("ForgePDM_PublishDrawings", commands.PublishDrawingsCommand),
             ("ForgePDM_AutomaticDrawingPDFs", commands.AutomaticDrawingPDFsCommand),
             ("ForgePDM_RefreshPDMStatus", commands.RefreshPDMStatusCommand),
+            ("ForgePDM_ReviewFrameForge", commands.ReviewFrameForgeCommand),
+            ("ForgePDM_SynchronizeFrameForge", commands.SynchronizeFrameForgeCommand),
             ("ForgePDM_ShowBOM", commands.ShowBOMCommand),
             ("ForgePDM_DrawingBOM", commands.DrawingBOMCommand),
             ("ForgePDM_LinkBOMBalloon", commands.LinkBOMBalloonCommand),
@@ -106,7 +108,12 @@ class ForgePDMWorkbench(Gui.Workbench):
                 "RegisterRawMaterial",
                 "LinkPhysicalMaterial",
             ],
-            "Maintenance": ["RefreshPDMStatus", "RefreshTreeLabels"],
+            "Maintenance": [
+                "RefreshPDMStatus",
+                "ReviewFrameForge",
+                "SynchronizeFrameForge",
+                "RefreshTreeLabels",
+            ],
         }
         for title, names in groups.items():
             self.appendMenu(

@@ -10,7 +10,7 @@ from uuid import UUID
 import FreeCAD as App
 import FreeCADGui as Gui
 
-from . import cad, pdm_status, descriptions, fasteners
+from . import cad, pdm_status, descriptions, fasteners, frameforge
 from .api import ForgePDMError
 from .jobs import Context, Request
 from .session import Session
@@ -63,7 +63,13 @@ def collect(client):
                 foreign=getattr(metadata, "ServerUrl", client.base_url).rstrip("/")
                 != client.base_url,
                 fasteners={},
+                frames={},
             )
+            frame = frameforge.manifest(document)
+            if frame:
+                for member in frame["members"]:
+                    for occurrence in member["occurrences"]:
+                        targets[key]["frames"][occurrence["object_name"]] = member
             for obj in fasteners.objects(document):
                 try:
                     association = fasteners.association(obj)
@@ -343,17 +349,39 @@ class Column:
                         local["pin"] = None
                         local["problem"] = "Saved bytes changed since status capture"
                 local["dirty"] = bool(local["unsaved"] or local.get("saved_changes"))
+                frame_member = target.get("frames", {}).get(obj.Name) if obj is not None else None
+                if frame_member and not reason:
+                    remote = (
+                        (snapshot or {}).get("remote", {}).get(frame_member["target_revision_id"])
+                    )
+                    if (
+                        remote
+                        and remote.get("available")
+                        and remote.get("item_id") != frame_member.get("item_id")
+                    ):
+                        remote = None
+                    description = frame_member["description"]
+                    item.setText(DESCRIPTION_COLUMN, description)
+                    item.setToolTip(
+                        DESCRIPTION_COLUMN,
+                        "<qt>" + escape(description).replace("\n", "<br>") + "</qt>",
+                    )
+                    local["pin"] = (
+                        frame_member["target_dataset_id"],
+                        frame_member["target_file_id"],
+                    )
                 presentation = pdm_status.describe(
                     remote,
                     local,
                     (snapshot or {}).get("checked_at"),
                     stale=None if reason else stale,
                     context=dict(
-                        item_number=target.get("item_number"),
-                        revision_label=target.get("revision_label"),
+                        item_number=(frame_member or target).get("item_number"),
+                        revision_label=(frame_member or target).get("revision_label"),
                         description=description if not reason else "",
                         component=component,
                         contained_fastener=occurrence is not None,
+                        frame_member=frame_member is not None,
                     ),
                 )
                 if reason:

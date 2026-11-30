@@ -1,0 +1,347 @@
+"""Frame publication commits source, member identities and recovery as one unit."""
+
+import hashlib
+import io
+import json
+from uuid import uuid4
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+import pytest
+from conftest import create_item
+
+from forgepdm.application.frame_publications import FramePublicationService
+from forgepdm.domain.entities import Conflict, Forbidden, NotFound
+
+
+def fixture(backend, count=1):
+    b = backend
+    b.storage.max_upload_bytes = 1024**2
+    item = create_item(b, kind="assembly")
+    user = b.users["editor"]
+    checkout = b.revisions.require_checkout_owner(user, item.current_revision_id)
+    source = ET.Element("Document")
+    source_objects = ET.SubElement(source, "Objects")
+    data = ET.SubElement(source, "ObjectData")
+    meta = ET.SubElement(data, "Object", name="ForgePDM_Metadata")
+    properties = ET.SubElement(meta, "Properties")
+    prop = ET.SubElement(properties, "Property", name="RevisionId")
+    ET.SubElement(prop, "String", value=item.current_revision_id)
+    members = []
+    files = {}
+    for i in range(count):
+        mid, oid = str(uuid4()), str(uuid4())
+        name = "Beam" + str(i)
+        ET.SubElement(source_objects, "Object", name=name, type="Part::FeaturePython")
+        obj = ET.SubElement(data, "Object", name=name)
+        prop = ET.SubElement(ET.SubElement(obj, "Properties"), "Property", name="PDMFrameIdentity")
+        ET.SubElement(
+            prop, "String", value=json.dumps(dict(format=1, member_id=mid, occurrence_id=oid))
+        )
+        properties = obj.find("Properties")
+        prop = ET.SubElement(properties, "Property", name="Proxy")
+        ET.SubElement(prop, "Python", module="freecad.frameforge.profile", **{"class": "Profile"})
+        prop = ET.SubElement(properties, "Property", name="FrameforgeVersion")
+        ET.SubElement(prop, "String", value="0.2.1")
+        payload = native(
+            b'<Document><Objects><Object name="Member" type="Part::Feature"/></Objects><ObjectData/></Document>'
+        )
+        files["members/" + mid + ".FCStd"] = payload
+        members.append(
+            dict(
+                member_id=mid,
+                occurrences=[
+                    dict(
+                        occurrence_id=oid,
+                        object_name=name,
+                        feature_name=name,
+                        placement=[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+                    )
+                ],
+                description="Square hollow 40x40x2",
+                content_hash=hashlib.sha256(payload).hexdigest(),
+                byte_size=len(payload),
+                volume_mm3=152000,
+                fabrication={"material_text": "Steel"},
+            )
+        )
+    payload = native(ET.tostring(source))
+    files["frame.FCStd"] = payload
+    intent = dict(
+        operation_id=str(uuid4()),
+        expected_checkout_id=checkout.id,
+        expected_checkout_version=checkout.version,
+        content_hash=hashlib.sha256(payload).hexdigest(),
+        byte_size=len(payload),
+        keep_checkout=True,
+        members=members,
+        project_id=b.project_id,
+    )
+    svc = FramePublicationService(b.database, b.storage, b.authorization, b.revisions)
+    return svc, user, item.current_revision_id, intent, files
+
+
+def native(xml):
+    buffer = io.BytesIO()
+    with ZipFile(buffer, "w") as z:
+        z.writestr("Document.xml", xml)
+    return buffer.getvalue()
+
+
+def bundle(files):
+    buffer = io.BytesIO()
+    with ZipFile(buffer, "w") as z:
+        for name, payload in files.items():
+            z.writestr(name, payload)
+    buffer.seek(0)
+    return buffer
+
+
+def test_frame_atomic_new_members_and_replay(backend):
+    svc, user, rid, intent, files = fixture(backend, 2)
+    result = svc.publish(user, rid, intent, bundle(files))
+    assert len(result["manifest"]["members"]) == 2
+    assert svc.publish(user, rid, intent, io.BytesIO(b"not needed on replay")) == result
+    assert svc.status(user, rid, intent["operation_id"]) == result
+    assert svc.manifest(user, result["frame"]["dataset"]["id"]) == result["manifest"]
+    with backend.database.connection() as c:
+        assert c.execute("SELECT count(*) FROM items").fetchone()[0] == 3
+        assert c.execute("SELECT count(*) FROM datasets").fetchone()[0] == 3
+    assert backend.revisions.require_checkout_owner(user, rid)
+
+
+def test_frame_failure_rolls_back_items_counters_datasets_and_checkout(backend):
+    svc, user, rid, intent, files = fixture(backend, 2)
+    intent["keep_checkout"] = False
+    intent["members"][1]["material_revision_id"] = str(uuid4())
+    with pytest.raises((Forbidden, NotFound)):
+        svc.publish(user, rid, intent, bundle(files))
+    with backend.database.connection() as c:
+        assert c.execute("SELECT count(*) FROM items").fetchone()[0] == 1
+        assert c.execute("SELECT count(*) FROM datasets").fetchone()[0] == 0
+        assert c.execute("SELECT count(*) FROM frame_publications").fetchone()[0] == 0
+        assert (
+            c.execute("SELECT next_value FROM series_counters WHERE series='P'").fetchone() is None
+        )
+    assert backend.revisions.require_checkout_owner(user, rid)
+
+
+def test_frozen_intent_hash_and_source_occurrence_are_verified(backend):
+    svc, user, rid, intent, files = fixture(backend)
+    intent["members"][0]["occurrences"][0]["occurrence_id"] = str(uuid4())
+    with pytest.raises(Conflict, match="frozen source"):
+        svc.publish(user, rid, intent, bundle(files))
+
+
+def test_changed_replay_and_viewer_cannot_publish(backend):
+    svc, user, rid, intent, files = fixture(backend)
+    svc.publish(user, rid, intent, bundle(files))
+    intent["keep_checkout"] = False
+    with pytest.raises(Conflict, match="different intent"):
+        svc.publish(user, rid, intent, bundle(files))
+    intent["operation_id"] = str(uuid4())
+    with pytest.raises(Forbidden):
+        svc.publish(backend.users["viewer"], rid, intent, bundle(files))
+
+
+def test_checkin_releases_parent_and_all_new_member_checkouts(backend):
+    svc, user, rid, intent, files = fixture(backend)
+    intent["keep_checkout"] = False
+    result = svc.publish(user, rid, intent, bundle(files))
+    with backend.database.connection() as c:
+        for revision in [rid] + [m["target_revision_id"] for m in result["manifest"]["members"]]:
+            assert c.execute(
+                "SELECT released_at FROM checkouts WHERE revision_id=?", (revision,)
+            ).fetchone()[0]
+
+
+def test_frame_member_mass_uses_assigned_density_and_finished_volume(backend):
+    from test_physical_materials import physical
+
+    from forgepdm.application.descriptions import DescriptionService
+    from forgepdm.application.physical_materials import PhysicalMaterialService
+    from forgepdm.domain.entities import ItemKind
+
+    svc, user, rid, intent, files = fixture(backend)
+    material = backend.items.create_item(
+        kind=ItemKind.PART,
+        number_series="M",
+        name="C15 stock",
+        description="C15 stock",
+        created_by=user.id,
+        physical_material=physical(),
+    )
+    member = intent["members"][0]
+    member.update(
+        material_revision_id=material.current_revision_id,
+        material_token=DescriptionService(
+            backend.database, backend.authorization, backend.revisions
+        ).read(user, material.current_revision_id)["token"],
+    )
+    result = svc.publish(user, rid, intent, bundle(files))
+    target = result["manifest"]["members"][0]
+    assert float(target["mass_kg"]) == pytest.approx(152000 * 7800 / 1e9)
+    mass = PhysicalMaterialService(backend.database, backend.authorization, backend.revisions).mass(
+        user, target["target_revision_id"]
+    )
+    assert mass["mass_kg"] == target["mass_kg"] and mass["basis"] == "frame_source_volume_density"
+    assert target["description"] == "C15 stock"  # Preserve the existing P/M description rule.
+
+
+def test_existing_member_update_and_explicit_next_revision_are_atomic(backend):
+    from forgepdm.application.descriptions import DescriptionService
+    from forgepdm.domain.entities import LifecycleState
+
+    svc, user, rid, intent, files = fixture(backend)
+    result = svc.publish(user, rid, intent, bundle(files))
+    part = result["manifest"]["members"][0]
+    target = part["target_revision_id"]
+    intent["operation_id"] = str(uuid4())
+    member = intent["members"][0]
+    lease = backend.revisions.require_checkout_owner(user, target)
+    member.update(
+        target_revision_id=target,
+        expected_checkout_id=lease.id,
+        expected_checkout_version=lease.version,
+        expected_description_token=DescriptionService(
+            backend.database, backend.authorization, backend.revisions
+        ).read(user, target)["token"],
+    )
+    result = svc.publish(user, rid, intent, bundle(files))
+    assert result["manifest"]["members"][0]["target_revision_id"] == target
+    backend.revisions.check_in(user, target, "finish member")
+    backend.revisions.transition_lifecycle(user, target, LifecycleState.RELEASED)
+    intent["operation_id"] = str(uuid4())
+    with pytest.raises(Conflict):
+        svc.publish(user, rid, intent, bundle(files))
+    member["next_revision"] = True
+    result = svc.publish(user, rid, intent, bundle(files))
+    assert result["manifest"]["members"][0]["revision_label"] == "B"
+    assert result["manifest"]["members"][0]["target_revision_id"] != target
+
+
+def test_corrupt_bundle_and_duplicate_occurrence_leave_no_metadata(backend):
+    svc, user, rid, intent, files = fixture(backend)
+    files["frame.FCStd"] += b"corrupt declared bytes"
+    with pytest.raises(ValueError):
+        svc.publish(user, rid, intent, bundle(files))
+    intent["members"][0]["occurrences"] *= 2
+    with pytest.raises(ValueError, match="duplicate frame occurrence"):
+        svc.publish(user, rid, intent, bundle(files))
+    with backend.database.connection() as c:
+        assert c.execute("SELECT count(*) FROM datasets").fetchone()[0] == 0
+
+
+def test_reuse_preserves_exact_member_pin_without_checkout_or_new_dataset(backend):
+    from forgepdm.domain.entities import LifecycleState
+
+    svc, user, rid, intent, files = fixture(backend)
+    intent["members"][0]["fabrication"]["geometry_hash"] = "geometry-proof"
+    result = svc.publish(user, rid, intent, bundle(files))
+    existing = result["manifest"]["members"][0]
+    target = existing["target_revision_id"]
+    backend.revisions.check_in(user, target, "finish")
+    backend.revisions.transition_lifecycle(user, target, LifecycleState.RELEASED)
+    intent["operation_id"] = str(uuid4())
+    member = intent["members"][0]
+    member.update(
+        reuse=True,
+        target_revision_id=target,
+        target_dataset_id=existing["target_dataset_id"],
+        target_file_id=existing["target_file_id"],
+    )
+    result = svc.publish(user, rid, intent, bundle(files))
+    assert result["manifest"]["members"][0]["target_dataset_id"] == existing["target_dataset_id"]
+    with backend.database.connection() as c:
+        assert (
+            c.execute("SELECT count(*) FROM datasets WHERE revision_id=?", (target,)).fetchone()[0]
+            == 1
+        )
+        assert c.execute("SELECT count(*) FROM frame_member_derivations").fetchone()[0] == 2
+    member["fabrication"]["geometry_hash"] = "different geometry"
+    intent["operation_id"] = str(uuid4())
+    with pytest.raises(Conflict, match="differs"):
+        svc.publish(user, rid, intent, bundle(files))
+
+
+def test_mapped_material_snapshot_survives_catalog_edit_until_explicit_refresh(backend):
+    from test_physical_materials import physical, services
+    from forgepdm.domain.entities import ItemKind
+
+    svc, user, rid, intent, files = fixture(backend)
+    descriptions, links = services(backend)
+    material = backend.items.create_item(
+        kind=ItemKind.PART,
+        number_series="M",
+        name="C15",
+        description="C15",
+        created_by=user.id,
+        physical_material=physical(),
+    )
+    mrid = material.current_revision_id
+    member = intent["members"][0]
+    member.update(material_revision_id=mrid, material_token=descriptions.read(user, mrid)["token"])
+    first = svc.publish(user, rid, intent, bundle(files))["manifest"]["members"][0]
+    links.save(user, mrid, physical("7900"), links.read(user, mrid)["token"])
+    descriptions.save(user, mrid, "C15 updated", None, descriptions.read(user, mrid)["token"])
+    target = first["target_revision_id"]
+    lease = backend.revisions.require_checkout_owner(user, target)
+    member.update(
+        target_revision_id=target,
+        expected_checkout_id=lease.id,
+        expected_checkout_version=lease.version,
+        expected_description_token=descriptions.read(user, target)["token"],
+        material_token=descriptions.read(user, mrid)["token"],
+        keep_material_snapshot=True,
+    )
+    intent["operation_id"] = str(uuid4())
+    kept = svc.publish(user, rid, intent, bundle(files))["manifest"]["members"][0]
+    assert kept["physical_material"]["density_kg_m3"] == "7800"
+    assert kept["description"] == "C15" and kept["mass_kg"] == first["mass_kg"]
+    member.update(
+        keep_material_snapshot=False,
+        expected_description_token=descriptions.read(user, target)["token"],
+    )
+    intent["operation_id"] = str(uuid4())
+    refreshed = svc.publish(user, rid, intent, bundle(files))["manifest"]["members"][0]
+    assert refreshed["description"] == "C15 updated"
+    assert refreshed["physical_material"]["density_kg_m3"] == "7900"
+
+
+def test_http_frame_contract_authorization_receipts_and_invalid_bundle(backend, monkeypatch):
+    from fastapi.testclient import TestClient
+    from forgepdm.api.v1.routes import current_user
+    from forgepdm.main import create_app
+
+    svc, user, rid, intent, files = fixture(backend)
+    monkeypatch.setenv("FORGEPDM_FILE_ROOT", str(backend.storage.root))
+    app = create_app(backend.database.path)
+    with TestClient(app) as client:
+        assert client.get("/api/v1/capabilities/frame-publications").status_code == 401
+        app.dependency_overrides[current_user] = lambda: user
+        assert client.get("/api/v1/capabilities/frame-publications").json()["atomic_frame_members"]
+        endpoint = f"/api/v1/revisions/{rid}/frame-publications"
+        bad = client.post(
+            endpoint,
+            data={"intent_json": json.dumps(intent)},
+            files={"file": ("frame.zip", b"bad")},
+        )
+        assert bad.status_code == 422
+        result = client.post(
+            endpoint,
+            data={"intent_json": json.dumps(intent)},
+            files={"file": ("frame.zip", bundle(files).read())},
+        )
+        assert result.status_code == 200, result.text
+        value = result.json()
+        assert client.get(endpoint + "/" + intent["operation_id"]).json() == value
+        dataset = value["manifest"]["source_dataset_id"]
+        assert client.get(f"/api/v1/datasets/{dataset}/frame-members").json() == value["manifest"]
+        app.dependency_overrides[current_user] = lambda: backend.users["viewer"]
+        intent["operation_id"] = str(uuid4())
+        denied = client.post(
+            endpoint,
+            data={"intent_json": json.dumps(intent)},
+            files={"file": ("frame.zip", bundle(files).read())},
+        )
+        assert denied.status_code == 403

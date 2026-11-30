@@ -962,14 +962,26 @@ class UploadCommand(Command):
         metadata = _metadata(document)
         project = None
         new = metadata is None or not metadata.ItemId
+        from . import frame_workflow
+
+        if not new and frame_workflow.is_frame(document):
+            return (
+                yield from frame_workflow.workflow(
+                    __import__(__name__, fromlist=["*"]), document, keep_checkout=True
+                )
+            )
         if new:
             if not _source_language(client):
                 return
-            kind = ask_choice(
-                "New ForgePDM Item",
-                "Item kind",
-                ["part", "assembly", "standard/purchased part"],
-                "part",
+            kind = (
+                "assembly"
+                if frame_workflow.is_frame(document)
+                else ask_choice(
+                    "New ForgePDM Item",
+                    "Item kind",
+                    ["part", "assembly", "standard/purchased part"],
+                    "part",
+                )
             )
             if not kind:
                 return
@@ -1043,6 +1055,12 @@ class UploadCommand(Command):
                 ServerUrl=client.base_url,
             )
             _save_document(document)
+        if frame_workflow.is_frame(document):
+            return (
+                yield from frame_workflow.workflow(
+                    __import__(__name__, fromlist=["*"]), document, keep_checkout=True
+                )
+            )
         result = yield from _upload_native(client, document, path, references)
         information(
             "ForgePDM",
@@ -1124,6 +1142,14 @@ class CheckInCommand(Command):
         document = _require_document()
         metadata = _require_metadata(document)
         revision_id = metadata.RevisionId
+        from . import frame_workflow
+
+        if frame_workflow.is_frame(document):
+            return (
+                yield from frame_workflow.workflow(
+                    __import__(__name__, fromlist=["*"]), document, keep_checkout=False
+                )
+            )
         revision = yield Request(
             "Inspecting check-in revision…", client.get_revision, (revision_id,)
         )
@@ -1335,10 +1361,20 @@ class NewRevisionCommand(Command):
             RevisionLabel=result["label"],
             ServerUrl=client.base_url,
         )
+        from . import frameforge, frame_workflow
+
+        inherited_frame = frameforge.manifest(source)
+        if inherited_frame:
+            frameforge.restore_manifest(document, dict(inherited_frame, revision_id=result["id"]))
         _save_document(document)
         if document.HasPendingTransaction:
             document.commitTransaction()
-        yield from _upload_native(client, document, path, references)
+        if frame_workflow.is_frame(document):
+            yield from frame_workflow.workflow(
+                __import__(__name__, fromlist=["*"]), document, keep_checkout=True
+            )
+        else:
+            yield from _upload_native(client, document, path, references)
         information(
             "ForgePDM",
             "Created revision {} in a separate document. Existing assemblies retain revision {}. "
@@ -1952,7 +1988,9 @@ class LinkBOMBalloonCommand(Command):
             if mode is None:
                 return
             if mode == "Automatic from arrow":
-                yield from balloon_auto.workflow(selected[0])
+                yield from balloon_auto.workflow(
+                    selected[0], convert_frameforge=hasattr(selected[0], "TargetName")
+                )
                 return
 
         client = Session.require_client()
@@ -2006,6 +2044,18 @@ class LinkBOMBalloonCommand(Command):
             raise workspace.WorkspaceError(
                 "Update this table from the current assembly revision before linking balloons"
             )
+        conversion = hasattr(balloon, "TargetName")
+        if (
+            conversion
+            and ask_choice(
+                "Convert FrameForge balloon",
+                "Replace FrameForge PID ownership with a ForgePDM EBOM Position?",
+                ["Use ForgePDM BOM Position", "Keep FrameForge PID"],
+                "Keep FrameForge PID",
+            )
+            != "Use ForgePDM BOM Position"
+        ):
+            return
         before = (
             table.PDMTableData,
             drawing_balloons.review_state(balloon),
@@ -2036,7 +2086,10 @@ class LinkBOMBalloonCommand(Command):
             drawing_balloons.review_state(balloon),
         ):
             raise workspace.WorkspaceError("Drawing link changed while checking the server")
-        drawing_balloons.bind(document, page, balloon, table, key)
+        if conversion:
+            drawing_balloons.bind(document, page, balloon, table, key, convert_frameforge=True)
+        else:
+            drawing_balloons.bind(document, page, balloon, table, key)
         _open_status("BOM balloon linked. Save and upload the drawing when ready.")
 
 
@@ -2305,6 +2358,49 @@ class PublishDrawingsCommand(Command):
         finally:
             if configuration is not None and not finished:
                 workspace.incomplete(configuration)
+
+
+class SynchronizeFrameForgeCommand(Command):
+    icon_name = "synchronize-frameforge"
+    menu_text = "Synchronize FrameForge Members…"
+    tooltip = "Review managed member parts and publish the FrameForge master and members atomically"
+    needs_document = True
+    number_series = ("A",)
+
+    def action(self):
+        from . import frame_workflow
+
+        return (
+            yield from frame_workflow.workflow(
+                __import__(__name__, fromlist=["*"]), _require_document(), keep_checkout=True
+            )
+        )
+
+
+class ReviewFrameForgeCommand(Command):
+    icon_name = "review-frameforge"
+    menu_text = "Review FrameForge Members…"
+    tooltip = "Inspect finished FrameForge members and fabrication data without changing the model"
+    needs_document = True
+    managed_document = False
+
+    def IsActive(self):
+        return not Session.busy and FreeCAD.ActiveDocument is not None
+
+    def action(self):
+        from . import frameforge
+        from .frameforge_ui import FrameForgeReview
+
+        report = frameforge.inspect(_require_document())
+        if not report["members"]:
+            information("ForgePDM", "No supported FrameForge members were found in this document.")
+            return
+        dialog = FrameForgeReview(_main_window(), report)
+        try:
+            execute_dialog(dialog)
+        finally:
+            dialog.deleteLater()
+        yield from ()
 
 
 class RefreshPDMStatusCommand(Command):
@@ -3469,6 +3565,14 @@ class UploadAssemblyGraphCommand(Command):
 
         client = Session.require_client()
         document = _require_document()
+        from . import frame_workflow
+
+        if frame_workflow.is_frame(document):
+            return (
+                yield from frame_workflow.workflow(
+                    __import__(__name__, fromlist=["*"]), document, keep_checkout=not self.checkin
+                )
+            )
         yield from _editable(client, _require_metadata(document))
         yield from _authorize_tree_labels(client, document)
         if (
@@ -3494,6 +3598,14 @@ class UploadAssemblyGraphCommand(Command):
         nodes = {}
         if not recovering:
             for dependency in cad.dependency_documents(document):
+                if dependency is not document and frame_workflow.is_frame(dependency):
+                    entry = workspace.binding(dependency.FileName, client.base_url, False)["entry"]
+                    if cad.document_modified(dependency) or workspace.digest(dependency.FileName)[
+                        0
+                    ] != entry.get("working_hash"):
+                        raise workspace.WorkspaceError(
+                            "Synchronize the changed FrameForge master before publishing its containing assembly graph"
+                        )
                 if cad.document_modified(dependency) or dependency is document:
                     yield from _editable(client, _require_metadata(dependency))
                     yield from _authorize_tree_labels(client, dependency)
@@ -3509,6 +3621,11 @@ class UploadAssemblyGraphCommand(Command):
                 node = nodes[saved_path]
                 if not subtree_publication[saved_path]:
                     continue
+                saved_entry = workspace.binding(saved_path, client.base_url, False)["entry"]
+                if saved_path != root_path and saved_entry.get("frame_members"):
+                    raise workspace.WorkspaceError(
+                        "A FrameForge dependency needs publication. Synchronize its master and members before publishing the containing assembly graph"
+                    )
                 lease = yield Request(
                     "Checking dependency checkout…",
                     client.get_checkout,

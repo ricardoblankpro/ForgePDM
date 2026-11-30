@@ -88,6 +88,7 @@ def fetch(client, targets, hash_cache):
                 for entry in target.get("fasteners", {}).values()
                 if entry.get("revision_id")
             ]
+            + [entry["target_revision_id"] for entry in target.get("frames", {}).values()]
         )
     )
     remote, checked_at = {}, None

@@ -25,24 +25,39 @@ def can_refresh(document):
     return bool(working and not working["entry"].get("publication_staging"))
 
 
-def _mutate(function, *args):
+def _mutate(function, *args, **kwargs):
     """Do not let our own recomputes schedule another automatic refresh."""
     previous = _observer.suspended if _observer is not None else None
     try:
         if _observer is not None:
             _observer.suspended = True
-        return function(*args)
+        return function(*args, **kwargs)
     finally:
         if _observer is not None:
             _observer.suspended = previous
 
 
-def workflow(balloon, *, interactive=True, allow_staging=False):
+def workflow(balloon, *, interactive=True, allow_staging=False, convert_frameforge=False):
+    if hasattr(balloon, "TargetName") and not convert_frameforge:
+        return
     from . import commands, workspace
     from .jobs import Request
     from .ui import ask_choice
     from datetime import datetime, timezone
 
+    if hasattr(balloon, "TargetName"):
+        if not convert_frameforge:
+            return
+        if (
+            ask_choice(
+                "Convert FrameForge balloon",
+                "Replace FrameForge PID ownership with a ForgePDM EBOM Position?",
+                ["Use ForgePDM BOM Position", "Keep FrameForge PID"],
+                "Keep FrameForge PID",
+            )
+            != "Use ForgePDM BOM Position"
+        ):
+            return
     document = balloon.Document
     metadata = commands._require_metadata(document)
     client = Session.require_client()
@@ -185,7 +200,19 @@ def workflow(balloon, *, interactive=True, allow_staging=False):
     if failure:
         _mutate(links.unresolved, balloon, failure)
         raise ValueError(failure)
-    _mutate(links.bind, document, page, balloon, table, drawing_bom.row_key(line), attachment)
+    if hasattr(balloon, "TargetName"):
+        _mutate(
+            links.bind,
+            document,
+            page,
+            balloon,
+            table,
+            drawing_bom.row_key(line),
+            attachment,
+            convert_frameforge=True,
+        )
+    else:
+        _mutate(links.bind, document, page, balloon, table, drawing_bom.row_key(line), attachment)
 
 
 def refresh_document(document, *, allow_staging=False):

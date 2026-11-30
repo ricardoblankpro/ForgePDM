@@ -1,0 +1,72 @@
+{
+  "date": "2026-11-30",
+  "addon": "0.31.0",
+  "frameforge": "0.2.1",
+  "backend": "0.4.1",
+  "schema": 21,
+  "scope": "First increment only: read-only member review, dependency resolution and internal standalone geometry staging",
+  "full_integration_complete": false,
+  "addon_tests": 749,
+  "optional_qt_modules_skipped": 8,
+  "documentation_tests": 4,
+  "lint_format_manifest_archive_documentation": "passed",
+  "native": {
+    "format": 1,
+    "adapter": "0.2.1",
+    "members": [
+      {
+        "object_name": "Beam",
+        "feature_name": "Beam",
+        "base_name": "Beam",
+        "label": "Beam",
+        "pid": "",
+        "family": "Square Hollow",
+        "size": "40x40x2",
+        "material_text": "Steel",
+        "nominal_length_mm": 500.0,
+        "finished_length_mm": 500.0,
+        "cut_angle_a": "0.0",
+        "cut_angle_b": "0.0",
+        "has_cutout": false,
+        "estimated_mass_kg": 1.2,
+        "finished_volume_mm3": 151999.99999999994,
+        "visible": true
+      }
+    ],
+    "authoring": [
+      "Beam"
+    ],
+    "native_checks": [
+      "Native FrameForge 0.2.1 solid and fabrication metadata recognized",
+      "Dependency-free member geometry staged without source mutation",
+      "Active document, source saved bytes and dirty flags preserved",
+      "Hidden finished member retained",
+      "Read-only review dialog rendered"
+    ]
+  },
+  "installation": {
+    "archive": "/home/ricardoblank/Development/ForgePDM/clients/freecad/dist/ForgePDM-0.31.0.zip",
+    "archive_sha256": "b2b4fead35e57be2e8358238a72bd342176968b1237cbf058d2d6a0dc47d29c8",
+    "backup": "/home/ricardoblank/Development/ForgePDM/var/backups/before-frameforge-review-2026-11-30",
+    "profiles": [
+      {
+        "profile": "/home/ricardoblank/.local/share/FreeCAD/Mod/ForgePDM",
+        "version": "0.31.0",
+        "archive_files_match": true
+      },
+      {
+        "profile": "/home/ricardoblank/.local/share/FreeCAD/v1-1/Mod/ForgePDM",
+        "version": "0.31.0",
+        "archive_files_match": true
+      }
+    ]
+  },
+  "running_gui_reload": "Not performed: FreeCAD connector returned Authentication required; existing session untouched",
+  "remaining": [
+    "Persistent P-item/member mapping",
+    "Atomic publication and recovery API/migration",
+    "Separate frame-member manifest and EBOM synchronization",
+    "Materials/mass integration",
+    "Insertion/status and balloon/PDF integration"
+  ]
+}

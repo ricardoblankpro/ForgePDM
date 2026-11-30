@@ -228,6 +228,16 @@ class ManifestService:
         }
         if occurrences:
             result["standard_occurrences"] = occurrences
+        frame = connection.execute(
+            "SELECT manifest_json FROM frame_member_manifests WHERE source_dataset_id=?",
+            (dataset_id,),
+        ).fetchone()
+        if frame:
+            result["frame_members"] = json.loads(frame[0])
+            for member in result["frame_members"]["members"]:
+                self.authorization.require_read_revision(
+                    user, member["target_revision_id"], connection
+                )
         return result
 
     def get(self, user, dataset_id):

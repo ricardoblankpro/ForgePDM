@@ -234,3 +234,67 @@ full-text display. Technical snapshot details are available through the
 
 Raw FreeCAD File → Open can
 use a filename as the document heading; managed opening reapplies PDM identity.
+
+## FrameForge frames and fabricated members
+
+Requires FrameForge **0.2.1**, addon **0.32.0**, and backend **0.5.0** or later.
+Install FrameForge separately. The native frame is the editable **A-item master**;
+finished manufactured members are **P-item geometric snapshots**. Keep skeletons,
+custom sections, trims and cutting dependencies in the master. Editing a retrieved
+P snapshot does not update its frame.
+
+**ForgePDM → Maintenance → Review FrameForge Members…** lists finished occurrences,
+PID, section, nominal/finished length, cuts, material text and estimated mass
+without modifying or saving the model. Hidden members count; intermediate modeling
+features do not. Unsupported versions, missing proxies, broken chains and direct
+external subelement dependencies stop the operation for review.
+
+Create or check out a managed A master, then use **Synchronize FrameForge Members**,
+**Upload**, or **Check In**. Review each part mapping and description. Choose a new
+P-item, a mapped Working revision, an explicit successor of a Released revision,
+or an exact previously published member snapshot. Existing P revisions can also
+be selected. Reuse requires identical finished geometry, fabrication and material;
+it retains the selected snapshot without acquiring a member checkout. Changed
+existing revisions require owned live checkouts. Repeated internal links share one
+part automatically. Independently modeled identical members share a part only
+through the explicit **Share part and material** choice.
+
+Persistent identities survive label/PID changes and supported trim/cutout chains.
+Copied identities or grouped members that diverge require explicit reconciliation:
+select the affected finished occurrences and run synchronization to assign them
+independent identities. Removed members disappear from the next frame manifest;
+previous parts and publications remain available. Review the EBOM removal separately.
+
+Select an exact M catalog material explicitly; generic FrameForge material text
+never infers a grade. Assigned P descriptions follow the existing material rule.
+**Keep mapped material** preserves its captured description/density; selecting the
+material again explicitly refreshes them. Finished mass uses final solid volume
+and captured density. FrameForge ApproxWeight remains a separate estimate. Shared
+BOM reports and optional drawing columns expose section, size, finished length,
+cuts and cutout evidence.
+
+Source, changed/new members, derivation evidence and configured drawing PDFs
+publish in one server transaction. Upload retains changed checkouts; Check In
+releases them after successful publication. Interrupted operations resume their
+frozen intent before new edits are considered. Current local changes survive
+recovery; keep the workspace and its recovery bundles backed up.
+
+**Synchronize Engineering BOM** remains an explicit reviewed step after publication.
+Member quantities and exact snapshots come from the published frame manifest.
+Old snapshots restore their own mappings. Frames insert into native assemblies as
+complete rigid units including repeated members; component updates use selected
+snapshot pins and preserve occurrence placement. Publish a changed frame master
+before synchronizing a containing assembly graph.
+
+The PDM status column shows each member's managed revision and status, and directs
+geometry editing to the master. A member checkout alone does not permit editing
+the master. FrameForge PID stays separate from EBOM Position. Existing FrameForge
+balloons retain their owner until **Link BOM Balloon** explicitly converts them;
+ForgePDM balloons then use the frozen BOM Position.
+
+Automatic PDFs retain the existing frozen-table/balloon validation. When mapping
+changes part/revision identities used by an existing drawing table, first disable
+Automatic Drawing PDFs and publish the members; review the EBOM and update the
+drawing table, then enable PDFs and publish again. Stock purchasing, nesting and
+cut optimization remain outside this integration. Native acceptance currently
+covers Linux FreeCAD 1.1.4 and FrameForge 0.2.1.

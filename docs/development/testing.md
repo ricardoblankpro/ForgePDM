@@ -363,3 +363,22 @@ parts/links/tree widgets, a worker reading real disposable workspace ledgers and
 fixture read-only status transport. It verifies contextual hover, escaping,
 local dirty-state refresh, update/revision distinctions, offline/read-only wording
 and document/file preservation. It never uses production CAD or sessions.
+
+### FrameForge acceptance
+
+Use a separate empty FreeCAD process with `FREECAD_USER_HOME` inside a new
+`/tmp/forgepdm-frame-*` case directory and the packaged addon on its namespace path.
+Install FrameForge 0.2.1 separately. `frame_geometry_gui.run(App, Gui, CASE_DIR)`
+creates disposable offset/custom/mitred/trimmed/cutout members, stages final geometry
+and checks original bytes. `frame_publications_gui.run(App, Gui, CASE_DIR)` uses a
+fresh disposable loopback backend on a port other than 8000; `connection.json`
+provides `url`, editor `username`/`password`, and `project_id`. Both harnesses enforce
+an empty signed-out isolated profile. The publication harness accepts fixture-only
+review dialogs and changes fixture HTTP records; terminate that process afterward.
+
+The publication harness drops a committed response, recovers through operation
+status, then checks exact P mappings, explicit BOM quantities, captured mass,
+historical retrieval, rigid insertion/status, PID balloon ownership/conversion,
+automatic PDFs and check-in release. It writes `report.json`; caller macros own
+exception recording and process shutdown. Render published PDFs for visual review.
+Unit/API and optional real-Qt mapping tests cover failure policy separately.

@@ -33,8 +33,16 @@ def source(obj):
         if [o.Name for o in members] != data["members"] or not members:
             raise ValueError()
         target = members[0].LinkedObject
-        if target is None or target.TypeId != "Assembly::AssemblyObject":
+        if target is None:
             raise ValueError()
+        if target.TypeId != "Assembly::AssemblyObject":
+            from . import frameforge
+
+            if (
+                data.get("adapter") != "frameforge-0.2.1"
+                or not frameforge.inspect(target.Document)["members"]
+            ):
+                raise ValueError()
         if data["version"] == 2:
             identity = target.Document.getObject("ForgePDM_Metadata")
             if (
@@ -47,9 +55,7 @@ def source(obj):
                 record = data["targets"][link.Name]
                 if original is None or record["name"] != original.Name:
                     raise ValueError()
-                if record.get("identity") and record["identity"] != getattr(
-                    original, "ForgePDMMemberId", None
-                ):
+                if record.get("identity") and record["identity"] != member_identity(original):
                     raise ValueError()
         expected = source_members(target.Document)
         if len(expected) != len(members):
@@ -61,7 +67,9 @@ def source(obj):
                 or getattr(link, "ElementCount", 0)
             ):
                 raise ValueError()
-            if hasattr(link, "Placement") and not link.Placement.isSame(original.Placement, 1e-9):
+            if hasattr(link, "Placement") and not link.Placement.isSame(
+                member_placement(original), 1e-9
+            ):
                 raise ValueError()
         return target
     except (ValueError, KeyError, TypeError, AttributeError) as error:
@@ -81,7 +89,46 @@ def internal_names(document, validate=True):
     return names
 
 
+def member_identity(obj):
+    from . import frameforge
+
+    value = getattr(obj, "ForgePDMMemberId", "")
+    if value:
+        return value
+    return (frameforge.identity(obj) or {}).get("occurrence_id", "")
+
+
+def member_placement(original):
+    from . import frameforge
+
+    document = original.Document
+    is_frame = any(
+        frameforge.kind(obj) in ("profile", "trim", "cutout") for obj in document.Objects
+    )
+    return (
+        original.getGlobalPlacement()
+        if is_frame and hasattr(original, "getGlobalPlacement")
+        else original.Placement
+    )
+
+
 def source_members(document):
+    from . import frameforge
+
+    report = frameforge.inspect(document)
+    if report["members"]:
+        names = {row["object_name"] for row in report["members"]}
+        members = [document.getObject(name) for name in sorted(names)]
+        extras = [
+            obj
+            for obj in document.Objects
+            if obj.TypeId == "App::Link"
+            and obj.Name not in report["authoring"]
+            and getattr(getattr(obj, "LinkedObject", None), "Document", document) is not document
+        ]
+        return (
+            members + extras + [obj for obj in fasteners.objects(document) if obj.Name not in names]
+        )
     root = assembly(document)
     contained, pending = set(), list(root.Group)
     while pending:
@@ -140,7 +187,7 @@ def build(document, source_document, label):
     for original in source_members(source_document):
         link = document.addObject("App::Link", "ComponentMember")
         link.setLink(original)
-        link.Placement = original.Placement
+        link.Placement = member_placement(original)
         link.Visibility = original.Visibility
         group.addObject(link)
         members.append(link.Name)
@@ -159,23 +206,18 @@ def retarget(group, source_document):
     targets = evidence.get("targets", {})
     members = []
     for original in source_members(source_document):
-        matches = [
-            link
-            for link in previous.values()
-            if (
-                (
-                    getattr(link, "LinkedObject", None).Name
-                    if getattr(link, "LinkedObject", None) is not None
-                    else targets.get(link.Name, {}).get("name")
-                )
-                == original.Name
-                and (
-                    not getattr(original, "ForgePDMMemberId", "")
-                    or not targets.get(link.Name, {}).get("identity")
-                    or targets[link.Name]["identity"] == original.ForgePDMMemberId
-                )
-            )
-        ]
+        original_identity = member_identity(original)
+        matches = []
+        for candidate in previous.values():
+            recorded = targets.get(candidate.Name, {})
+            target = getattr(candidate, "LinkedObject", None)
+            old_name = target.Name if target is not None else recorded.get("name")
+            if original_identity and recorded.get("identity"):
+                matched = recorded["identity"] == original_identity
+            else:
+                matched = old_name == original.Name
+            if matched:
+                matches.append(candidate)
         if len(matches) > 1:
             raise WorkspaceError("Ambiguous component member identity; explicit mapping required")
         link = previous.pop(matches[0].Name) if matches else None
@@ -183,8 +225,8 @@ def retarget(group, source_document):
             link = document.addObject("App::Link", "ComponentMember")
         if link.LinkedObject is not original:
             link.setLink(original)
-        if not link.Placement.isSame(original.Placement, 1e-9):
-            link.Placement = original.Placement
+        if not link.Placement.isSame(member_placement(original), 1e-9):
+            link.Placement = member_placement(original)
         if link.Visibility != original.Visibility:
             link.Visibility = original.Visibility
         members.append(link)
@@ -254,9 +296,7 @@ def write_evidence(group, source_document):
         members=[o.Name for o in group.Group],
         source=dict(item_id=metadata.ItemId, revision_id=metadata.RevisionId),
         targets={
-            o.Name: dict(
-                name=o.LinkedObject.Name, identity=getattr(o.LinkedObject, "ForgePDMMemberId", "")
-            )
+            o.Name: dict(name=o.LinkedObject.Name, identity=member_identity(o.LinkedObject))
             for o in group.Group
         },
     )
@@ -266,6 +306,12 @@ def write_evidence(group, source_document):
         entry = workspace.binding(source_document.FileName, metadata.ServerUrl, False)["entry"]
     except workspace.WorkspaceError:
         entry = {}
+    from . import frameforge
+
+    if any(
+        frameforge.kind(obj) in ("profile", "trim", "cutout") for obj in source_document.Objects
+    ):
+        data["adapter"] = "frameforge-0.2.1"
     data["source"].update(
         {key: entry.get(key) for key in ("dataset_id", "file_id", "local_generation_id")}
     )
@@ -287,8 +333,16 @@ def identity_source(obj):
         ):
             raise ValueError()
         target = group.Group[0].LinkedObject
-        if target is None or target.TypeId != "Assembly::AssemblyObject":
+        if target is None:
             raise ValueError()
+        if target.TypeId != "Assembly::AssemblyObject":
+            from . import frameforge
+
+            if (
+                data.get("adapter") != "frameforge-0.2.1"
+                or not frameforge.inspect(target.Document)["members"]
+            ):
+                raise ValueError()
         metadata = target.Document.getObject("ForgePDM_Metadata")
         identity = [metadata.ItemId, metadata.RevisionId]
         recorded = (

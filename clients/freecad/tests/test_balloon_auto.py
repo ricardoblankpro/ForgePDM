@@ -204,3 +204,9 @@ def test_binding_recompute_suppresses_recursive_refresh_and_restores_observer(mo
     with pytest.raises(ValueError):
         auto._mutate(lambda: (_ for _ in ()).throw(ValueError("failed")))
     assert state.suspended is False
+
+
+def test_frameforge_pid_balloon_is_not_adopted_by_automatic_workflow():
+    balloon = NS(TargetName="Beam", Text="PID-1")
+    assert list(auto.workflow(balloon)) == []
+    assert balloon.Text == "PID-1" and balloon.TargetName == "Beam"

@@ -43,6 +43,8 @@ def render(remote, local, checked_at, *, context=None, now=None, stale=None, zon
     description = context.get("description", "")
     if description:
         lines.append(description)
+    if context.get("frame_member"):
+        lines.append("Geometry editing: FrameForge master document")
     if context.get("contained_fastener"):
         lines.append("Editing status: containing managed document")
     lines.append("")
@@ -135,7 +137,10 @@ def render(remote, local, checked_at, *, context=None, now=None, stale=None, zon
                 ]
             )
     lines.append("")
-    if not fresh:
+    if context.get("frame_member") and fresh:
+        lines.append("Next: Edit the FrameForge master and use Synchronize FrameForge Members.")
+        lines.append("The member checkout alone does not permit editing the master.")
+    elif not fresh:
         lines.append("Next: Refresh PDM Status when connected.")
     elif remote.get("can_edit") is False:
         lines.append("You can view this revision. Editing requires editor access.")

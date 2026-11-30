@@ -22,6 +22,12 @@ FIELDS = {
     "unit_mass": "Unit mass",
     "total_mass": "Mass / root",
     "custom": "Custom text",
+    "frame_section": "Frame section",
+    "frame_size": "Frame size",
+    "frame_length_mm": "Finished length (mm)",
+    "frame_cut_a": "Cut angle A",
+    "frame_cut_b": "Cut angle B",
+    "frame_cutout": "Frame cutout",
 }
 SORT_FIELDS = {
     "item_number": "Item number",

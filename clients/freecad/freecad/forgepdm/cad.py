@@ -332,10 +332,15 @@ def capture_bom(document, allow_incomplete=False, *, allow_modified_components=F
     """
     from . import insertion
 
+    from . import frameforge
+
+    frame_references, frame_ignored = frameforge.capture_bom(
+        document, allow_incomplete=allow_incomplete
+    )
     internal = insertion.internal_names(document, validate=not allow_incomplete)
     ignored, assembly_components = _builtin_bom_context(document, allow_incomplete=allow_incomplete)
-    ignored.update(internal)
-    result = []
+    ignored.update(internal | frame_ignored)
+    result = list(frame_references)
     for obj in document.Objects:
         if (
             obj.Name == "ForgePDM_Metadata"
@@ -531,6 +536,10 @@ def open_configuration(configuration, set_metadata):
                 RevisionLabel=entry["revision_label"],
                 ServerUrl=ledger["server_url"],
             )
+            if entry.get("frame_members"):
+                from . import frameforge
+
+                frameforge.restore_manifest(document, entry["frame_members"])
             if entry.get("description_record") is not None and entry["item_number"].startswith(
                 ("P", "A")
             ):

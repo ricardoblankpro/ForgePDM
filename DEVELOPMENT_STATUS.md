@@ -6,9 +6,9 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.30.0**
-- Backend package: **0.4.1**
-- Database schema: **21**
+- Addon: **0.32.0**
+- Backend package: **0.5.0**
+- Database schema: **22**
 
 Versions are independent. The backend/server is AGPL-3.0-or-later and the
 Workbench LGPL-2.1-or-later; approved licensing/contact boundaries remain unchanged.
@@ -65,6 +65,48 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## FrameForge integration — completed, 2026-11-30
+
+Addon **0.32.0**, backend **0.5.0** and schema **22** implement the accepted
+integration: editable A masters, reviewed P member snapshots, persistent identities,
+explicit grouping, exact historical member manifests/derivations and atomic
+source/member/PDF publication with frozen lost-response recovery. Material grades
+are selected explicitly; finished volume/density mass remains separate from
+FrameForge estimates. Existing P/M description rules, exact pins, checkout/lifecycle
+fences and explicit EBOM review remain authoritative.
+
+Managed members participate in EBOM quantities, optional fabrication columns, rigid
+frame insertion/snapshot updates, native status and balloon geometry. FrameForge
+PID balloons stay untouched until explicit conversion to frozen EBOM Positions.
+Copied identities and diverging groups require explicit reconciliation. No existing
+engineering file is migrated automatically. See the [workflow](docs/user/freecad.md#frameforge-frames-and-fabricated-members),
+[completed plan](docs/history/frameforge-integration.md) and
+[ADR-036](docs/decisions/ADR-036-frameforge-master-and-derived-members.md).
+
+Validation: **757 addon tests** (nine optional Qt modules skipped), **four real Qt
+mapping/review tests**, **592 backend tests** and **23 pure-web tests**. The packaged
+addon passes **15 native/HTTP checks** including committed-response loss/recovery,
+and **seven native geometry checks** for offsets, custom sections, skeletons,
+miters, chained trim/cutouts and hidden members. Native runtime: Linux FreeCAD
+1.1.4/FrameForge 0.2.1. See [evidence](docs/validation/frameforge-integration-2026-11-30.json).
+
+The reconfigured MCP connection works. A verified schema-21 database/blob backup
+and successful schema-22 rehearsal are under
+`var/backups/before-frameforge-integration-2026-11-30`. The migration adds four
+frame tables and preserves all original engineering/session data tables. Both addon profiles match the 0.32.0 archive; the running GUI is reloaded and
+its authenticated frame capability/status reads succeed. The backend reports 0.5.0.
+One open document retains its saved bytes, object geometry/links/placements/bindings,
+dirty state, undo/redo, selection and camera, and the session remains authenticated.
+Status columns were restored after a display refresh retry; prior custom column
+widths were not verified. No production checkout, engineering save, upload/check-in
+or BOM synchronization occurred. Lint/format, five repository documentation tests,
+manifest/archive checks and documentation links pass.
+
+Limits: direct external subelement modeling references are rejected; publish changed
+frames before containing assembly graphs. If member identities change in an existing
+drawing table, first publish without automatic PDFs, review EBOM/table, then enable
+PDFs and republish. Stock purchasing, nesting and cut optimization remain excluded.
 
 ## Contextual PDM status hover — 2026-11-30
 

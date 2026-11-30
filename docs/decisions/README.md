@@ -50,3 +50,5 @@ as a current release gate without checking the current handoff.
 
 - [ADR-034: Automatic PDFs in atomic native publication](ADR-034-automatic-drawing-publication.md)
 - [ADR-035: Refresh resolvable automatic balloons after geometry changes](ADR-035-automatic-balloon-refresh.md)
+
+| 036 | [ADR-036 — FrameForge master and derived members](ADR-036-frameforge-master-and-derived-members.md) |

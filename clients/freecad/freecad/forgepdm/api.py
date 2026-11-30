@@ -523,6 +523,34 @@ class ForgePDMClient:
             },
         )
 
+    def frame_member_evidence(self, dataset_id):
+        return self._json_request(
+            "GET", "/api/v1/datasets/{}/frame-member-evidence".format(self._quote(dataset_id))
+        )
+
+    def frame_capabilities(self):
+        return self._json_request("GET", "/api/v1/capabilities/frame-publications")
+
+    def frame_status(self, revision_id, operation_id):
+        try:
+            return self._json_request(
+                "GET",
+                "/api/v1/revisions/{}/frame-publications/{}".format(
+                    self._quote(revision_id), self._quote(operation_id)
+                ),
+            )
+        except ForgePDMError as error:
+            if error.status == 404:
+                return None
+            raise
+
+    def publish_frame(self, revision_id, intent, bundle):
+        return self._multipart_file(
+            "/api/v1/revisions/{}/frame-publications".format(self._quote(revision_id)),
+            bundle,
+            [("intent_json", json.dumps(intent, sort_keys=True))],
+        )
+
     def prepare_cad_bom(self, path, revision_id, references):
         from .fcstd import validate
         from .workspace import WorkspaceError, bind_references, binding, digest
@@ -553,7 +581,29 @@ class ForgePDMClient:
                 raise WorkspaceError(
                     "Fastener associations differ from the uploaded snapshot; upload again"
                 )
-        links = [r for r in references if r["property_name"] != "PDMStandardAssociation"]
+        frame_references = [r for r in references if r["property_name"] == "PDMFrameIdentity"]
+        frame = manifest.get("frame_members") or {}
+        saved_frame = {
+            o["object_name"]: (m, o) for m in frame.get("members", []) for o in m["occurrences"]
+        }
+        for captured in frame_references:
+            pair = saved_frame.get(captured["object_name"])
+            if (
+                not pair
+                or any(
+                    captured.get(k) != pair[0].get(k)
+                    for k in ("target_revision_id", "target_dataset_id", "target_file_id")
+                )
+                or captured["occurrence_id"] != pair[1]["occurrence_id"]
+            ):
+                raise WorkspaceError(
+                    "Frame member differs from the published source; synchronize members again"
+                )
+        links = [
+            r
+            for r in references
+            if r["property_name"] not in ("PDMStandardAssociation", "PDMFrameIdentity")
+        ]
         bound = bind_references(self, links)
         fields = ("target_revision_id", "target_dataset_id", "target_file_id", "target_object_name")
         pins = {tuple(ref[field] for field in fields) for ref in manifest["references"]}
@@ -563,7 +613,7 @@ class ForgePDMClient:
             )
         for ref, captured in zip(bound, links):
             ref["component_label"] = captured.get("component_label", ref["target_revision_id"])
-        return {"references": bound + embedded, "source_hash": current}
+        return {"references": bound + embedded + frame_references, "source_hash": current}
 
     def synchronize_cad_bom(self, path, revision_id, references, source_hash, lines, snapshot):
         prepared = self.prepare_cad_bom(path, revision_id, references)

@@ -1,0 +1,102 @@
+"""Frozen frame intent recovery must never incorporate newer local edits."""
+
+from pathlib import Path
+from types import SimpleNamespace as NS
+from uuid import uuid4
+
+import pytest
+
+from freecad.forgepdm import frame_transfer as ft, workspace as ws
+
+
+def fixture(tmp_path):
+    server = "http://fixture"
+    path = Path(ws.prepare_working(server, tmp_path / "workspace"))
+    path.write_bytes(b"frozen frame")
+    bound = ws.binding(path, server, require_uploaded=False)
+    rid, mid, actor = str(uuid4()), str(uuid4()), str(uuid4())
+    bound["entry"].update(item_id=str(uuid4()), revision_id=rid)
+    ws._atomic_json(bound["directory"] / ws.MANIFEST, bound["ledger"])
+    directory = bound["root"] / ".forgepdm/uploads" / str(uuid4())
+    (directory / "members").mkdir(parents=True)
+    (directory / "frame.FCStd").write_bytes(path.read_bytes())
+    (directory / "members" / (mid + ".FCStd")).write_bytes(b"geometry")
+    intent = dict(
+        operation_id=str(uuid4()),
+        content_hash=ws.digest(path)[0],
+        byte_size=path.stat().st_size,
+        members=[dict(member_id=mid)],
+        keep_checkout=True,
+    )
+    record = dict(
+        id=str(uuid4()), content_hash=intent["content_hash"], byte_size=intent["byte_size"]
+    )
+    manifest = dict(
+        format=1,
+        revision_id=rid,
+        source_content_hash=intent["content_hash"],
+        source_dataset_id=str(uuid4()),
+        source_file_id=record["id"],
+        members=[dict(member_id=mid)],
+    )
+    result = dict(
+        operation_id=intent["operation_id"],
+        status="completed",
+        manifest=manifest,
+        frame=dict(dataset=dict(id=manifest["source_dataset_id"], revision_id=rid, files=[record])),
+    )
+    calls = []
+
+    def publish(*args):
+        calls.append(args)
+        return result
+
+    client = NS(
+        base_url=server,
+        _checkpoint=lambda: None,
+        frame_status=lambda *args: None,
+        publish_frame=publish,
+    )
+    return NS(
+        path=path,
+        actor=actor,
+        rid=rid,
+        client=client,
+        intent=intent,
+        directory=directory,
+        result=result,
+        calls=calls,
+    )
+
+
+def test_recovery_uses_frozen_bundle_and_preserves_newer_local_saved_bytes(tmp_path):
+    f = fixture(tmp_path)
+    ft.freeze(f.client, str(f.path), f.actor, f.rid, f.intent, str(f.directory))
+    f.path.write_bytes(b"new local changes")
+    assert ft.resume(f.client, str(f.path), f.actor, f.rid) == f.result
+    assert f.path.read_bytes() == b"new local changes" and len(f.calls) == 1
+    baseline = ws.binding(f.path, f.client.base_url)["entry"]
+    assert baseline["working_hash"] == f.intent["content_hash"]
+    f.client.frame_status = lambda *args: f.result
+    ft.resume(f.client, str(f.path), f.actor, f.rid)
+    assert len(f.calls) == 1
+    ft.acknowledge(f.client, str(f.path), f.actor, f.rid)
+    assert ft.pending(f.client, str(f.path), f.actor, f.rid) is None
+
+
+def test_frozen_bundle_corruption_prevents_retry(tmp_path):
+    f = fixture(tmp_path)
+    ft.freeze(f.client, str(f.path), f.actor, f.rid, f.intent, str(f.directory))
+    (f.directory / "bundle.zip").write_bytes(b"corrupted")
+    with pytest.raises(ws.WorkspaceError, match="changed"):
+        ft.resume(f.client, str(f.path), f.actor, f.rid)
+    assert not f.calls
+
+
+def test_frame_journal_cannot_cross_actor_or_revision(tmp_path):
+    f = fixture(tmp_path)
+    ft.freeze(f.client, str(f.path), f.actor, f.rid, f.intent, str(f.directory))
+    with pytest.raises(ws.WorkspaceError, match="different actor"):
+        ft.pending(f.client, str(f.path), str(uuid4()), f.rid)
+    with pytest.raises(ws.WorkspaceError, match="different actor"):
+        ft.pending(f.client, str(f.path), f.actor, str(uuid4()))

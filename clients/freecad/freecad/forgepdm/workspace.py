@@ -465,6 +465,7 @@ def retrieve(client, root, revision_id, dataset_id, file_id):
                     "standard_occurrences": manifest.get("standard_occurrences", [])
                     if manifest
                     else [],
+                    "frame_members": manifest.get("frame_members") if manifest else None,
                 }
                 if "description_record" in revision:
                     node["description_record"] = revision["description_record"]

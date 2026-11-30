@@ -52,6 +52,13 @@ def _check_errors(document):
 
 def target_objects(document):
     """Offer whole spatial objects, excluding features owned by their containers."""
+    from . import frameforge
+
+    frame = frameforge.inspect(document)
+    if frame["members"]:
+        # The authoring frame is one rigid assembly component, never a menu of
+        # its intermediate modeling features.
+        return [document.getObject(sorted({row["feature_name"] for row in frame["members"]})[0])]
     containers = {"PartDesign::Body", "App::Part", "Assembly::AssemblyObject"}
     contained = {
         child.Name
@@ -172,7 +179,12 @@ def apply(
         target = target_document.getObject(target_name)
         if obj is None or obj.TypeId not in LINK_TYPES or getattr(obj, "ElementCount", 0):
             raise WorkspaceError("Only direct whole-object component occurrences can be replaced")
-        if target is None or target.TypeId in LINK_TYPES:
+        from . import frame_workflow
+
+        frame_target = insertion.representation(obj) is not None and frame_workflow.is_frame(
+            target_document
+        )
+        if target is None or target.TypeId in LINK_TYPES and not frame_target:
             raise WorkspaceError(
                 "The new revision has no compatible target object '{}'; map it manually".format(
                     ref["target_object_name"]
@@ -185,6 +197,7 @@ def apply(
             raise WorkspaceError("A native subassembly requires an Assembly target")
         if (
             target_names is None
+            and not frame_target
             and original.Document is not document
             and original.TypeId != target.TypeId
         ):
@@ -241,7 +254,11 @@ def apply(
             if insertion.representation(obj) is not None:
                 insertion.check_cycle(document, target.Document)
                 old = insertion.representation(obj)
-                if target.TypeId == "Assembly::AssemblyObject":
+                from . import frame_workflow
+
+                if target.TypeId == "Assembly::AssemblyObject" or frame_workflow.is_frame(
+                    target.Document
+                ):
                     target = insertion.retarget(old, target.Document)
                     target.Visibility = False
                 if target is not old:

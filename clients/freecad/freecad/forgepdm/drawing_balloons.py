@@ -79,6 +79,7 @@ def review_state(balloon):
         tuple(balloon.ExpressionEngine),
         getattr(balloon, "SourceView", None),
         *(getattr(balloon, name, None) for name in PROPERTIES),
+        getattr(balloon, "TargetName", None),
     )
 
 
@@ -123,7 +124,9 @@ def source_on_page(page, source):
     )
 
 
-def bind(document, page, balloon, table, row_key, attachment=None):
+def bind(document, page, balloon, table, row_key, attachment=None, *, convert_frameforge=False):
+    if hasattr(balloon, "TargetName") and not convert_frameforge:
+        raise ValueError("Explicitly convert the FrameForge PID balloon before linking it")
     validate_target(document, page, balloon, table)
     data = drawing_bom.read_table(table)
     candidates = [row for row in entries(data) if drawing_bom.row_key(row) == row_key]
@@ -139,6 +142,13 @@ def bind(document, page, balloon, table, row_key, attachment=None):
         binding.update(format=3 if profile == PROFILE else 2, attachment=attachment)
     document.openTransaction("ForgePDM Link BOM Balloon")
     try:
+        if hasattr(balloon, "TargetName"):
+            if "PDMFrameForgeOriginalTarget" not in balloon.PropertiesList:
+                balloon.addProperty(
+                    "App::PropertyString", "PDMFrameForgeOriginalTarget", "ForgePDM"
+                )
+            balloon.PDMFrameForgeOriginalTarget = balloon.TargetName
+            balloon.removeProperty("TargetName")
         for name, kind in PROPERTIES.items():
             if name not in balloon.PropertiesList:
                 balloon.addProperty(kind, name, "ForgePDM")

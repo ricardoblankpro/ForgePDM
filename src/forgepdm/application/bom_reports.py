@@ -90,6 +90,20 @@ def read_in(c, database, authorization, user, revision_id):
                 else "",
                 number_series=row["number_series"],
             )
+            evidence = c.execute(
+                "SELECT e.evidence_json FROM datasets d LEFT JOIN frame_member_evidence e ON e.dataset_id=d.id WHERE d.revision_id=? AND d.dataset_type='native_cad' ORDER BY d.created_at DESC,d.id DESC LIMIT 1",
+                (rid,),
+            ).fetchone()
+            if evidence and evidence[0]:
+                fabrication = json.loads(evidence[0])["fabrication"]
+                metadata[rid].update(
+                    frame_section=fabrication.get("family"),
+                    frame_size=fabrication.get("size"),
+                    frame_length_mm=fabrication.get("finished_length_mm"),
+                    frame_cut_a=fabrication.get("cut_angle_a"),
+                    frame_cut_b=fabrication.get("cut_angle_b"),
+                    frame_cutout=fabrication.get("has_cutout"),
+                )
         return metadata[rid]
 
     root = identity(revision_id)

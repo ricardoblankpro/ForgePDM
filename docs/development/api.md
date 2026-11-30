@@ -172,3 +172,37 @@ session. It performs no network calls and returns no bearer credentials. Logout
 or an account change fences old results. Saved-byte comparisons are captured in
 workers; live unsaved state is read on the GUI thread. A file metadata change
 invalidates a cached local-current claim until the next worker check.
+
+## Atomic FrameForge publication
+
+Backend 0.5.0/schema 22 exposes authenticated `GET /capabilities/frame-publications`
+with format 1, adapter `0.2.1` and `atomic_frame_members: true`. Missing capabilities
+must stop managed frame publication. `POST /revisions/{id}/frame-publications`
+accepts multipart `intent_json` and a ZIP `file`. The strict intent includes actor-scoped
+operation UUID, master checkout UUID/version, source SHA-256/size, keep-checkout flag,
+reviewed member records, external references, optional project and drawing-page evidence.
+Member records include persistent member/occurrence identities and placements,
+geometry hash/size/volume/fabrication, explicit P target/action, checkout and description
+tokens where applicable, and explicit M revision/token and snapshot-preservation choice.
+
+The ZIP contains exactly `frame.FCStd`, `members/{member_id}.FCStd` per member and
+optional `drawings.zip` using the existing PDF bundle contract. It is bounded to
+1 GiB uncompressed and the configured upload limit. Each derived file contains one
+standalone `Part::Feature` named `Member`; source metadata, exact supported proxies
+and occurrence identities must match the frozen intent. Arbitrary target UUIDs
+never bypass authorization, project membership, lifecycle or checkout fencing.
+
+`GET /revisions/{id}/frame-publications/{operation_id}` returns the committed receipt
+or 404. Replay accepts identical intent only. Receipts include the master check-in
+result and format-1 member manifest with exact member/source revision/dataset/file
+pins. `GET /datasets/{id}/frame-members` returns that snapshot's manifest or null;
+`GET /datasets/{id}/frame-member-evidence` returns immutable derived-member evidence
+or null. Configuration manifests add optional `frame_members` separately from
+external references; readers recheck member permissions. Reuse selects exact prior
+member pins and verifies geometry/fabrication/material without a new member upload.
+
+Metadata commits atomically; rejected operations leave no parts, counters, datasets
+or lease releases. Frozen client recovery queries status before retransmission and
+preserves newer local bytes. Shared BOM identity rows add optional `frame_section`,
+`frame_size`, `frame_length_mm`, `frame_cut_a`, `frame_cut_b` and `frame_cutout`.
+These additions preserve existing routes, default drawing columns and EBOM review.

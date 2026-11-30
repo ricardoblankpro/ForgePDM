@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.32.0 — Managed FrameForge frames
+
+- Publish editable A masters and reviewed P member snapshots atomically with materials, finished mass and configured PDFs.
+- Preserve exact derivations, persistent member identities, explicit grouping and lost-response recovery.
+- Support reviewed EBOM quantities, historical retrieval, rigid frame insertion/updates, member status and explicit PID balloon conversion.
+- Requires FrameForge 0.2.1 and backend 0.5.0/schema 22 for managed publication.
+
+## 0.31.0 — FrameForge member inspection (first integration increment)
+
+- Add offline read-only review of finished FrameForge 0.2.1 members and fabrication data.
+- Resolve modeling chains conservatively and stage standalone member geometry from exact saved sources.
+- Member publication, P-item mapping, EBOM and drawing integration remain under development.
+
 ## 0.30.0 — Contextual PDM status hover
 
 - Explain lifecycle, checkout, independent local changes, server updates and next

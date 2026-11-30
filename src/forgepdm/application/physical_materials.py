@@ -62,6 +62,34 @@ class PhysicalMaterialService:
         ).fetchone()
         if not row:
             return {"mass_kg": None, "reason": "No uploaded native geometry"}
+        derived = c.execute(
+            "SELECT evidence_json FROM frame_member_evidence WHERE dataset_id=?",
+            (row["dataset_id"],),
+        ).fetchone()
+        if derived:
+            evidence = json.loads(derived[0])
+            assignment = c.execute(
+                "SELECT material_revision_id FROM revision_descriptions WHERE revision_id=?",
+                (revision_id,),
+            ).fetchone()
+            physical = c.execute(
+                "SELECT snapshot_json FROM part_physical_assignments WHERE revision_id=?",
+                (revision_id,),
+            ).fetchone()
+            matches = (
+                assignment
+                and assignment[0] == evidence["material_revision_id"]
+                and (json.loads(physical[0]) if physical else None) == evidence["physical_material"]
+            )
+            return {
+                "mass_kg": evidence["mass_kg"] if matches else None,
+                "basis": evidence["basis"],
+                "reason": ""
+                if matches and evidence["mass_kg"]
+                else "Assign a material and republish the frame member",
+                "dataset_id": row["dataset_id"],
+                "content_hash": row["content_hash"],
+            }
         value = (
             json.loads(row["payload_json"])
             if row["payload_json"]
