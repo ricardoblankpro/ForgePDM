@@ -376,11 +376,27 @@ def workflow(c, document, *, keep_checkout):
     shutil.copyfile(document.FileName, directory / "frame.FCStd")
     if ws.digest(directory / "frame.FCStd")[0] != source_hash:
         raise ws.WorkspaceError("Frame source changed while freezing publication")
+    previews = {}
     for member in selected:
         row = current_rows[member["occurrences"][0]["object_name"]]
         staged = ff.stage_member(
-            document, row, directory / "members" / (member["member_id"] + ".FCStd"), source_hash
+            document,
+            row,
+            directory / "members" / (member["member_id"] + ".FCStd"),
+            source_hash,
+            preview=not member.get("reuse", False),
         )
+        captured = staged.get("model_preview")
+        if captured:
+            raw, nodes = captured
+            child = directory / ("preview-" + member["member_id"])
+            child.mkdir()
+            (child / "model-preview.glb").write_bytes(raw)
+            previews[member["member_id"]] = dict(
+                content_hash=ws.digest(child / "model-preview.glb")[0], nodes=nodes
+            )
+        elif staged.get("model_preview_warning"):
+            c.FreeCAD.Console.PrintWarning(staged["model_preview_warning"] + "\n")
         member.update(
             content_hash=staged["content_hash"],
             byte_size=staged["byte_size"],
@@ -423,6 +439,23 @@ def workflow(c, document, *, keep_checkout):
         references=[{k: v for k, v in row.items() if k != "target_path"} for row in bound],
         drawing_pages=drawing_pages,
     )
+    # Optional derivatives are frozen beside the exact frame bundle for replay.
+    from . import model_preview
+    import json
+
+    try:
+        captured = model_preview.capture(document)
+        if captured:
+            raw, nodes = captured
+            (directory / "model-preview.glb").write_bytes(raw)
+            previews["frame"] = dict(
+                content_hash=ws.digest(directory / "model-preview.glb")[0], nodes=nodes
+            )
+    except Exception:
+        c.FreeCAD.Console.PrintWarning(
+            "3D preview generation failed; frame publication will continue.\n"
+        )
+    (directory / "model-previews.json").write_text(json.dumps(previews))
     yield Request(
         "Recording frozen frame publication…",
         frame_transfer.freeze,
@@ -437,6 +470,8 @@ def workflow(c, document, *, keep_checkout):
         cancellable=False,
     )
     guard()
+    if result.get("model_preview_warning"):
+        c.warning("ForgePDM", result["model_preview_warning"])
     yield Request(
         "Acknowledging frame publication…",
         frame_transfer.acknowledge,

@@ -258,5 +258,18 @@ def test_preference_page_save_cancel_and_preview(case, monkeypatch):
     gui = SimpleNamespace(addPreferencePage=lambda *args: calls.append(args))
     register(gui)
     register(gui)
-    assert len(calls) == 1 and calls[0][1] == "ForgePDM"
+    assert len(calls) == 2 and all(call[1] == "ForgePDM" for call in calls)
+    page.form.deleteLater()
+
+
+def test_preview_preference_defaults_on_and_saves_only_on_accept(case):
+    from freecad.forgepdm.preferences_ui import PreviewPreferencesPage
+
+    _, _, values = case
+    page = PreviewPreferencesPage()
+    assert page.enabled.isChecked() and "Generate3DPreviews" not in values
+    page.enabled.setChecked(False)
+    assert "Generate3DPreviews" not in values
+    page.saveSettings()
+    assert values["Generate3DPreviews"] is False
     page.form.deleteLater()

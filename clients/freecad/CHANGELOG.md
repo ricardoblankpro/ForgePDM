@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.0 — Web 3D preview generation
+
+- Generate exact-source, bounded GLB previews for new native and frame publications, enabled by default with a preference switch.
+- Preserve physical occurrences, transforms and managed identities; freeze preview sidecars for recovery and keep preview failures separate from CAD success.
+- Requires backend 0.6.0/schema 23 for preview storage and web inspection; older snapshots remain unchanged.
+
 ## 0.33.0 — Shared BOM numeric formatting
 
 - Add Workbench preferences for 0–6 decimal places and optional trailing zeros, with a live example.

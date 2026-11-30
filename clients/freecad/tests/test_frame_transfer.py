@@ -100,3 +100,34 @@ def test_frame_journal_cannot_cross_actor_or_revision(tmp_path):
         ft.pending(f.client, str(f.path), str(uuid4()), f.rid)
     with pytest.raises(ws.WorkspaceError, match="different actor"):
         ft.pending(f.client, str(f.path), f.actor, str(uuid4()))
+
+
+def test_preview_replay_maps_staged_part_to_published_revision(tmp_path, monkeypatch):
+    import json
+    from freecad.forgepdm import model_preview
+
+    f = fixture(tmp_path)
+    mid = f.intent["members"][0]["member_id"]
+    target = str(uuid4())
+    f.result["manifest"]["members"][0].update(
+        target_revision_id=target,
+        target_file_id=str(uuid4()),
+        content_hash="a" * 64,
+        occurrences=[dict(object_name="Beam")],
+    )
+    node = dict(path="Member", label="Member", revision_id=None)
+    (f.directory / "model-previews.json").write_text(
+        json.dumps({mid: dict(nodes=[node], content_hash="b" * 64)})
+    )
+    sent = []
+    monkeypatch.setattr(
+        model_preview,
+        "send",
+        lambda client, record, snapshot, metadata: sent.append((record, metadata)) or None,
+    )
+    ft.freeze(f.client, str(f.path), f.actor, f.rid, f.intent, str(f.directory))
+    ft.resume(f.client, str(f.path), f.actor, f.rid)
+    assert sent[0][1]["nodes"][0]["revision_id"] == target
+    assert sent[0][0]["content_hash"] == "a" * 64
+    ft.acknowledge(f.client, str(f.path), f.actor, f.rid)
+    assert ft.pending(f.client, str(f.path), f.actor, f.rid) is None

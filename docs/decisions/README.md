@@ -54,3 +54,5 @@ as a current release gate without checking the current handoff.
 | 036 | [ADR-036 — FrameForge master and derived members](ADR-036-frameforge-master-and-derived-members.md) |
 
 - [ADR-037: Frozen BOM number formatting](ADR-037-frozen-bom-number-format.md)
+
+- [ADR-038: Exact-source web model previews](ADR-038-web-model-previews.md)

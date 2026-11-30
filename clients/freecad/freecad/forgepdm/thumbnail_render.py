@@ -96,7 +96,17 @@ def capture(document):
 
 def optional(document):
     try:
-        return capture(document)
+        preview = capture(document)
     except Exception:
-        # Preview failure must never prevent saving/uploading the engineering data.
-        return None
+        preview = None
+    try:
+        from . import model_preview
+
+        model = model_preview.capture(document)
+        if model:
+            preview = preview or {"source_content_hash": digest(document.FileName)[0]}
+            preview["model_preview"] = model
+    except Exception:
+        if preview is not None:
+            preview["model_warning"] = "3D preview generation failed; CAD publication succeeded."
+    return preview

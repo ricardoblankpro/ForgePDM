@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Web 3D inspection
+
+- [Exact-source API, native geometry and canonical part staging, Chrome/Firefox controls, performance and installed-state preservation](web-model-preview-2026-11-30.json)
+
 ## FrameForge local length patch
 
 - [Exact issue-137 patch, native length/geometry tests and active-session preservation](frameforge-length-patch-2026-11-30.json)

@@ -20,3 +20,8 @@ The license files contain the full texts obtained from the GNU project's
 Historical records preserve their earlier recorded licensing status; current
 package licensing is defined here. Third-party notices are retained rather than
 replaced by the project licenses.
+
+The web 3D viewer bundles Three.js 0.187.0 under its MIT license, retained at
+`src/forgepdm/web/vendor/THREE-LICENSE.txt`. Its source and reproducible bundle
+instructions are in the adjacent vendor README. ForgePDM package licenses above
+are unchanged.

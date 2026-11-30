@@ -61,7 +61,32 @@ class BOMPreferencesPage:
         self.example.setText("Example: " + " · ".join(values))
 
 
+class PreviewPreferencesPage:
+    def __init__(self, parent=None):
+        self.form = QtWidgets.QWidget(parent)
+        self.form.setWindowTitle("3D previews")
+        layout = QtWidgets.QVBoxLayout(self.form)
+        self.enabled = QtWidgets.QCheckBox("Generate 3D previews on Upload / Check In")
+        layout.addWidget(self.enabled)
+        description = QtWidgets.QLabel(
+            "Create interactive web previews for new saved parts and assemblies. Existing snapshots remain unchanged. Preview failures do not prevent CAD publication."
+        )
+        description.setWordWrap(True)
+        layout.addWidget(description)
+        layout.addStretch()
+        self.loadSettings()
+
+    def loadSettings(self):
+        self.enabled.setChecked(settings._parameters().GetBool("Generate3DPreviews", True))
+
+    def saveSettings(self):
+        settings._parameters().SetBool("Generate3DPreviews", self.enabled.isChecked())
+
+
 def register(gui):
     if not getattr(gui, "_ForgePDMBOMPreferencesRegistered", False):
         gui.addPreferencePage(BOMPreferencesPage, "ForgePDM")
         gui._ForgePDMBOMPreferencesRegistered = True
+    if not getattr(gui, "_ForgePDMPreviewPreferencesRegistered", False):
+        gui.addPreferencePage(PreviewPreferencesPage, "ForgePDM")
+        gui._ForgePDMPreviewPreferencesRegistered = True

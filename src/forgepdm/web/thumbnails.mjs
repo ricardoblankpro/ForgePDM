@@ -1,7 +1,10 @@
+import {modelViewer} from "./model-preview.mjs";
 // One authorized exact-snapshot image at a time; no persistent image/token cache.
 export function thumbnailViewer({api, el}) {
   let epoch = 0, controller, url;
+  const model = modelViewer({api, el});
   function reset() {
+    model.reset();
     epoch++;
     controller?.abort();
     if (url) URL.revokeObjectURL(url);
@@ -17,7 +20,19 @@ export function thumbnailViewer({api, el}) {
       ...choices.map(({dataset,file}, index) => el("option", {value:String(index)}, `${new Date(dataset.created_at).toLocaleString()} · ${file.original_filename}`)));
     host.replaceChildren(el("div", {class:"section-header"}, el("h3", {}, "Isometric preview")),
       ...(choices.length ? [picker] : []), image);
+    const viewer = el("section", {class:"model-preview"});
+    let opened = false;
+    const toggle = el("button", {class:"secondary", onClick:()=>{
+      opened = !opened;
+      toggle.textContent = opened ? "Close 3D view" : "Open 3D view";
+      image.classList.toggle("preview-image-hidden", opened);
+      if (opened) model.open(viewer, choices[Number(picker.value)].file);
+      else { model.reset(); viewer.replaceChildren(); }
+    }}, "Open 3D view");
+    if (choices.length) host.append(toggle, viewer);
     async function load() {
+      viewer.replaceChildren();
+      opened = false; image.classList.remove("preview-image-hidden"); toggle.textContent = "Open 3D view";
       reset();
       const current = epoch, choice = choices[Number(picker.value)];
       if (!choice) { image.replaceChildren("No preview available"); return; }

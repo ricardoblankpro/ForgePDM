@@ -1,0 +1,163 @@
+{
+  "date": "2026-11-30",
+  "delivery": {
+    "addon": "0.34.0",
+    "backend": "0.6.0",
+    "schema": 23
+  },
+  "scope": "Immutable visual derivatives of new publications; existing engineering snapshots and BOMs untouched",
+  "tests": {
+    "backend_passed": 616,
+    "addon_passed": 791,
+    "optional_qt_modules_skipped": 9,
+    "real_qt_dialog_tests_passed": 12,
+    "node_tests_passed": 23
+  },
+  "native": {
+    "runtime": "FreeCAD 1.1.4 / Python 3.11 / Qt 6.8.3, Linux",
+    "basic": [
+      "Native solids tessellate",
+      "Repeated link occurrences stay distinct",
+      "Link placements preserved",
+      "Metres and Y-up conversion",
+      "Saved bytes and modified state preserved"
+    ],
+    "nested": {
+      "physical_occurrences": 1,
+      "representation_not_duplicated": true,
+      "child_revision_preserved": true
+    },
+    "frame": {
+      "exported": 4,
+      "expected": 4,
+      "source_unchanged": true
+    },
+    "fasteners": {
+      "exported": 9,
+      "source_unchanged": true
+    },
+    "canonical_staged_part": {
+      "staged_part_coordinate_system_verified": true,
+      "member_occurrences": 1
+    },
+    "straight_member_axis": {
+      "canonical_part_axis_preserved": true,
+      "source_unchanged": true
+    }
+  },
+  "browsers": {
+    "chrome": {
+      "browser": "156.0.8078.47",
+      "timing": {
+        "frames": 120,
+        "elapsed_ms": 2006.2999999970198
+      },
+      "checks": [
+        "Real browser login and source selection",
+        "Authenticated GLB download and parse",
+        "WebGL rendering",
+        "Separate repeated occurrence controls",
+        "Selection, isolate and show all",
+        "Standard views and fit",
+        "Logout clears viewer"
+      ],
+      "errors": []
+    },
+    "firefox": {
+      "browser": "159.0",
+      "timing": {
+        "frames": 120,
+        "elapsed_ms": 2004
+      },
+      "checks": [
+        "Real browser login and source selection",
+        "Authenticated GLB download and parse",
+        "WebGL rendering",
+        "Separate repeated occurrence controls",
+        "Selection, isolate and show all",
+        "Standard views and fit",
+        "Logout clears viewer"
+      ],
+      "errors": []
+    }
+  },
+  "performance": {
+    "fixture": {
+      "triangles": 500000,
+      "bytes": 9012848,
+      "item": "P000002"
+    },
+    "hardware": {
+      "browser": "156.0.8078.47",
+      "graphics": "ANGLE (Intel, Mesa Intel(R) Xe Graphics (TGL GT2), OpenGL ES 3.2)",
+      "timing": {
+        "frames": 121,
+        "elapsed_ms": 2015.6000000014901
+      },
+      "checks": [
+        "Real browser login and source selection",
+        "Authenticated GLB download and parse",
+        "WebGL rendering",
+        "Separate repeated occurrence controls",
+        "Selection, isolate and show all",
+        "Standard views and fit",
+        "Logout clears viewer"
+      ],
+      "errors": []
+    },
+    "scope": "Synthetic 500,000-triangle surface; wheel navigation during animation-frame measurement. Software rendering is slower; this does not establish performance for every assembly."
+  },
+  "transport": {
+    "real_client_multipart_transfer": true,
+    "idempotent_existing_derivative": true,
+    "source_token_not_in_payload": true
+  },
+  "installation": {
+    "backend": {
+      "backend_version": "0.6.0",
+      "schema": 23,
+      "preexisting_tables_preserved": 48,
+      "new_preview_table_empty": true,
+      "preview_api_present": true
+    },
+    "freecad": {
+      "addon_version": "0.34.0",
+      "module": "/home/ricardoblank/.local/share/FreeCAD/v1-1/Mod/ForgePDM/freecad/forgepdm/model_preview.py",
+      "backend_capability_authenticated": true,
+      "default_generation_enabled": true,
+      "native_preference_registered": true,
+      "open_documents": 5,
+      "all_geometry_constraints_saved_bytes_unsaved_edits_undo_selection_views_and_session_preserved": true,
+      "edit_modes_preserved": true,
+      "no_engineering_save_upload_bom_change_or_backfill": true
+    },
+    "archive": {
+      "archive": "/home/ricardoblank/Development/ForgePDM/clients/freecad/dist/ForgePDM-0.34.0.zip",
+      "archive_sha256": "9e16caa6c8a4aaa5ad4ec44a033df7bda33bbe374b9743f82dff4abed90875ec",
+      "backup": "/home/ricardoblank/Development/ForgePDM/var/backups/before-web-model-viewer-2026-11-30",
+      "profiles": [
+        {
+          "profile": "/home/ricardoblank/.local/share/FreeCAD/Mod/ForgePDM",
+          "version": "0.34.0",
+          "archive_files_match": true
+        },
+        {
+          "profile": "/home/ricardoblank/.local/share/FreeCAD/v1-1/Mod/ForgePDM",
+          "version": "0.34.0",
+          "archive_files_match": true
+        }
+      ]
+    }
+  },
+  "vendor": {
+    "three": "0.187.0",
+    "esbuild": "0.25.12",
+    "bundle_sha256": "038e77515f1bac0b71739704c9e69aecf52d2211b984b43ba76b2c867305bb5a",
+    "clean_rebuild_identical": true
+  },
+  "limitations": [
+    "No historical backfill, measurement, sections, exploded views, direct neutral-format import or editing in this release.",
+    "Visual geometry is uploader-provided and tessellated; the backend validates the restricted format and identity bindings, not BREP equivalence.",
+    "Native acceptance is limited to the recorded Linux runtime; browser validation used Chrome and Firefox."
+  ]
+}

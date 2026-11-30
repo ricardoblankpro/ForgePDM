@@ -14,6 +14,7 @@ from forgepdm.api.v1 import (
     localization,
     management,
     materials,
+    model_previews,
     native_drawings,
     physical_materials,
     reference_mass,
@@ -32,6 +33,7 @@ from forgepdm.application.frame_publications import FramePublicationService
 from forgepdm.application.items import ItemService
 from forgepdm.application.management import ManagementService
 from forgepdm.application.manifests import ManifestService
+from forgepdm.application.model_previews import ModelPreviewService
 from forgepdm.application.reference_mass import ReferenceMassService
 from forgepdm.application.revisions import RevisionService
 from forgepdm.application.thumbnails import ThumbnailService
@@ -87,6 +89,8 @@ def create_app(database_path: str | Path | None = None) -> FastAPI:
     app.include_router(tree_status.router)
     app.include_router(drawings.router)
     app.include_router(native_drawings.router)
+    app.state.model_preview_service = ModelPreviewService(database, storage, authorization)
+    app.include_router(model_previews.router)
     app.include_router(thumbnails.router)
     app.include_router(localization.router)
     app.mount("/app", StaticFiles(directory=Path(__file__).parent / "web", html=True), name="web")

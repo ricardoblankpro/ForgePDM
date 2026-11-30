@@ -410,3 +410,21 @@ settings after preference changes and save/reopen, and exports a PDF. Caller mac
 own exception reporting and process shutdown. Rasterize the PDF for visual review;
 SVG table text may export as paths and be absent from text extraction. No production
 server, login or engineering documents are used.
+
+### Web model previews
+
+The backend preview suite checks immutable/idempotent attachment, source identity,
+uploader/reader permissions, dependency-access revocation, invalid GLBs, multipart
+HTTP and backup/restore. Addon tests cover sharing translated geometry, unit axes,
+sidecar corruption, optional export failure and remapping staged member previews
+to the exact published P revision. The optional Qt tier covers the default-on
+preference and explicit save/cancel.
+
+`model_preview_gui.run(App, Gui, CASE_DIR)` requires an empty signed-out process,
+`FREECAD_USER_HOME` inside a new `/tmp/forgepdm-model-preview-qa*` directory and the
+packaged addon on its namespace path. It creates disposable solids, repeated links
+and a managed rigid nested assembly. If FrameForge is on the namespace path, it
+also checks the standalone staged-part axis of a skeleton-attached beam. Caller
+macros own exception reporting and process shutdown. Never run against production
+engineering documents. Dated delivery evidence also records final-member/Fasteners
+fixtures and authenticated Chrome/Firefox inspection with a disposable backend.

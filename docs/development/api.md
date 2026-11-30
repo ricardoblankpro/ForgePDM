@@ -226,3 +226,23 @@ unchanged. Native enum/integer-constraint values are verified against associatio
 and exact S specifications by the existing transaction/evidence path. Schema 22
 is unchanged. Clients check advertised support before matching/registering extended
 specifications; old servers remain usable for legacy parameter sets.
+
+## Model preview derivatives
+
+`GET /api/v1/capabilities/model-previews` advertises `triangles-v1` and the maximum
+GLB size. Authentication is required.
+
+`POST /api/v1/files/{file_id}/model-preview` accepts multipart fields
+`source_content_hash`, `manifest` (JSON occurrence records with `path`, `label`,
+`revision_id`), and `glb` (binary file). The enabled source uploader or administrator
+must retain revision management permission. Source hash and managed dependency
+identities are checked. Identical attachments return the existing metadata;
+different evidence for an existing association returns 409. Invalid/bounded-profile
+violations return 422; requests exceeding the total body bound return 413.
+
+`GET /api/v1/files/{file_id}/model-preview` returns immutable source/GLB hashes,
+byte size, export profile and authorized occurrence information. The `/content`
+suffix returns `model/gltf-binary`, private/no-store, with source and content hashes
+in headers. Missing or inaccessible previews return 404. Access to the source's
+managed dependency closure is rechecked on every request. These are visual
+uploader-provided derivatives; the backend does not certify geometry equivalence.

@@ -19,6 +19,8 @@ recent verification. Earlier phase numbering and implementation plans are
 - Canonical documentation, portable validation harnesses, release artifact tooling
   and owner-approved licensing/contact boundaries.
 
+- Exact-source web 3D inspection of new FreeCAD publications, with component selection and visibility controls.
+
 ## Other remaining work
 
 | Area | Remaining scope |

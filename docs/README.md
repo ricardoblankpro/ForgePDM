@@ -32,3 +32,5 @@ is the single current handoff for delivery versions, recent verification and lim
 approaches. [Validation reports](validation/README.md) are dated evidence, with
 scope and runtime limitations. [Historical plans and development logs](history/README.md)
 are retained separately from current instructions.
+
+- [Web 3D inspection](user/web-3d.md)

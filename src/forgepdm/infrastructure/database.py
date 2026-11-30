@@ -470,6 +470,16 @@ CREATE TABLE frame_member_evidence (
 );
 """,
     ),
+    (
+        23,
+        """
+CREATE TABLE file_model_previews (
+ source_file_id TEXT PRIMARY KEY REFERENCES files(id), source_content_hash TEXT NOT NULL,
+ preview_file_id TEXT NOT NULL REFERENCES files(id), manifest_json TEXT NOT NULL,
+ render_profile TEXT NOT NULL, created_at TEXT NOT NULL
+);
+""",
+    ),
 )
 
 

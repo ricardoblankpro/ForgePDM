@@ -28,7 +28,11 @@ def pending(client, path, actor_id, revision_id):
     UUID(value["intent"]["operation_id"])
     if value.get("state") not in ("prepared", "committed", "acknowledged"):
         raise ws.WorkspaceError("Unsupported frame journal state")
-    return None if value["state"] == "acknowledged" else value
+    return (
+        None
+        if value["state"] == "acknowledged" and value.get("model_preview_state") != "pending"
+        else value
+    )
 
 
 def freeze(client, path, actor_id, revision_id, intent, directory):
@@ -51,6 +55,9 @@ def freeze(client, path, actor_id, revision_id, intent, directory):
         intent=intent,
         bundle_path=str(bundle.relative_to(binding["root"])),
         bundle_hash=ws.digest(bundle, client._checkpoint)[0],
+        model_previews=json.loads((directory / "model-previews.json").read_text())
+        if (directory / "model-previews.json").is_file()
+        else {},
     )
     with ws.locked(binding["root"], client.base_url):
         old = pending(client, path, actor_id, revision_id)
@@ -134,6 +141,40 @@ def resume(client, path, actor_id, revision_id):
             frame_members=manifest,
         )
         ws._atomic_json(binding["directory"] / ws.MANIFEST, binding["ledger"])
+    if not value.get("model_previews"):
+        return result
+    from . import model_preview
+
+    bundle = ws._safe_path(binding["root"], value["bundle_path"])
+    mappings = {
+        o["object_name"]: m["target_revision_id"]
+        for m in manifest["members"]
+        for o in m["occurrences"]
+    }
+    for key, preview in value.get("model_previews", {}).items():
+        preview = json.loads(json.dumps(preview))
+        if key == "frame":
+            record = source_file
+            snapshot = bundle.with_name("frame.FCStd")
+        else:
+            member = by_member[key]
+            record = dict(id=member["target_file_id"], content_hash=member["content_hash"])
+            snapshot = bundle.parent / ("preview-" + key) / "model.FCStd"
+        for node in preview["nodes"]:
+            node["revision_id"] = (
+                member["target_revision_id"]
+                if key != "frame"
+                else mappings.get(node["path"].split("/")[-1], node["revision_id"])
+            )
+        error = model_preview.send(client, record, snapshot, preview)
+        if error:
+            result["model_preview_warning"] = error
+    with ws.locked(binding["root"], client.base_url):
+        current = json.loads((binding["directory"] / JOURNAL).read_text())
+        current["model_preview_state"] = (
+            "pending" if result.get("model_preview_warning") else "completed"
+        )
+        ws._atomic_json(binding["directory"] / JOURNAL, current)
     return result
 
 

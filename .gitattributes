@@ -1,0 +1,3 @@
+
+# Generated vendor bundle contains upstream GLSL template-string whitespace.
+src/forgepdm/web/vendor/three-viewer.js -whitespace

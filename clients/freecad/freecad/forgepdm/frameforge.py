@@ -209,7 +209,7 @@ def inspect(document):
     }
 
 
-def stage_member(document, member, destination, source_hash):
+def stage_member(document, member, destination, source_hash, *, preview=False):
     """Create a disposable native geometric deliverable from an exact saved source.
 
     This stages geometry only. It does not register a P-item or claim publication.
@@ -247,13 +247,27 @@ def stage_member(document, member, destination, source_hash):
         digest, size = workspace.digest(destination)
         if cad.document_modified(document) or workspace.digest(document.FileName)[0] != source_hash:
             raise WorkspaceError("Frame master changed during member staging")
-        return {
+        result = {
             "path": str(destination),
             "content_hash": digest,
             "byte_size": size,
             "source_content_hash": source_hash,
             "fabrication": member.copy(),
         }
+        if preview:
+            try:
+                from . import model_preview
+                import FreeCADGui as Gui
+
+                # This disposable document was just saved; clear its GUI-only
+                # dirty marker without altering any source/user document.
+                if not staged.isTouched():
+                    Gui.getDocument(staged.Name).Modified = False
+                result["model_preview"] = model_preview.capture(staged)
+            except Exception as error:
+                result["model_preview_error"] = str(error)
+                result["model_preview_warning"] = "Standalone member 3D preview generation failed."
+        return result
     finally:
         if staged is not None:
             App.closeDocument(staged.Name)

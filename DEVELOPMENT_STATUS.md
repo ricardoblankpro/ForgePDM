@@ -6,9 +6,9 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.33.0**
-- Backend package: **0.5.2**
-- Database schema: **22**
+- Addon: **0.34.0**
+- Backend package: **0.6.0**
+- Database schema: **23**
 
 Versions are independent. The backend/server is AGPL-3.0-or-later and the
 Workbench LGPL-2.1-or-later; approved licensing/contact boundaries remain unchanged.
@@ -65,6 +65,36 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## Web 3D inspection — 2026-11-30
+
+Addon **0.34.0**, backend **0.6.0**, schema **23** add immutable GLB previews for
+new native publications and a Three.js web viewer. Orbit/pan/zoom, standard views,
+component tree/picking, hide/isolate/show-all and fullscreen use an exact selected
+source snapshot. FrameForge and Fasteners identities remain separate occurrences;
+no EBOM position inference. Source and dependency permissions are rechecked on
+read. Preview uploads are bounded and restricted to self-contained triangles;
+source/GLB hashes and recovery sidecars protect snapshot identity.
+
+Generation defaults on, with a native preference; failures leave CAD publication
+successful. Historical snapshots retain thumbnails and are not backfilled. No
+server CAD runtime is introduced. See [workflow](docs/user/web-3d.md) and
+[ADR-038](docs/decisions/ADR-038-web-model-previews.md). Validation and local
+installation are complete. **616 backend**, **791 addon** (nine optional Qt modules
+skipped), **12 real Qt** and **23 Node** tests pass. Native checks cover repeated and
+nested occurrences, FrameForge final-member filtering, nine Fasteners occurrences
+and standalone member coordinate systems. Chrome 156 and Firefox 159 pass viewer
+inspection/logout flows; a 500,000-triangle fixture navigates at approximately 60 fps
+with Intel Xe/Mesa hardware acceleration. Software WebGL is slower.
+
+Both installed profiles match the final archive; the running GUI reports 0.34.0
+and authenticates against the live preview capability. Backend 0.6.0/schema 23 is
+running; all 48 pre-existing data tables were preserved. Five open documents,
+geometry/constraints, saved bytes, unsaved edits, undo/selection/views, session and
+Assembly edit were verified unchanged. Original profiles, working-source copies and
+verified schema-22 database/blob backups are under
+`var/backups/before-web-model-viewer-2026-11-30`. No production CAD upload, BOM
+update or backfill was performed. See [delivery evidence](docs/validation/web-model-preview-2026-11-30.json).
 
 ## FrameForge issue-137 local patch — 2026-11-30
 

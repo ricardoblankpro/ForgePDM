@@ -9,3 +9,5 @@ storage/
 *.sqlite3-shm
 *.sqlite3-wal
 clients/freecad/dist/
+
+tools/viewer/node_modules/
