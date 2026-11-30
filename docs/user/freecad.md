@@ -214,6 +214,23 @@ Tree labels use `ITEM-REVISION|OCCURRENCE`, such as `P000001-B|2`. Occurrence
 numbers are scoped to the immediate parent and exact component revision, survive
 reordering and are not reused after deletion. They are not quantities or BOM
 positions. **Refresh ForgePDM Tree Labels** requires an owned Working checkout.
-The tree also projects description and PDM status. Status notices are refreshed
-on demand and do not replace server authorization. Raw FreeCAD File → Open can
+The tree also projects description and PDM status. Hover over the **PDM status**
+column to see the full displayed description, lifecycle, checkout owner and local
+expiry time, local changes, available server updates and a contextual next step.
+Unsaved edits and saved changes awaiting upload are shown independently. A newer
+upload of the same revision is distinct from adopting a successor revision;
+document and component actions are worded accordingly. Embedded Fasteners retain
+their containing document's editing status, identified explicitly in the hover.
+
+**Refresh PDM Status** checks the server on demand; background checks run while
+the status display is enabled. Last-check and checkout times use your local
+timezone. Offline/stale status leaves checkout and update availability unconfirmed,
+while independently known local edits remain visible. Hover never saves, acquires
+checkout, publishes or replaces a component. Commands still recheck authorization.
+Read-only access is identified using backend 0.4.1 or later; older servers leave
+editing access unconfirmed. Description-column tooltips retain their existing
+full-text display. Technical snapshot details are available through the
+[explicit diagnostic helper](../development/api.md#native-tree-status-diagnostics).
+
+Raw FreeCAD File → Open can
 use a filename as the document heading; managed opening reapplies PDM identity.

@@ -6,8 +6,8 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.29.7**
-- Backend package: **0.4.0**
+- Addon: **0.30.0**
+- Backend package: **0.4.1**
 - Database schema: **21**
 
 Versions are independent. The backend/server is AGPL-3.0-or-later and the
@@ -65,6 +65,40 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## Contextual PDM status hover — 2026-11-30
+
+Addon **0.30.0** implements the approved contextual tooltip exclusively in the
+**PDM status** column. Hover shows the full displayed description, lifecycle,
+checkout owner/local expiry, independent unsaved/saved-unuploaded changes,
+same-revision uploads versus successor revisions, contextual next actions and the
+last server check in the user's timezone. Stale/offline status leaves checkout
+and update availability unconfirmed. Ordinary hover omits technical IDs and raw
+errors; explicit Python-console diagnostics remain available. Other columns,
+badges, exact saved pins and command authorization rules are preserved.
+
+Backend **0.4.1** adds `can_edit` to authorized status rows; this reports membership
+access independently of lifecycle/checkout and does not grant editing. Older
+servers leave editing access unconfirmed. Schema **21** is unchanged.
+
+**738 addon tests pass** (eight optional Qt modules skipped), plus **4 real Qt
+hover tests**, **8 isolated native checks** on FreeCAD 1.1.4 / Qt 6.8.3 and **580
+backend tests**. Native acceptance uses packaged client code, real CAD/tree
+widgets and a read-only status transport fixture in a separate process/profile.
+It verifies full escaped multiline descriptions, independent local state,
+document/component actions, revision versus upload updates, read-only/offline
+handling and native document/file preservation. Lint/format, manifest/archive,
+documentation links and four repository documentation tests pass. See
+[validation evidence](docs/validation/status-hover-2026-11-30.json).
+
+Both local addon profiles match 0.30.0 and the running GUI has fresh contextual
+hover status. The backend runs 0.4.1; all **45 database tables** compare unchanged
+across its graceful restart, preserving sessions and engineering records. Three
+open documents retain saved bytes, object/link/placement/balloon states, dirty
+flags, undo counts, selection and active document; the authenticated session and
+tree column layout are preserved. No production checkout, save, upload/check-in
+or component replacement was performed. Verified database/blob backup and prior
+addon profiles are under `var/backups/before-status-hover-2026-11-30`.
 
 ## Non-blocking checkout notices — 2026-11-30
 
@@ -658,10 +692,6 @@ including data preservation and earlier Qt/browser counts, remains in dated
 [history](docs/history/development-log.md) and the validation index.
 
 ## Current limits and next priorities
-
-- The contextual PDM hover design is approved for later implementation. Preserve
-  the [eight examples and implementation requirements](docs/development/plans/pdm-status-tooltips.md);
-  the current tooltip behavior is unchanged.
 
 - Localization covers descriptions, with en/pt-BR shipped choices. No interface
   translation, automatic language detection, bulk legacy classification, external

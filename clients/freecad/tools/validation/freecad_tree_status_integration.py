@@ -142,7 +142,7 @@ def run(
         )
         check(
             "tooltip has expiry and refresh time",
-            "until" in other.toolTip(3) and "Last server check" in other.toolTip(3),
+            "expires" in other.toolTip(3) and "Last checked" in other.toolTip(3),
         )
         tree.setColumnCount(6)
         tree.headerItem().setText(5, "Fixture extension")
@@ -182,7 +182,7 @@ def run(
         controller.column.render(alice, controller.snapshot, controller.stale)
         check(
             "offline refresh renders cached information as stale",
-            second.text(3) == "Stale status" and "last known" in second.toolTip(3),
+            second.text(3) == "Stale status" and "unconfirmed" in second.toolTip(3),
         )
         alice.fetch_tree_status = normal_fetch
         controller.request()

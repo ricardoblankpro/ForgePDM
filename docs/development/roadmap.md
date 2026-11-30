@@ -11,7 +11,7 @@ recent verification. Earlier phase numbering and implementation plans are
 - Fenced checkout/check-in, lifecycle, recoverable revision creation and diagnostics.
 - Standard/purchased parts, Fasteners association, descriptions and mass evidence.
 - Reviewed en/pt-BR item descriptions, original fallback, multilingual search and frozen localized BOMs.
-- Persistent FreeCAD browser, local shortcuts and scoped web administration.
+- Persistent FreeCAD browser, contextual PDM status hover, local shortcuts and scoped web administration.
 - Shared Direct/Indented/Flattened reports and customizable TechDraw tables/PDFs.
 - Automatic native balloon attachment resolution and explicit links to frozen Direct BOM Positions with reconciliation and PDF validation.
 - Online SQLite/blob backups, isolated verified restore, Linux scheduling and stale-run status.
@@ -26,7 +26,7 @@ recent verification. Earlier phase numbering and implementation plans are
 | Contributor/release preparation | Stable Addon Manager distribution source, fresh-profile/clean-start acceptance and broader platform evidence |
 | Operations | Off-device backup policy, retention/alerts, disaster-cutover acceptance, production security, wider multiuser/failure acceptance and controlled garbage collection |
 | Drawings | Sheet splitting, Indented/Flattened balloon links, automatic placement and specialized-view recognition, CAD-property columns and publication freshness gates |
-| Browsing | [Approved contextual PDM status tooltips](plans/pdm-status-tooltips.md) (implementation deferred), explicit preview backfill, per-row lazy loading and broader rendering/platform acceptance |
+| Browsing | Explicit preview backfill, per-row lazy loading and broader rendering/platform acceptance |
 | Integrations | Broader supplier coverage and explicitly mapped ERPNext synchronization |
 
 Stock/cutting optimization, workflow designers, effectivity/variants, general

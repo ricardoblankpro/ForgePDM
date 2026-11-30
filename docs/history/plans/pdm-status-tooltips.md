@@ -1,6 +1,8 @@
 # PDM status tooltip design
 
-Approved for future implementation on 2026-11-29. Implementation is deferred.
+Approved on 2026-11-29 and implemented on 2026-11-30 in addon 0.30.0.
+This record preserves the approved examples; current behavior is owned by the
+[FreeCAD workflow](../../user/freecad.md#assembly-support-and-tree-display).
 The tooltip should explain the item's current state and the next useful action
 without exposing UUIDs, dataset/file pins or raw server timestamps.
 
@@ -153,7 +155,7 @@ Last successful check: Yesterday, 16:42
 - Keep native command IDs, exact revision/snapshot pins, status badges and
   permission/checkout rules compatible. This increment concerns presentation.
 - Capture unsaved document edits separately from saved bytes that differ from
-  the last uploaded snapshot. The current combined `dirty` value in
+  the last uploaded snapshot. The pre-implementation combined `dirty` value in
   [pdm_status.py](../../../clients/freecad/freecad/forgepdm/pdm_status.py) cannot
   establish both states by itself. Both conditions may hold simultaneously.
 - Preserve useful combinations: local changes plus a newer server upload, expired
@@ -166,5 +168,5 @@ Last successful check: Yesterday, 16:42
 - Verify state combinations, contextual action wording, local date/time formatting,
   offline/stale behavior and full-description display in Qt/native acceptance.
 
-Current behavior remains documented in the
+Current behavior is documented in the
 [FreeCAD workflow](../../user/freecad.md#assembly-support-and-tree-display).

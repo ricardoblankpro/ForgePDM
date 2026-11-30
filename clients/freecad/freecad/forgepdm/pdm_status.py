@@ -1,9 +1,14 @@
 """GUI-independent ephemeral status reads and presentation rules."""
 
 from datetime import datetime, timezone
-from html import escape
 
-from . import workspace
+from . import status_tooltip, workspace
+
+
+def file_stamp(path):
+    stat = path.stat()
+    return str(path), stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
 
 COLORS = {
     "mine": "#2878c8",
@@ -23,7 +28,13 @@ def fetch(client, targets, hash_cache):
     for target in targets:
         client._checkpoint()
         key = target["key"]
-        value = {"dirty": target["dirty"], "pin": None, "problem": "Snapshot unknown"}
+        value = {
+            "dirty": target["dirty"],
+            "unsaved": target["dirty"],
+            "saved_changes": None,
+            "pin": None,
+            "problem": "Snapshot unknown",
+        }
         try:
             binding = workspace.binding(target["path"], client.base_url, require_uploaded=False)
             entry = binding["entry"]
@@ -35,25 +46,33 @@ def fetch(client, targets, hash_cache):
                     "Local identity is not bound to an uploaded snapshot"
                 )
             snapshot_entry = entry
+            value["working_copy"] = binding["directory"].parent.name == "working"
+            unpublished = False
             if entry.get("local_generation_id"):
                 snapshot_entry = entry.get("published_source", {})
                 value["local_generation"] = entry["local_generation_id"]
-                value["dirty"] |= not entry.get("origin_uploaded", False)
+                unpublished = not entry.get("origin_uploaded", False)
+                value["dirty"] |= unpublished
             if (
                 not snapshot_entry.get("dataset_id")
                 or not snapshot_entry.get("file_id")
                 or not entry.get("working_hash")
             ):
+                value["saved_changes"] = True
+                value["dirty"] = True
                 raise workspace.WorkspaceError("Local snapshot has not been uploaded")
             path = workspace._safe_path(binding["directory"], entry["path"])
-            stat = path.stat()
-            stamp = (str(path), stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+            stamp = file_stamp(path)
             digest = hash_cache.get(stamp)
             if digest is None:
                 digest = workspace.digest(path, client._checkpoint)[0]
                 hash_cache[stamp] = digest
+            if file_stamp(path) != stamp:
+                raise workspace.WorkspaceError("Saved file changed during status capture")
+            value["stamp"] = stamp
             value["pin"] = (snapshot_entry["dataset_id"], snapshot_entry["file_id"])
-            value["dirty"] |= digest != entry["working_hash"]
+            value["saved_changes"] = unpublished or digest != entry["working_hash"]
+            value["dirty"] |= value["saved_changes"]
             value["problem"] = None
         except (workspace.WorkspaceError, OSError, ValueError, KeyError, TypeError):
             # Keep status useful for a managed revision even when local pins are unavailable.
@@ -115,7 +134,7 @@ def description_text(target, snapshot, language, fastener=None):
     return text or ""
 
 
-def describe(remote, local, checked_at, *, now=None, stale=None):
+def describe(remote, local, checked_at, *, now=None, stale=None, context=None):
     now = now or datetime.now(timezone.utc)
     badges, details = [], []
 
@@ -185,5 +204,8 @@ def describe(remote, local, checked_at, *, now=None, stale=None):
     return dict(
         text=" · ".join(b["text"] for b in badges),
         badges=badges,
-        tooltip="<b>ForgePDM</b><br>" + "<br>".join(escape(line) for line in details),
+        tooltip=status_tooltip.render(
+            remote, local, checked_at, now=now, stale=stale, context=context
+        ),
+        diagnostics="\n".join(details),
     )

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.30.0 — Contextual PDM status hover
+
+- Explain lifecycle, checkout, independent local changes, server updates and next
+  actions when hovering over the PDM status column, with full descriptions and local times.
+- Keep stale availability unconfirmed, escape rich text and move raw snapshot
+  diagnostics out of ordinary hover. Preserve other columns and existing commands.
+- Use backend 0.4.1 status access hints; older servers leave editing access unconfirmed.
+
 ## 0.29.7 — Non-blocking checkout notices
 
 - Report successful checkout/renewal in the FreeCAD Report view without a modal dialog.

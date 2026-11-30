@@ -148,3 +148,27 @@ Disabled/absent options and pageless documents keep their prior contract.
 Old endpoints, fingerprints, journals,
 manual publication and schema 21 remain supported. See
 [ADR-034](../decisions/ADR-034-automatic-drawing-publication.md).
+
+## Native tree status diagnostics
+
+`POST /status/revisions` accepts 1–200 revision IDs and returns authorized exact
+revision summaries with `checked_at` and no-store caching. Unavailable IDs return
+only `revision_id` and `available: false`. Backend 0.4.1 adds `can_edit` to available
+rows: it reports project/library editor membership independently of lifecycle and
+checkout. Clients still recheck those constraints before editing. Older clients
+may ignore this additive field; newer clients leave access unconfirmed if absent.
+
+Ordinary PDM status hover omits UUIDs, snapshot pins and raw timestamps/errors.
+For explicit diagnostics in FreeCAD's Python console:
+
+```python
+from freecad.forgepdm import tree_status
+print(tree_status.status_details())
+```
+
+The read-only helper returns captured rows, exact revision/snapshot records,
+last-check timestamp and refresh errors for the current authenticated status
+session. It performs no network calls and returns no bearer credentials. Logout
+or an account change fences old results. Saved-byte comparisons are captured in
+workers; live unsaved state is read on the GUI thread. A file metadata change
+invalidates a cached local-current claim until the next worker check.

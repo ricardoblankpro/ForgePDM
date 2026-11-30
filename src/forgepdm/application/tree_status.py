@@ -55,10 +55,16 @@ class TreeStatusService:
                     (revision_id,),
                 ).fetchone()
                 description = DescriptionService.read_in(connection, revision_id)
+                try:
+                    self.authorization.require_manage_revision(user, revision_id, connection)
+                    can_edit = True
+                except Forbidden:
+                    can_edit = False
                 result.append(
                     {
                         "revision_id": revision_id,
                         "available": True,
+                        "can_edit": can_edit,
                         "description": description["description"],
                         "description_token": description["token"],
                         "item_id": revision["item_id"],

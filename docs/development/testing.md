@@ -346,3 +346,20 @@ unsaved edits, injected renderer failure, retry, disabled-option CAD-only behavi
 and child-first graph publication. It never uses the user's engineering data,
 production login or database. Keep credentials in the temporary fixture only;
 commit only the scrubbed dated report under `docs/validation`.
+
+### Contextual PDM status hover
+
+`test_status_tooltip.py` covers the eight approved examples, independent unsaved
+and saved changes, checkout/access/lifecycle combinations, local generations,
+unknown pins, offline state, rich-text escaping and local dates across timezone
+and daylight-saving boundaries. Include `test_status_hover_ui.py` in the isolated
+PySide6 tier for real column rendering, full descriptions, unchanged non-status
+tooltips and invalidation of cached local-current claims.
+
+`status_hover_gui.run(App, Gui, CASE_DIR)` requires an empty, signed-out FreeCAD
+process with `FREECAD_USER_HOME` under a new `/tmp/forgepdm-status-hover-qa*`
+directory and the packaged addon extracted under `CASE_DIR/addon`. It uses native
+parts/links/tree widgets, a worker reading real disposable workspace ledgers and a
+fixture read-only status transport. It verifies contextual hover, escaping,
+local dirty-state refresh, update/revision distinctions, offline/read-only wording
+and document/file preservation. It never uses production CAD or sessions.

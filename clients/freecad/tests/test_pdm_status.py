@@ -66,7 +66,8 @@ def test_offline_is_stale_even_with_cached_released_and_update_status():
     row["lifecycle_state"] = "released"
     result = pdm_status.describe(row, dict(pin=("old", "old")), "checked", stale="Offline")
     assert kinds(result) == ["unknown"] and result["text"] == "Stale status"
-    assert "last known" in result["tooltip"] and "Offline" in result["tooltip"]
+    assert "unconfirmed" in result["tooltip"] and "Offline" in result["diagnostics"]
+    assert "Released" not in result["tooltip"] and "Newer upload" not in result["tooltip"]
 
 
 def test_removed_permission_does_not_retain_owner_or_revision_details():
@@ -125,8 +126,15 @@ def test_hash_cache_is_invalidated_when_saved_bytes_change(monkeypatch, tmp_path
     )
     cache = {}
     assert not pdm_status.fetch(client, [target], cache)["local"]["doc"]["dirty"]
+    target["dirty"] = True
+    unsaved = pdm_status.fetch(client, [target], cache)["local"]["doc"]
+    assert unsaved["unsaved"] and unsaved["saved_changes"] is False
     path.write_bytes(b"saved but unuploaded edit")
-    assert pdm_status.fetch(client, [target], cache)["local"]["doc"]["dirty"]
+    both = pdm_status.fetch(client, [target], cache)["local"]["doc"]
+    assert both["dirty"] and both["unsaved"] and both["saved_changes"]
+    target["dirty"] = False
+    saved = pdm_status.fetch(client, [target], cache)["local"]["doc"]
+    assert saved["dirty"] and saved["saved_changes"] and not saved["unsaved"]
 
 
 def test_session_switch_notifies_status_without_importing_gui(monkeypatch):

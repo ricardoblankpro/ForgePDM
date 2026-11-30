@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from html import escape
+from pathlib import Path
 from time import monotonic
 from uuid import UUID
 
@@ -56,6 +57,8 @@ def collect(client):
                 path=document.FileName,
                 item_id=item_id,
                 revision_id=revision_id,
+                item_number=getattr(metadata, "ItemNumber", ""),
+                revision_label=getattr(metadata, "RevisionLabel", ""),
                 dirty=cad.document_modified(document),
                 foreign=getattr(metadata, "ServerUrl", client.base_url).rstrip("/")
                 != client.base_url,
@@ -295,7 +298,7 @@ class Column:
                 continue
             blocker = QtCore.QSignalBlocker(tree)
 
-            def draw(item, key, reason=None, obj=None):
+            def draw(item, key, reason=None, obj=None, component=False):
                 nonlocal count
                 item.setText(DESCRIPTION_COLUMN, "")
                 item.setToolTip(DESCRIPTION_COLUMN, "")
@@ -329,12 +332,29 @@ class Column:
                         else "",
                     )
                 local = dict((snapshot or {}).get("local", {}).get(key, {}))
-                local["dirty"] = local.get("dirty", False) or target.get("dirty", False)
+                local["unsaved"] = target.get("dirty", False)
+                if local.get("stamp"):
+                    try:
+                        same_file = pdm_status.file_stamp(Path(target["path"])) == local["stamp"]
+                    except OSError:
+                        same_file = False
+                    if not same_file:
+                        local["saved_changes"] = None
+                        local["pin"] = None
+                        local["problem"] = "Saved bytes changed since status capture"
+                local["dirty"] = bool(local["unsaved"] or local.get("saved_changes"))
                 presentation = pdm_status.describe(
                     remote,
                     local,
                     (snapshot or {}).get("checked_at"),
                     stale=None if reason else stale,
+                    context=dict(
+                        item_number=target.get("item_number"),
+                        revision_label=target.get("revision_label"),
+                        description=description if not reason else "",
+                        component=component,
+                        contained_fastener=occurrence is not None,
+                    ),
                 )
                 if reason:
                     label = (
@@ -348,23 +368,29 @@ class Column:
                     presentation["badges"] = [
                         dict(kind="unknown", text=label, color=pdm_status.COLORS["unknown"])
                     ]
-                    presentation["tooltip"] += "<br>" + escape(reason)
+                    presentation["tooltip"] = presentation["tooltip"].replace(
+                        "</qt>", "<br>" + escape(reason) + "</qt>"
+                    )
                 item.setText(COLUMN, presentation["text"])
                 item.setIcon(COLUMN, self.icon(presentation["badges"]))
                 item.setToolTip(COLUMN, presentation["tooltip"])
                 item.setData(COLUMN, QtCore.Qt.UserRole, presentation["badges"])
                 count += 1
 
-            def walk(item, document, parent=None):
+            def walk(item, document, parent=None, component=False):
                 obj = object_for_item(item, document, parent) if document is not None else None
+                component = component or (
+                    obj is not None and obj.TypeId in ("App::Link", "Assembly::AssemblyLink")
+                )
                 draw(
                     item,
                     rows.get((obj.Document.Name, obj.Name)) if obj is not None else None,
                     obj=obj,
+                    component=component,
                 )
                 for index in range(item.childCount()):
                     child = item.child(index)
-                    walk(child, obj.Document if obj is not None else document, obj)
+                    walk(child, obj.Document if obj is not None else document, obj, component)
 
             for index in range(tree.topLevelItemCount()):
                 root = tree.topLevelItem(index)
@@ -391,6 +417,30 @@ def session_key():
     if client is None or not client.token or client.is_expired():
         return None
     return id(client), client.token, (Session.user or {}).get("id")
+
+
+def status_details():
+    """Explicit Python-console diagnostics; never include credentials or mutate CAD."""
+    controller = _controller
+    if controller is None or session_key() is None or session_key() != controller.key:
+        return None
+    targets, rows = collect(Session.client)
+    snapshot = controller.snapshot or {}
+    return {
+        "checked_at": snapshot.get("checked_at"),
+        "stale": controller.stale,
+        "rows": [
+            {
+                "document": document,
+                "object": name,
+                "revision_id": targets[key]["revision_id"],
+                "local": snapshot.get("local", {}).get(key),
+                "remote": snapshot.get("remote", {}).get(targets[key]["revision_id"]),
+            }
+            for (document, name), key in rows.items()
+            if not targets[key]["foreign"]
+        ],
+    }
 
 
 class Controller:

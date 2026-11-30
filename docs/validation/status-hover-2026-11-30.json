@@ -1,0 +1,84 @@
+{
+  "date": "2026-11-30",
+  "addon": "0.30.0",
+  "backend": "0.4.1",
+  "schema": 21,
+  "scope": "Contextual hover exclusively in the PDM status column; commands, pins and authorization rules preserved",
+  "automated": {
+    "addon_passed": 738,
+    "optional_qt_modules_skipped": 8,
+    "real_qt_hover_passed": 4,
+    "backend_passed": 580,
+    "repository_documentation_passed": 4,
+    "lint_format_manifest_archive_docs": "passed"
+  },
+  "native": {
+    "addon": "0.30.0",
+    "freecad": [
+      "1",
+      "1",
+      "4"
+    ],
+    "qt": "6.8.3",
+    "checks": [
+      "Native PDM status hover renders current-copy context from a worker snapshot",
+      "Full multiline description is escaped and retained; Description and label tooltips remain separate",
+      "Live native unsaved state overrides worker capture without persisting any edits",
+      "Repeated source context distinguishes component-update review from document-update review",
+      "Successor revision and same-revision upload remain separate dimensions",
+      "Read-only access suppresses publication suggestions",
+      "Offline cached remote facts cannot imply current checkout or snapshot availability",
+      "Hover rendering preserves native objects, links, placements, labels, dirty flags, active document and saved bytes"
+    ],
+    "scope": "Separate profile/process, native CAD and Qt with fixture read-only status transport; no production data or session"
+  },
+  "installation": {
+    "archive": "/home/ricardoblank/Development/ForgePDM/clients/freecad/dist/ForgePDM-0.30.0.zip",
+    "archive_sha256": "21b626507d9e342a8880bf4cb11824a59a6605134bdb060df0f8cc18a8e5e116",
+    "backup": "/home/ricardoblank/Development/ForgePDM/var/backups/before-status-hover-2026-11-30/final-package",
+    "profiles": [
+      {
+        "profile": "/home/ricardoblank/.local/share/FreeCAD/Mod/ForgePDM",
+        "version": "0.30.0",
+        "archive_files_match": true
+      },
+      {
+        "profile": "/home/ricardoblank/.local/share/FreeCAD/v1-1/Mod/ForgePDM",
+        "version": "0.30.0",
+        "archive_files_match": true
+      }
+    ]
+  },
+  "backend_installation": {
+    "backend_version": "0.4.1",
+    "pid": 90686,
+    "schema": 21,
+    "database_tables_preserved": 45,
+    "sessions_and_engineering_rows_preserved": true
+  },
+  "running_gui": {
+    "addon": "0.30.0",
+    "module": "/home/ricardoblank/.local/share/FreeCAD/v1-1/Mod/ForgePDM/freecad/forgepdm/tree_status.py",
+    "documents_preserved": 3,
+    "selection_active_session_and_saved_bytes_preserved": true,
+    "status_controller_reloaded": true,
+    "final_package_loaded": true
+  },
+  "live_status": {
+    "fresh_status_loaded": true,
+    "backend_access_hint_present": true,
+    "rendered_rows": 15,
+    "contextual_hover_active": true,
+    "technical_details_excluded_from_hover": true,
+    "explicit_diagnostics_available": true
+  },
+  "backup_root": "var/backups/before-status-hover-2026-11-30",
+  "verified_database_blob_backup": true,
+  "production_checkout_save_upload_checkin_or_replacement": false,
+  "limitations": [
+    "Linux FreeCAD 1.1.4 / Qt 6.8.3 native coverage; other runtimes unverified",
+    "Native acceptance transport is a read-only fixture; live read-only status verifies installed backend access hints",
+    "Older backends without can_edit leave editing access unconfirmed",
+    "Saved-byte cache invalidation uses file metadata stamps and periodic worker checks"
+  ]
+}

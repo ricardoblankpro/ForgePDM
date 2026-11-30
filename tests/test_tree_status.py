@@ -21,10 +21,12 @@ def test_status_reports_owner_and_distinguishes_mine_without_exposing_account_da
     row = service(backend).revisions(owner, [item.current_revision_id])["items"][0]
     assert row["checkout"]["is_mine"] is True
     assert row["checkout"]["display_name"] == "Editor"
+    assert row["can_edit"] is True
     other = service(backend).revisions(backend.users["viewer"], [item.current_revision_id])[
         "items"
     ][0]
     assert other["checkout"]["is_mine"] is False
+    assert other["can_edit"] is False
     assert set(other["checkout"]) == {
         "user_id",
         "username",
@@ -79,6 +81,7 @@ def test_released_revision_newer_revision_and_latest_snapshot_are_independent(ba
     newer, _ = backend.revisions.create_next_revision(user, item.id, "next")
     row = service(backend).revisions(user, [item.current_revision_id])["items"][0]
     assert row["lifecycle_state"] == "released" and row["checkout"] is None
+    assert row["can_edit"] is True  # Access is distinct from lifecycle/checkout.
     assert row["newer_revision"] == {"id": newer.id, "label": "B"}
     assert row["latest_snapshot"]["dataset_id"] == two.id != one.id
     assert row["latest_snapshot"]["file_id"] == file.id
