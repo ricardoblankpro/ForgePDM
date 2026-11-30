@@ -172,14 +172,29 @@ def _projected_labels(document, metadata):
     return projected
 
 
-def _records(document, metadata, projected):
-    from . import insertion
+def _records(document, metadata, projected, frame=None):
+    from . import insertion, frameforge
 
     internal = insertion.internal_names(document)
     scope = _scopes(document)
     records, skipped = [], []
+    frame = frameforge.mapped_occurrences(document) if frame is None else frame
     server = getattr(metadata, "ServerUrl", "")
     for obj in document.Objects:
+        member = frame.get(obj.Name)
+        if member:
+            records.append(
+                dict(
+                    name=obj.Name,
+                    scope=scope(obj),
+                    item_id=member["item_id"],
+                    revision_id=member["target_revision_id"],
+                    item_number=member["item_number"],
+                    revision_label=member["revision_label"],
+                    identity=getattr(obj, "ForgePDMOccurrenceId", ""),
+                )
+            )
+            continue
         if (
             obj.Name in internal
             or obj.Name in projected
@@ -228,6 +243,16 @@ def _records(document, metadata, projected):
             }
         )
     return records, skipped
+
+
+def frame_labels(document, frame):
+    """Plan native-style frame labels without changing the source after upload."""
+    if not frame:
+        return {}
+    metadata = document.getObject("ForgePDM_Metadata")
+    records, _ = _records(document, metadata, {}, frame=frame)
+    planned, _ = allocate(records, getattr(metadata, STATE, ""), metadata.ItemId)
+    return {row["name"]: row["label"] for row in planned if row["name"] in frame}
 
 
 def _property(obj, name, kind, value):

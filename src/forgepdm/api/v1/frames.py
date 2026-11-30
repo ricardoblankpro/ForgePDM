@@ -17,7 +17,12 @@ router = APIRouter(prefix="/api/v1")
 
 @router.get("/capabilities/frame-publications")
 def capabilities(user: Annotated[User, Depends(current_user)]):
-    return {"format": 1, "adapter": "0.2.1", "atomic_frame_members": True}
+    return {
+        "format": 1,
+        "adapter": "0.2.1",
+        "atomic_frame_members": True,
+        "inherit_master_project": True,
+    }
 
 
 @router.get("/datasets/{dataset_id}/frame-member-evidence")

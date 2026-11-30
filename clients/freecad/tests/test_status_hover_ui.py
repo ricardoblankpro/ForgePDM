@@ -164,3 +164,110 @@ def test_stale_qt_hover_never_claims_checkout_or_current_copy(case):
     assert "unconfirmed" in c.root.toolTip(3) and "Unsaved edits" in c.root.toolTip(3)
     assert "Checkout: Yours" not in c.root.toolTip(3) and "Matches" not in c.root.toolTip(3)
     assert "Private raw transport" not in c.root.toolTip(3)
+
+
+def frame_fixture(c):
+    metadata = c.document.getObject("ForgePDM_Metadata")
+    mid, rid, item = str(uuid4()), str(uuid4()), str(uuid4())
+    beam = NS(
+        Name="Beam",
+        Label="FrameForge profile",
+        TypeId="Part::FeaturePython",
+        Document=c.document,
+        PropertiesList=[],
+        InList=[],
+        isDerivedFrom=lambda _: True,
+    )
+    repeat = NS(
+        Name="Repeat",
+        Label="Repeated profile",
+        TypeId="App::Link",
+        Document=c.document,
+        LinkedObject=beam,
+        PropertiesList=[],
+    )
+    group = NS(
+        Name="Assembly",
+        Label="Assembly",
+        TypeId="Assembly::AssemblyObject",
+        Document=c.document,
+        Group=[beam, repeat],
+    )
+    beam.InList = [group]
+    occurrences = []
+    for obj in (beam, repeat):
+        oid = str(uuid4())
+        obj.PDMFrameIdentity = json.dumps(dict(format=1, member_id=mid, occurrence_id=oid))
+        occurrences.append(dict(object_name=obj.Name, occurrence_id=oid))
+    metadata.PDMFrameManifest = json.dumps(
+        dict(
+            format=1,
+            adapter="0.2.1",
+            revision_id=metadata.RevisionId,
+            members=[
+                dict(
+                    member_id=mid,
+                    item_id=item,
+                    item_number="P000018",
+                    revision_label="B",
+                    target_revision_id=rid,
+                    target_dataset_id="member-dataset",
+                    target_file_id="member-file",
+                    description="Tube <40> & steel",
+                    occurrences=occurrences,
+                )
+            ],
+        )
+    )
+    c.document.Objects = [group, beam, repeat]
+    c.document.getObject = lambda name: (
+        metadata
+        if name == "ForgePDM_Metadata"
+        else next((o for o in c.document.Objects if o.Name == name), None)
+    )
+    parent = QtWidgets.QTreeWidgetItem(c.root, [group.Label, "", group.Name])
+    children = [
+        QtWidgets.QTreeWidgetItem(parent, [obj.Label, "", obj.Name]) for obj in (beam, repeat)
+    ]
+    c.snapshot["remote"][rid] = dict(
+        c.snapshot["remote"][metadata.RevisionId],
+        item_id=item,
+        item_number="P000018",
+        revision_label="B",
+        localized_description=dict(original_text="Tube <40> & steel", text="Tubo <40> & aço"),
+    )
+    return beam, repeat, children
+
+
+def test_grouped_frame_tree_rows_show_part_number_and_localized_description_without_cad_writes(
+    case,
+):
+    c = case
+    beam, repeat, children = frame_fixture(c)
+    c.client.description_language = c.snapshot["language"] = "pt-BR"
+    c.column.render(c.client, c.snapshot)
+    assert [item.text(0) for item in children] == ["P000018-B|1", "P000018-B|2"]
+    assert all(item.text(4) == "Tubo <40> & aço" for item in children)
+    assert all("Tubo &lt;40&gt; &amp; aço" in item.toolTip(4) for item in children)
+    assert (beam.Label, repeat.Label, c.document.dirty) == (
+        "FrameForge profile",
+        "Repeated profile",
+        False,
+    )
+    c.column.clear()
+    assert [item.text(0) for item in children] == [beam.Label, repeat.Label]
+
+
+def test_frame_tree_projection_does_not_keep_stale_identity_or_overwrite_native_label_edits(case):
+    c = case
+    beam, repeat, children = frame_fixture(c)
+    c.column.render(c.client, c.snapshot)
+    # Native CAD notification replaces the visible label while projected.
+    children[0].setText(0, "Changed in FrameForge")
+    c.column.render(c.client, c.snapshot)
+    beam.PDMFrameIdentity = ""
+    c.column.render(c.client, c.snapshot)
+    assert children[0].text(0) == "Changed in FrameForge"
+    assert children[1].text(0) == "P000018-B|1"
+    c.column.clear()
+    assert children[1].text(0) == repeat.Label

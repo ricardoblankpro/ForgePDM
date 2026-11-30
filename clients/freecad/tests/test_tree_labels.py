@@ -289,3 +289,47 @@ def test_native_subassembly_children_with_wrong_source_fail_before_mutation():
         labels.refresh(root)
     assert not root.transactions
     assert generated.Label == "Generated"
+
+
+def test_frame_members_inside_assembly_use_standard_labels_and_preserve_frame_identity():
+    root = Document()
+    beam = root.add("Beam", "Part::FeaturePython", PID="FF-7")
+    repeat = root.add("Repeat", "App::Link", LinkedObject=beam)
+    root.add("Assembly", "Assembly::AssemblyObject", Group=[beam, repeat])
+    member_id = str(uuid4())
+    occurrences = []
+    for obj in (beam, repeat):
+        occurrence_id = str(uuid4())
+        obj.PDMFrameIdentity = json.dumps(
+            dict(format=1, member_id=member_id, occurrence_id=occurrence_id)
+        )
+        occurrences.append(dict(object_name=obj.Name, occurrence_id=occurrence_id))
+    metadata = root.getObject("ForgePDM_Metadata")
+    metadata.PDMFrameManifest = json.dumps(
+        dict(
+            format=1,
+            adapter="0.2.1",
+            revision_id=metadata.RevisionId,
+            members=[
+                dict(
+                    member_id=member_id,
+                    item_id=ITEM,
+                    target_revision_id=REVISION,
+                    item_number="P000025",
+                    revision_label="B",
+                    occurrences=occurrences,
+                )
+            ],
+        )
+    )
+    frame_ids = [obj.PDMFrameIdentity for obj in (beam, repeat)]
+    from freecad.forgepdm import frameforge
+
+    mapped = frameforge.mapped_occurrences(root)
+    assert labels.frame_labels(root, mapped) == {"Beam": "P000025-B|1", "Repeat": "P000025-B|2"}
+    assert root.transactions == [] and beam.Label == "Beam"
+    labels.refresh(root)
+    assert [beam.Label, repeat.Label] == ["P000025-B|1", "P000025-B|2"]
+    assert [obj.PDMFrameIdentity for obj in (beam, repeat)] == frame_ids
+    assert beam.PID == "FF-7" and repeat.LinkedObject is beam
+    assert not labels.refresh(root)["changed"]

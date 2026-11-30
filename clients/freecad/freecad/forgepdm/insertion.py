@@ -55,8 +55,13 @@ def source(obj):
                 record = data["targets"][link.Name]
                 if original is None or record["name"] != original.Name:
                     raise ValueError()
-                if record.get("identity") and record["identity"] != member_identity(original):
-                    raise ValueError()
+                if record.get("identity"):
+                    identities = {member_identity(original)}
+                    if data.get("adapter") == "frameforge-0.2.1" and frame_identity(original):
+                        # 0.32.0 native Assembly frames recorded generic IDs.
+                        identities.add(getattr(original, "ForgePDMMemberId", ""))
+                    if record["identity"] not in identities:
+                        raise ValueError()
         expected = source_members(target.Document)
         if len(expected) != len(members):
             raise ValueError()
@@ -89,13 +94,25 @@ def internal_names(document, validate=True):
     return names
 
 
-def member_identity(obj):
+def frame_identity(obj):
     from . import frameforge
 
-    value = getattr(obj, "ForgePDMMemberId", "")
-    if value:
-        return value
-    return (frameforge.identity(obj) or {}).get("occurrence_id", "")
+    current, seen = obj, set()
+    while current.TypeId == "App::Link":
+        if current.Name in seen:
+            return ""
+        seen.add(current.Name)
+        target = current.LinkedObject
+        if target is None or isinstance(target, tuple) or target.Document is not obj.Document:
+            return ""
+        current = target
+    if frameforge.kind(current) in ("profile", "trim", "cutout"):
+        return (frameforge.identity(obj) or {}).get("occurrence_id", "")
+    return ""
+
+
+def member_identity(obj):
+    return frame_identity(obj) or getattr(obj, "ForgePDMMemberId", "")
 
 
 def member_placement(original):
@@ -212,7 +229,9 @@ def retarget(group, source_document):
             recorded = targets.get(candidate.Name, {})
             target = getattr(candidate, "LinkedObject", None)
             old_name = target.Name if target is not None else recorded.get("name")
-            if original_identity and recorded.get("identity"):
+            if target is not None and frame_identity(target) and frame_identity(original):
+                matched = frame_identity(target) == frame_identity(original)
+            elif original_identity and recorded.get("identity"):
                 matched = recorded["identity"] == original_identity
             else:
                 matched = old_name == original.Name
@@ -264,7 +283,7 @@ def assign_member_ids(document):
     if not hasattr(metadata, "ForgePDMMemberRegistry"):
         metadata.addProperty("App::PropertyString", "ForgePDMMemberRegistry", "ForgePDM")
     registry = json.loads(metadata.ForgePDMMemberRegistry or "{}")
-    members = source_members(document)
+    members = [obj for obj in source_members(document) if not frame_identity(obj)]
     counts = {}
     for obj in members:
         identity = getattr(obj, "ForgePDMMemberId", "")
@@ -366,6 +385,10 @@ def member_ids_current(document):
     try:
         registry = json.loads(getattr(metadata, "ForgePDMMemberRegistry", "") or "{}")
         members = source_members(document)
+        frame_ids = [frame_identity(obj) for obj in members if frame_identity(obj)]
+        if len(frame_ids) != len(set(frame_ids)):
+            return False
+        members = [obj for obj in members if not frame_identity(obj)]
         identities = [getattr(o, "ForgePDMMemberId", "") for o in members]
         return (
             all(identities)

@@ -244,7 +244,7 @@ def _subassembly_generated_members(document, link):
     return generated
 
 
-def _builtin_bom_context(document, allow_incomplete=False):
+def _builtin_bom_context(document, allow_incomplete=False, *, adapted_names=()):
     assemblies = [obj for obj in document.Objects if obj.TypeId == "Assembly::AssemblyObject"]
     if not assemblies:
         return set(), None
@@ -258,7 +258,7 @@ def _builtin_bom_context(document, allow_incomplete=False):
         raise WorkspaceError(
             "Custom native Assembly container proxies require a dedicated BOM adapter"
         )
-    ignored = {assembly.Name}
+    ignored = {assembly.Name, *adapted_names}
     members = list(assembly.Group)
     ignored.update(obj.Name for obj in members if obj.TypeId.startswith("TechDraw::"))
     for group in members:
@@ -338,7 +338,9 @@ def capture_bom(document, allow_incomplete=False, *, allow_modified_components=F
         document, allow_incomplete=allow_incomplete
     )
     internal = insertion.internal_names(document, validate=not allow_incomplete)
-    ignored, assembly_components = _builtin_bom_context(document, allow_incomplete=allow_incomplete)
+    ignored, assembly_components = _builtin_bom_context(
+        document, allow_incomplete=allow_incomplete, adapted_names=frame_ignored
+    )
     ignored.update(internal | frame_ignored)
     result = list(frame_references)
     for obj in document.Objects:

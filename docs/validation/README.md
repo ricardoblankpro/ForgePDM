@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## FrameForge project and tree fixes
+
+- [Project inheritance, grouped-member tree labels/descriptions, repeated identity preservation and installed runtime](frameforge-project-tree-2026-11-30.json)
+
 ## FrameForge integration
 
 - [Atomic native/HTTP member publication, recovery, materials, drawings, geometry and installation](frameforge-integration-2026-11-30.json)

@@ -60,6 +60,8 @@ def workflow(c, document, *, keep_checkout):
     )
     if not capability.get("atomic_frame_members") or capability.get("adapter") != ff.VERSION:
         raise ws.WorkspaceError("Update the ForgePDM backend for atomic FrameForge publication")
+    if not capability.get("inherit_master_project"):
+        raise ws.WorkspaceError("Update the ForgePDM backend to inherit the frame master's project")
     pending = yield Request(
         "Checking interrupted frame publication…",
         frame_transfer.pending,
@@ -348,6 +350,7 @@ def workflow(c, document, *, keep_checkout):
     if not (yield from c._associate_fasteners(client, document)):
         return None
     yield from c._prepare_description(client, document, meta)
+    c.tree_labels.refresh(document)
     yield from c._refresh_automatic_balloons(document)
     c._save_document(document)
     source_hash = ws.digest(document.FileName)[0]
@@ -402,20 +405,6 @@ def workflow(c, document, *, keep_checkout):
                 if ws.digest(pdf) != (page["content_hash"], page["byte_size"]):
                     raise ws.WorkspaceError("Frozen drawing PDF changed")
                 archive.write(pdf, filename)
-    projects = yield Request("Checking frame project membership…", client.get_revision, (rid,))
-    project_id = projects.get("project_id")
-    if project_id is None:
-        project = yield from c._select_record(
-            "Projects",
-            "Choose the frame's project for new members",
-            client.list_projects,
-            lambda row: row["project_number"] + " — " + row["name"],
-            kwargs={"editable": True},
-            allow_projectless=(Session.user or {}).get("role") == "admin",
-        )
-        if project is None:
-            return None
-        project_id = project.get("id")
     document = guard()
     if cad.document_modified(document) or ws.digest(document.FileName)[0] != source_hash:
         raise ws.WorkspaceError(
@@ -433,7 +422,6 @@ def workflow(c, document, *, keep_checkout):
         members=selected,
         references=[{k: v for k, v in row.items() if k != "target_path"} for row in bound],
         drawing_pages=drawing_pages,
-        project_id=project_id,
     )
     yield Request(
         "Recording frozen frame publication…",

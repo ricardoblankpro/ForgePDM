@@ -6,8 +6,8 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.32.0**
-- Backend package: **0.5.0**
+- Addon: **0.32.1**
+- Backend package: **0.5.1**
 - Database schema: **22**
 
 Versions are independent. The backend/server is AGPL-3.0-or-later and the
@@ -65,6 +65,38 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## FrameForge project and tree fixes — 2026-11-30
+
+Addon **0.32.1** / backend **0.5.1** reuse the registered master's project for new
+members; Upload, Check In and member synchronization no longer show a project
+chooser. Initial registration still selects the project. Existing mapped parts
+retain their assignments. Shared masters use their earliest active editable project;
+legacy explicit project payloads remain validated. Schema **22** is unchanged.
+
+Grouped/represented members display standard `P-number-revision|occurrence` tree
+labels and managed/localized descriptions. Immediate tree projection preserves
+native names, PID, source bytes and dirty state; the existing authorized label
+refresh persists occurrence metadata before later publication. Native Assembly
+BOM validation recognizes only frame-adapter-validated members. Controlled saves
+use canonical frame occurrence IDs, retaining legacy representation compatibility
+and repeated-member links during snapshot updates.
+
+**595 backend tests**, **761 addon tests** (nine optional Qt modules skipped),
+**10 real Qt status/mapping tests** and **17 isolated native/HTTP checks** pass,
+including grouped members, no project prompt, lost-response recovery, exact-source
+PDFs, check-in release and rigid snapshot retarget. Lint/format, documentation and
+manifest/archive checks pass. See [dated evidence](docs/validation/frameforge-project-tree-2026-11-30.json).
+
+Both addon profiles and the running GUI use 0.32.1; backend 0.5.1 preserves all
+49 database tables across restart. The three managed members in the open frame now
+show part numbers and descriptions. Saved bytes, final geometry, links/placements,
+bindings, dirty state, undo/redo, selection, camera, tree layout and login are
+preserved. Sketch geometry/constraints/placement were independently compared with
+the saved backup after a raw BREP serialization difference (1e-9 mm vertex tolerance).
+No production engineering save, checkout, upload/check-in or BOM synchronization
+occurred. Verified database/blob and prior profile backups are under
+`var/backups/before-frameforge-project-tree-2026-11-30`.
 
 ## FrameForge integration — completed, 2026-11-30
 

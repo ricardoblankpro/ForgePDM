@@ -10,7 +10,7 @@ from uuid import UUID
 import FreeCAD as App
 import FreeCADGui as Gui
 
-from . import cad, pdm_status, descriptions, fasteners, frameforge
+from . import cad, pdm_status, descriptions, fasteners, frameforge, tree_labels
 from .api import ForgePDMError
 from .jobs import Context, Request
 from .session import Session
@@ -19,6 +19,7 @@ from .ui import QtCore, QtGui, QtWidgets
 COLUMN = 3
 DESCRIPTION_COLUMN = 4
 MARKER = "ForgePDM-status-v1"
+FRAME_LABEL_ROLE = 0x100 + 736
 _controller = None
 
 
@@ -64,12 +65,13 @@ def collect(client):
                 != client.base_url,
                 fasteners={},
                 frames={},
+                frame_labels={},
             )
             frame = frameforge.manifest(document)
             if frame:
-                for member in frame["members"]:
-                    for occurrence in member["occurrences"]:
-                        targets[key]["frames"][occurrence["object_name"]] = member
+                members = frameforge.mapped_occurrences(document, frame)
+                targets[key]["frames"] = members
+                targets[key]["frame_labels"] = tree_labels.frame_labels(document, members)
             for obj in fasteners.objects(document):
                 try:
                     association = fasteners.association(obj)
@@ -92,7 +94,8 @@ def collect(client):
                 source = linked_object(obj)
                 key = target(source.Document) if source is not None else None
             elif root and (
-                obj.Name in targets[root]["fasteners"]
+                obj.Name in targets[root]["frames"]
+                or obj.Name in targets[root]["fasteners"]
                 or obj.TypeId in containers
                 or (
                     obj.isDerivedFrom("Part::Feature")
@@ -127,6 +130,31 @@ def object_for_item(item, document, parent):
         source = linked_object(parent)
         return source.Document.getObject(name) if source is not None else None
     return document.getObject(name)
+
+
+def project_frame_label(item, label=None):
+    """Tree-only presentation: never write Label or dirty frozen native sources."""
+    saved = item.data(0, FRAME_LABEL_ROLE)
+    if saved is not None and (not isinstance(saved, dict) or saved.get("marker") != MARKER):
+        return
+    if label:
+        original = (
+            saved["original"] if saved and item.text(0) == saved["projected"] else item.text(0)
+        )
+        item.setData(0, FRAME_LABEL_ROLE, dict(marker=MARKER, original=original, projected=label))
+        item.setText(0, label)
+    elif saved:
+        if item.text(0) == saved["projected"]:
+            item.setText(0, saved["original"])
+        item.setData(0, FRAME_LABEL_ROLE, None)
+
+
+def clear_frame_labels(tree):
+    pending = [tree.topLevelItem(i) for i in range(tree.topLevelItemCount())]
+    while pending:
+        item = pending.pop()
+        project_frame_label(item)
+        pending.extend(item.child(i) for i in range(item.childCount()))
 
 
 class StatusDelegate(QtWidgets.QStyledItemDelegate):
@@ -248,6 +276,7 @@ class Column:
                         QtCore.QSignalBlocker(tree),
                         QtCore.QSignalBlocker(tree.header()),
                     )
+                    clear_frame_labels(tree)
                     owns_description = (
                         tree.columnCount() > DESCRIPTION_COLUMN
                         and tree.headerItem().data(DESCRIPTION_COLUMN, QtCore.Qt.UserRole) == MARKER
@@ -306,6 +335,7 @@ class Column:
 
             def draw(item, key, reason=None, obj=None, component=False):
                 nonlocal count
+                project_frame_label(item)
                 item.setText(DESCRIPTION_COLUMN, "")
                 item.setToolTip(DESCRIPTION_COLUMN, "")
                 if key is None and reason is None:
@@ -349,8 +379,18 @@ class Column:
                         local["pin"] = None
                         local["problem"] = "Saved bytes changed since status capture"
                 local["dirty"] = bool(local["unsaved"] or local.get("saved_changes"))
-                frame_member = target.get("frames", {}).get(obj.Name) if obj is not None else None
+                frame_name = None
+                if obj is not None:
+                    frame_name = (
+                        obj.Name
+                        if obj.Document.Name == target.get("key", (None,))[0]
+                        else source.Name
+                        if source is not None
+                        else None
+                    )
+                frame_member = target.get("frames", {}).get(frame_name)
                 if frame_member and not reason:
+                    project_frame_label(item, target.get("frame_labels", {}).get(frame_name))
                     remote = (
                         (snapshot or {}).get("remote", {}).get(frame_member["target_revision_id"])
                     )
@@ -360,7 +400,15 @@ class Column:
                         and remote.get("item_id") != frame_member.get("item_id")
                     ):
                         remote = None
-                    description = frame_member["description"]
+                    description = pdm_status.description_text(
+                        dict(
+                            revision_id=frame_member["target_revision_id"],
+                            description=frame_member["description"],
+                            dirty=True,
+                        ),
+                        snapshot,
+                        getattr(client, "description_language", None),
+                    )
                     item.setText(DESCRIPTION_COLUMN, description)
                     item.setToolTip(
                         DESCRIPTION_COLUMN,

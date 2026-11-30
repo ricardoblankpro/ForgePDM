@@ -96,3 +96,40 @@ def test_part_body_referenced_by_a_drawing_is_still_an_insertion_target():
     drawing = NS(Name="View", TypeId="TechDraw::DrawViewPart", isDerivedFrom=lambda _: False)
     document = NS(Objects=[body, drawing], RootObjects=[drawing])
     assert insertion.part_targets(document) == [body]
+
+
+def test_frame_occurrence_ids_take_precedence_over_legacy_generic_ids_and_are_not_reseeded(
+    monkeypatch,
+):
+    from uuid import uuid4
+
+    proxy = type("Profile", (), {"__module__": "freecad.frameforge.profile"})()
+    metadata = NS(ForgePDMMemberRegistry="{}", setEditorMode=lambda *args: None)
+    doc = NS(Objects=[NS(TypeId="Assembly::AssemblyObject")], getObject=lambda _: metadata)
+    beam = NS(
+        Name="Beam",
+        TypeId="Part::FeaturePython",
+        Proxy=proxy,
+        Document=doc,
+        ForgePDMMemberId="legacy-shared",
+    )
+    repeat = NS(
+        Name="Repeat",
+        TypeId="App::Link",
+        LinkedObject=beam,
+        Document=doc,
+        ForgePDMMemberId="legacy-shared",
+    )
+    for obj in (beam, repeat):
+        obj.PDMFrameIdentity = json.dumps(
+            dict(format=1, member_id=str(uuid4()), occurrence_id=str(uuid4()))
+        )
+    identities = [json.loads(o.PDMFrameIdentity)["occurrence_id"] for o in (beam, repeat)]
+    monkeypatch.setattr(insertion, "source_members", lambda _: [beam, repeat])
+    assert [insertion.member_identity(o) for o in (beam, repeat)] == identities
+    insertion.assign_member_ids(doc)
+    assert [insertion.member_identity(o) for o in (beam, repeat)] == identities
+    assert beam.ForgePDMMemberId == repeat.ForgePDMMemberId == "legacy-shared"
+    assert insertion.member_ids_current(doc)
+    repeat.PDMFrameIdentity = beam.PDMFrameIdentity
+    assert not insertion.member_ids_current(doc)

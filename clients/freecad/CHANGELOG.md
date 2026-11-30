@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.1 — Frame project inheritance and native tree display
+
+- Ask for the project only at initial assembly registration; inherit the master project for new frame members on later publications. Requires backend 0.5.1.
+- Show managed member numbers, standard occurrence labels and descriptions inside Assembly/group containers and rigid frame representations.
+- Project new labels immediately without changing saved source bytes; retain FrameForge identities, PID and model references.
+
 ## 0.32.0 — Managed FrameForge frames
 
 - Publish editable A masters and reviewed P member snapshots atomically with materials, finished mass and configured PDFs.

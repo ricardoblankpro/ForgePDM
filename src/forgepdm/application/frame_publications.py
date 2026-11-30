@@ -364,7 +364,22 @@ class FramePublicationService:
                 is None
             ):
                 raise Conflict("member project must belong to the master frame")
-            auth.require_create_item(user, project)
+            if any(member["target_revision_id"] is None for member in intent["members"]):
+                if project is None:
+                    # Registration already selected the master's project. Prefer
+                    # its earliest editable membership when an item is shared.
+                    row = c.execute(
+                        "SELECT pi.project_id FROM project_items pi "
+                        "JOIN item_revisions r ON r.item_id=pi.item_id "
+                        "JOIN projects p ON p.id=pi.project_id "
+                        "WHERE r.id=? AND p.archived=0 AND p.is_standard_library=0 "
+                        "AND (?='admin' OR EXISTS (SELECT 1 FROM project_memberships pm "
+                        "WHERE pm.project_id=p.id AND pm.user_id=? AND pm.role IN ('owner','editor'))) "
+                        "ORDER BY pi.added_at,pi.project_id LIMIT 1",
+                        (revision_id, user.role, user.id),
+                    ).fetchone()
+                    project = row[0] if row else None
+                auth.require_create_item(user, project)
             descriptions = DescriptionService(db, auth, revisions)
             manifest = {"format": 1, "adapter": "0.2.1", "revision_id": revision_id, "members": []}
             for member in intent["members"]:

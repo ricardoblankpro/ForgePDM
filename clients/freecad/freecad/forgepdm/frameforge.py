@@ -412,6 +412,21 @@ def occurrence(document, obj):
     return None
 
 
+def mapped_occurrences(document, value=None):
+    """Resolve published members by object and persistent identity, never label."""
+    result = {}
+    for member in (value or manifest(document) or {}).get("members", []):
+        for occurrence in member["occurrences"]:
+            obj = document.getObject(occurrence["object_name"])
+            saved = identity(obj) if obj is not None else None
+            if saved and (
+                saved["member_id"] == member["member_id"]
+                and saved["occurrence_id"] == occurrence["occurrence_id"]
+            ):
+                result[obj.Name] = member
+    return result
+
+
 def capture_bom(document, *, allow_incomplete=False):
     report = inspect(document)
     if not report["members"]:

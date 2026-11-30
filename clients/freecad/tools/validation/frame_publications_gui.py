@@ -65,6 +65,7 @@ def run(App, Gui, directory):
     item = worker(client.create_item, "assembly", "Frame fixture", connection["project_id"])
     path = worker(client.prepare_working, str(case / "workspace"))
     doc = App.newDocument("FrameMaster")
+    frame_group = doc.addObject("Assembly::AssemblyObject", "Assembly")
     c._set_metadata(
         doc,
         ItemId=item["id"],
@@ -75,6 +76,7 @@ def run(App, Gui, directory):
     )
     for i, length in enumerate([500, 700]):
         obj = doc.addObject("Part::FeaturePython", "Beam" + str(i))
+        frame_group.addObject(obj)
         obj.addExtension("Part::AttachExtensionPython")
         profile.Profile(
             obj,
@@ -100,6 +102,7 @@ def run(App, Gui, directory):
     doc.saveAs(path)
     repeat = doc.addObject("App::Link", "Repeat")
     repeat.setLink(doc.getObject("Beam0"))
+    frame_group.addObject(repeat)
     repeat.Placement.Base = App.Vector(100, 0, 0)
     doc.recompute()
     doc.save()
@@ -121,6 +124,7 @@ def run(App, Gui, directory):
     c.information = lambda *args: messages.append(args)
 
     def select_record(title, prompt, fetch, label, args=(), kwargs=None, allow_projectless=False):
+        assert title != "Projects", "Registered frame publication must never ask for a project"
         page = yield Request("Fixture selection", fetch, args, kwargs or {})
         ids = (
             {connection["project_id"]}
@@ -163,6 +167,42 @@ def run(App, Gui, directory):
     assert len(manifest["members"]) == 2, manifest
     assert sum(len(m["occurrences"]) for m in manifest["members"]) == 3
     assert not cad.document_modified(doc)
+    from freecad.forgepdm import tree_status
+
+    QtWidgets.QApplication.processEvents()
+    before_tree = (
+        ws.digest(doc.FileName)[0],
+        cad.document_modified(doc),
+        {o.Name: (o.Label, str(getattr(o, "PID", ""))) for o in doc.Objects},
+    )
+    display = tree_status.Controller()
+    display.timer.stop()
+    captures, _ = tree_status.collect(client)
+    tree_snapshot = worker(client.fetch_tree_status, list(captures.values()), {})
+    display.column.render(client, tree_snapshot)
+    seen = set()
+    expected = {o["object_name"]: m for m in manifest["members"] for o in m["occurrences"]}
+    for tree in Gui.getMainWindow().findChildren(QtWidgets.QTreeWidget):
+        if tree.metaObject().className() != "Gui::TreeWidget":
+            continue
+        iterator = QtWidgets.QTreeWidgetItemIterator(tree)
+        while iterator.value():
+            node = iterator.value()
+            member = expected.get(node.text(2))
+            if member:
+                assert node.text(0).startswith(
+                    member["item_number"] + "-" + member["revision_label"] + "|"
+                ), node.text(0)
+                assert node.text(4) == member["description"], node.text(4)
+                seen.add(node.text(2))
+            iterator += 1
+    assert seen == set(expected), seen
+    display.close()
+    assert before_tree == (
+        ws.digest(doc.FileName)[0],
+        cad.document_modified(doc),
+        {o.Name: (o.Label, str(getattr(o, "PID", ""))) for o in doc.Objects},
+    )
     refs = cad.capture_bom(doc)
     assert len(refs) == 3
     prepared = worker(client.prepare_cad_bom, path, item["current_revision_id"], refs)
@@ -325,6 +365,8 @@ def run(App, Gui, directory):
             "Rigid snapshot retarget preserves occurrence/member links and historical geometry",
             "Native tree status fetch includes managed member revisions",
             "Atomic native/HTTP frame and member publication",
+            "Initial and repeated frame publications never ask for project reassignment",
+            "Members inside native Assembly display P numbers and descriptions without source mutation",
             "Stable P identities after profile-length edit",
             "Repeated native link yields quantity two",
             "Explicit member-manifest EBOM synchronization",

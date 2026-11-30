@@ -1,0 +1,96 @@
+{
+  "date": "2026-11-30",
+  "addon": "0.32.1",
+  "backend": "0.5.1",
+  "schema": 22,
+  "problem": [
+    "Registered FrameForge masters asked for project on every publication",
+    "Grouped FrameForge members lacked managed part-number and description tree rows"
+  ],
+  "changes": [
+    "Server inherits creation project from registered master; client never asks again during frame publication",
+    "Existing mapped updates do not require item-creation scope",
+    "Identity-checked frame mapping covers grouped and represented members; native-style occurrence labels and localized descriptions project without CAD writes",
+    "Controlled label refresh persists frame occurrence labels",
+    "Native Assembly BOM accepts only members already validated by frame adapter",
+    "Frame occurrence IDs remain canonical across controlled saves and legacy representation updates"
+  ],
+  "validation": {
+    "backend_tests": 595,
+    "addon_tests": 761,
+    "optional_qt_modules_skipped": 9,
+    "real_qt_status_and_mapping_tests": 10,
+    "native_http": [
+      "Committed HTTP publication recovers a lost response without duplicate parts",
+      "Assigned-material finished mass in shared BOM",
+      "FrameForge PID ownership preserved until explicit conversion",
+      "Converted balloon uses EBOM Position",
+      "Automatic exact-source drawing PDF publication",
+      "Historical frame retrieval restores member manifest",
+      "Complete rigid frame insertion includes repeated member",
+      "Rigid snapshot retarget preserves occurrence/member links and historical geometry",
+      "Native tree status fetch includes managed member revisions",
+      "Atomic native/HTTP frame and member publication",
+      "Initial and repeated frame publications never ask for project reassignment",
+      "Members inside native Assembly display P numbers and descriptions without source mutation",
+      "Stable P identities after profile-length edit",
+      "Repeated native link yields quantity two",
+      "Explicit member-manifest EBOM synchronization",
+      "Check In releases all changed member and master leases",
+      "Source remains clean after publication"
+    ]
+  },
+  "runtime": {
+    "FreeCAD": "1.1.4",
+    "FrameForge": "0.2.1",
+    "Qt": "6.8.3",
+    "os": "Linux x86_64"
+  },
+  "installation": {
+    "backend": {
+      "backend_version": "0.5.1",
+      "pid": 245567,
+      "schema": 22,
+      "database_tables_preserved": 49,
+      "sessions_and_engineering_rows_preserved": true
+    },
+    "live_freecad": {
+      "addon_version": "0.32.1",
+      "open_documents": 1,
+      "saved_bytes_final_geometry_links_placements_bindings_preserved": true,
+      "dirty_undo_selection_camera_preserved": true,
+      "session_preserved": true,
+      "tree_layout_preserved": true,
+      "sketch_readback": {
+        "sketch_geometry_constraints_placement_preserved": true,
+        "vertex_comparison_tolerance_mm": 1e-09,
+        "raw_brep_serialization_changed": true
+      },
+      "frame_tree_rows_verified": 3
+    },
+    "profiles": {
+      "archive": "/home/ricardoblank/Development/ForgePDM/clients/freecad/dist/ForgePDM-0.32.1.zip",
+      "archive_sha256": "feed9fceec66d48e307b4c833e6779e8dc76656f4f23651dd84aec7f2c56baee",
+      "backup": "/home/ricardoblank/Development/ForgePDM/var/backups/before-frameforge-project-tree-2026-11-30",
+      "profiles": [
+        {
+          "profile": "/home/ricardoblank/.local/share/FreeCAD/Mod/ForgePDM",
+          "version": "0.32.1",
+          "archive_files_match": true
+        },
+        {
+          "profile": "/home/ricardoblank/.local/share/FreeCAD/v1-1/Mod/ForgePDM",
+          "version": "0.32.1",
+          "archive_files_match": true
+        }
+      ]
+    }
+  },
+  "production_scope": "Application installation/reload and read-only verification only; no engineering save, checkout, upload/check-in or BOM synchronization.",
+  "limitations": [
+    "Native acceptance is limited to the recorded Linux/FreeCAD/FrameForge runtime",
+    "For a master shared across projects, new members inherit its earliest active editable project",
+    "Only administrators may create projectless new members; existing mapped parts retain their project assignments",
+    "A raw sketch BREP digest changed; independent saved-source readback verified geometry, constraints and placement with vertex tolerance 1e-9 mm; final member BREP digests stayed unchanged"
+  ]
+}

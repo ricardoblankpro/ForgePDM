@@ -317,3 +317,33 @@ def test_techdraw_pages_and_annotations_do_not_enter_native_assembly_bom():
         ]
     )
     assert cad.capture_bom(root) == before
+
+
+@pytest.mark.parametrize("unknown_proxy", [False, True])
+def test_native_assembly_accepts_only_members_validated_by_frame_adapter(
+    monkeypatch, unknown_proxy
+):
+    from freecad.forgepdm import frameforge
+
+    root, assembly, _, _ = builtin_document()
+    beam = NS(Name="FrameMember", TypeId="Part::FeaturePython", Proxy=object(), Document=root)
+    assembly.Group.append(beam)
+    root.Objects.append(beam)
+    reference = dict(
+        object_name=beam.Name,
+        property_name="PDMFrameIdentity",
+        target_revision_id="frame-member-revision",
+    )
+    monkeypatch.setattr(
+        frameforge, "capture_bom", lambda *args, **kwargs: ([reference], {beam.Name})
+    )
+    if unknown_proxy:
+        other = NS(Name="Unadapted", TypeId="Part::FeaturePython", Proxy=object(), Document=root)
+        assembly.Group.append(other)
+        root.Objects.append(other)
+        with pytest.raises(WorkspaceError, match="Unsupported Assembly member 'Unadapted'"):
+            cad.capture_bom(root)
+    else:
+        captured = cad.capture_bom(root)
+        assert captured[0] == reference
+        assert [row["object_name"] for row in captured] == ["FrameMember", "First", "Second"]

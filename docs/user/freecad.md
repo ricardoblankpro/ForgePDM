@@ -237,7 +237,7 @@ use a filename as the document heading; managed opening reapplies PDM identity.
 
 ## FrameForge frames and fabricated members
 
-Requires FrameForge **0.2.1**, addon **0.32.0**, and backend **0.5.0** or later.
+Requires FrameForge **0.2.1**, addon **0.32.1**, and backend **0.5.1** or later.
 Install FrameForge separately. The native frame is the editable **A-item master**;
 finished manufactured members are **P-item geometric snapshots**. Keep skeletons,
 custom sections, trims and cutting dependencies in the master. Editing a retrieved
@@ -248,6 +248,12 @@ PID, section, nominal/finished length, cuts, material text and estimated mass
 without modifying or saving the model. Hidden members count; intermediate modeling
 features do not. Unsupported versions, missing proxies, broken chains and direct
 external subelement dependencies stop the operation for review.
+
+Choose the project when first registering the A master. Later uploads/check-ins
+reuse its server-side project membership without asking again, including when new
+members are added. If the master is shared across projects, new parts inherit its
+earliest active project in which you can create items; projectless masters require
+administrator access. Existing mapped parts retain their own project assignments.
 
 Create or check out a managed A master, then use **Synchronize FrameForge Members**,
 **Upload**, or **Check In**. Review each part mapping and description. Choose a new
@@ -285,6 +291,14 @@ Old snapshots restore their own mappings. Frames insert into native assemblies a
 complete rigid units including repeated members; component updates use selected
 snapshot pins and preserve occurrence placement. Publish a changed frame master
 before synchronizing a containing assembly graph.
+
+Frame member tree rows show `P-number–revision|occurrence` and their managed
+description, including members inside Assembly/group containers and inserted rigid
+frames. Display follows the selected description language when a matching reviewed
+translation is available. After publication these are tree-only projections; they
+do not dirty or save the frame. An authorized tree-label refresh before a later
+publication persists the standard occurrence labels. FrameForge object names, PID,
+geometry and modeling references retain their meaning.
 
 The PDM status column shows each member's managed revision and status, and directs
 geometry editing to the master. A member checkout alone does not permit editing

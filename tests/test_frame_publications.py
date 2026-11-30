@@ -110,6 +110,50 @@ def test_frame_atomic_new_members_and_replay(backend):
     assert backend.revisions.require_checkout_owner(user, rid)
 
 
+def test_new_members_inherit_registered_master_project_without_prompt_payload(backend):
+    svc, user, rid, intent, files = fixture(backend, 2)
+    intent.pop("project_id")
+    result = svc.publish(user, rid, intent, bundle(files))
+    with backend.database.connection() as c:
+        for member in result["manifest"]["members"]:
+            projects = c.execute(
+                "SELECT project_id FROM project_items WHERE item_id=?", (member["item_id"],)
+            ).fetchall()
+            assert [r[0] for r in projects] == [backend.project_id]
+    assert svc.publish(user, rid, intent, bundle(files)) == result
+
+
+def test_existing_member_upload_does_not_require_project_creation_access(backend):
+    from forgepdm.application.descriptions import DescriptionService
+
+    svc, user, rid, intent, files = fixture(backend)
+    target = svc.publish(user, rid, intent, bundle(files))["manifest"]["members"][0]
+    intent.pop("project_id")
+    intent["operation_id"] = str(uuid4())
+    lease = backend.revisions.require_checkout_owner(user, target["target_revision_id"])
+    intent["members"][0].update(
+        target_revision_id=target["target_revision_id"],
+        expected_checkout_id=lease.id,
+        expected_checkout_version=lease.version,
+        expected_description_token=DescriptionService(
+            backend.database, backend.authorization, backend.revisions
+        ).read(user, target["target_revision_id"])["token"],
+    )
+    result = svc.publish(user, rid, intent, bundle(files))
+    assert result["manifest"]["members"][0]["item_id"] == target["item_id"]
+    with backend.database.connection() as c:
+        assert c.execute("SELECT count(*) FROM items").fetchone()[0] == 2
+
+
+def test_legacy_explicit_project_cannot_assign_members_outside_master(backend):
+    svc, user, rid, intent, files = fixture(backend)
+    intent["project_id"] = str(uuid4())
+    with pytest.raises(Conflict, match="belong to the master"):
+        svc.publish(user, rid, intent, bundle(files))
+    with backend.database.connection() as c:
+        assert c.execute("SELECT count(*) FROM items").fetchone()[0] == 1
+
+
 def test_frame_failure_rolls_back_items_counters_datasets_and_checkout(backend):
     svc, user, rid, intent, files = fixture(backend, 2)
     intent["keep_checkout"] = False

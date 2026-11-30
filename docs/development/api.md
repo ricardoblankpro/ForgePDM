@@ -176,7 +176,8 @@ invalidates a cached local-current claim until the next worker check.
 ## Atomic FrameForge publication
 
 Backend 0.5.0/schema 22 exposes authenticated `GET /capabilities/frame-publications`
-with format 1, adapter `0.2.1` and `atomic_frame_members: true`. Missing capabilities
+with format 1, adapter `0.2.1` and `atomic_frame_members: true`. Backend 0.5.1
+adds `inherit_master_project: true`; addon 0.32.1 requires it for managed publication. Missing capabilities
 must stop managed frame publication. `POST /revisions/{id}/frame-publications`
 accepts multipart `intent_json` and a ZIP `file`. The strict intent includes actor-scoped
 operation UUID, master checkout UUID/version, source SHA-256/size, keep-checkout flag,
@@ -206,3 +207,10 @@ or lease releases. Frozen client recovery queries status before retransmission a
 preserves newer local bytes. Shared BOM identity rows add optional `frame_section`,
 `frame_size`, `frame_length_mm`, `frame_cut_a`, `frame_cut_b` and `frame_cutout`.
 These additions preserve existing routes, default drawing columns and EBOM review.
+
+When frame intent omits `project_id`, new P-items inherit the master's earliest
+active non-library project accessible for item creation, ordered by membership
+creation time then project ID. Only administrators may create projectless members
+when no usable master membership exists. Existing mapped member uploads do not
+require item-creation access. Legacy explicit project IDs remain accepted only
+when they belong to the master, with creation authorization checked for new parts.
