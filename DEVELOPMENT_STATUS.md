@@ -66,6 +66,53 @@ An installable Addon Manager distribution source/publication is still separate.
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
 
+## FrameForge issue-137 local patch — 2026-11-30
+
+At the user's request, applied the exact patch attached to upstream issue #137
+in the active FreeCAD v1-1 FrameForge **0.2.1** installation, modifying only
+`freecad/frameforge/_utils.py`. The legacy generic profile has FrameForge **0.1.7**
+and lacks this helper; it is untouched. ForgePDM remains **0.33.0**, backend
+**0.5.2** / schema **22**. No third-party implementation is bundled into ForgePDM.
+The full prior FrameForge tree, patch, hashes and saved source backups are under
+`var/backups/before-frameforge-length-patch-2026-11-30`.
+
+The patch samples curved edges with 0.01 mm deflection. **15 native length checks**
+(seam phases, flat/coped ends and tilted axes) and **eight existing native geometry
+checks** pass in an isolated signed-out process. The running GUI has the helper
+reloaded and all three importing modules rebound, preserving feature proxy classes
+and instances. Current calculations: P000018 **1121.199302 mm**, P000019
+**1542.398675 mm**, P000020 **1121.200000 mm**. Sampling remains approximate; two
+places render these as 1121.20 / 1542.40 / 1121.20.
+
+Assembly edit mode remains active, so cached Length properties were deliberately
+not rewritten or recomputed. Finish that edit and force feature recomputation to
+refresh them. Previously published member fabrication evidence and frozen BOMs
+retain their prior values until explicit save/upload and reviewed refresh. No CAD
+save, upload or server mutation occurred; open geometry, constraints, source bytes,
+unsaved edits, undo/session/selection/views and Assembly edit were verified unchanged.
+Workbench updates may overwrite this local patch. See [patch validation](docs/validation/frameforge-length-patch-2026-11-30.json).
+
+## FrameForge round-tube length diagnosis — 2026-11-30
+
+Read-only investigation identifies an upstream FrameForge 0.2.1 measurement bug:
+`TrimmedProfile._update_structure_data` sets Length using `_utils.length_along_normal`,
+which projects only shape vertices. Closed elliptic miter-edge seam vertices need
+not be axial extrema. For A000005, analytic curve extrema and aligned native
+`optimalBoundingBox(False, False)` agree: P000018/P000020 each span **1121.2 mm**,
+while their stored Length values are 1081.7/1121.2. Both skeleton lines are equal
+1100 mm. P000019 also spans **1542.4 mm**, while Length reports 1500 mm.
+
+Seven identical disposable solids reproduce the error using the installed function:
+changing only the cylinder parameter seam changes the result from 1121.2 to
+1081.7 mm; Boolean symmetric differences are zero. Flat-end and tilted-axis controls
+pass. Known upstream [issue #137](https://github.com/lukh/frameforge/issues/137)
+is open and proposes edge sampling; at diagnosis both the installed helper and
+fetched main used vertices. The local patch above supersedes that installed
+helper. ForgePDM 0.33.0 still reads the upstream Length property, so cached and
+previously published fabrication/BOM lengths retain the old evidence until explicit
+recomputation/publication and drawing refresh. Do not silently rewrite frozen BOMs.
+See [diagnostic evidence](docs/validation/frameforge-round-tube-length-2026-11-30.json).
+
 ## BOM numeric formatting — 2026-11-30
 
 Addon **0.33.0** adds **Edit → Preferences → ForgePDM → BOM formatting** after

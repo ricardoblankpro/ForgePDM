@@ -1,0 +1,229 @@
+{
+  "runtime": "FreeCAD 1.1.4, FrameForge 0.2.1",
+  "actual_installed_function": "freecad.frameforge._utils.length_along_normal",
+  "fixture": "In-memory 42.4 x 2.9 mm tube; bottom at 0, 45-degree top plane z=1100+x. Only the cylinder parameter seam is rotated before the identical Boolean cut.",
+  "seam_tests": [
+    {
+      "seam_rotation_degrees": 0,
+      "frameforge_length_mm": 1121.2,
+      "geometry_length_mm": 1121.2,
+      "volume_mm3": 395856.38228706014,
+      "topological_vertex_count": 4,
+      "symmetric_difference_volume_mm3": 0.0
+    },
+    {
+      "seam_rotation_degrees": 30,
+      "frameforge_length_mm": 1118.3597385602302,
+      "geometry_length_mm": 1121.2,
+      "volume_mm3": 395856.3823157549,
+      "topological_vertex_count": 4,
+      "symmetric_difference_volume_mm3": 0.0
+    },
+    {
+      "seam_rotation_degrees": 60,
+      "frameforge_length_mm": 1110.6,
+      "geometry_length_mm": 1121.2,
+      "volume_mm3": 395856.3823065532,
+      "topological_vertex_count": 4,
+      "symmetric_difference_volume_mm3": 0.0
+    },
+    {
+      "seam_rotation_degrees": 90,
+      "frameforge_length_mm": 1100.0,
+      "geometry_length_mm": 1121.2,
+      "volume_mm3": 395856.382312553,
+      "topological_vertex_count": 4,
+      "symmetric_difference_volume_mm3": 0.0
+    },
+    {
+      "seam_rotation_degrees": 120,
+      "frameforge_length_mm": 1090.85,
+      "geometry_length_mm": 1121.2,
+      "volume_mm3": 395856.38231198,
+      "topological_vertex_count": 4,
+      "symmetric_difference_volume_mm3": 0.0
+    },
+    {
+      "seam_rotation_degrees": 150,
+      "frameforge_length_mm": 1084.1517351107448,
+      "geometry_length_mm": 1121.2,
+      "volume_mm3": 395856.38230924984,
+      "topological_vertex_count": 4,
+      "symmetric_difference_volume_mm3": 0.0
+    },
+    {
+      "seam_rotation_degrees": 180,
+      "frameforge_length_mm": 1081.7,
+      "geometry_length_mm": 1121.2,
+      "volume_mm3": 395856.3823442422,
+      "topological_vertex_count": 4,
+      "symmetric_difference_volume_mm3": 0.0
+    }
+  ],
+  "flat_end_controls": [
+    {
+      "flat_cut_seam_degrees": 0,
+      "frameforge_length_mm": 1100.0
+    },
+    {
+      "flat_cut_seam_degrees": 90,
+      "frameforge_length_mm": 1100.0
+    },
+    {
+      "flat_cut_seam_degrees": 180,
+      "frameforge_length_mm": 1100.0
+    }
+  ],
+  "axis_alignment_controls": [
+    {
+      "rotation_degrees": 37,
+      "aligned_geometry_length_mm": 1121.2,
+      "global_z_extent_mm": 912.4575395428457
+    },
+    {
+      "rotation_degrees": 61,
+      "aligned_geometry_length_mm": 1121.2,
+      "global_z_extent_mm": 923.5516834899172
+    }
+  ],
+  "reason_for_39_5_mm_error": {
+    "outer_radius_mm": 21.2,
+    "inner_radius_mm": 18.3,
+    "correct_length_mm": 1121.2,
+    "wrong_length_mm": 1081.7,
+    "difference_mm": 39.5
+  },
+  "production_state_unchanged": true,
+  "document_objects_added": 0,
+  "source_files_saved": 0,
+  "open_assembly_members": [
+    {
+      "item": "P000018",
+      "stored_length_mm": 1081.7000000000003,
+      "geometry_length_mm": 1121.2000000000003,
+      "error_mm": 39.5,
+      "nominal_with_offsets_mm": 1200.0,
+      "source_skeleton_length_mm": 1100.0,
+      "resolved_boundaries": [
+        {
+          "boundary": "Profile_33x42_1_1_4_002_Mt",
+          "resolved_target": [
+            "Sketch",
+            [
+              "Edge2"
+            ]
+          ]
+        }
+      ],
+      "independent_analytic_curve_extent_mm": 1121.2000000000003,
+      "elliptical_edges": [
+        {
+          "edge": 3,
+          "min": -25.10478515624977,
+          "max": 17.295214843750223
+        },
+        {
+          "edge": 5,
+          "min": -22.20478515624977,
+          "max": 14.395214843750225
+        }
+      ]
+    },
+    {
+      "item": "P000019",
+      "stored_length_mm": 1500.0000000000002,
+      "geometry_length_mm": 1542.4000000000008,
+      "error_mm": 42.400000000000546,
+      "nominal_with_offsets_mm": 1700.0,
+      "source_skeleton_length_mm": 1500.0,
+      "resolved_boundaries": [
+        {
+          "boundary": "Profile_33x42_1_1_4_001",
+          "resolved_target": [
+            "Sketch",
+            [
+              "Edge1"
+            ]
+          ]
+        }
+      ],
+      "independent_analytic_curve_extent_mm": 1542.4000000000008,
+      "elliptical_edges": [
+        {
+          "edge": 2,
+          "min": 721.7758605957038,
+          "max": 764.1758605957039
+        },
+        {
+          "edge": 3,
+          "min": -778.2241394042969,
+          "max": -735.8241394042968
+        },
+        {
+          "edge": 4,
+          "min": 724.6758605957039,
+          "max": 761.2758605957038
+        },
+        {
+          "edge": 5,
+          "min": -775.3241394042968,
+          "max": -738.7241394042969
+        }
+      ]
+    },
+    {
+      "item": "P000020",
+      "stored_length_mm": 1121.2,
+      "geometry_length_mm": 1121.2000000000003,
+      "error_mm": 2.2737367544323206e-13,
+      "nominal_with_offsets_mm": 1200.0,
+      "source_skeleton_length_mm": 1100.0,
+      "resolved_boundaries": [
+        {
+          "boundary": "Profile_33x42_1_1_4_002",
+          "resolved_target": [
+            "Sketch",
+            [
+              "Edge2"
+            ]
+          ]
+        }
+      ],
+      "independent_analytic_curve_extent_mm": 1121.2000000000003,
+      "elliptical_edges": [
+        {
+          "edge": 3,
+          "min": -25.10478515624977,
+          "max": 17.295214843750223
+        },
+        {
+          "edge": 5,
+          "min": -22.20478515624977,
+          "max": 14.395214843750225
+        }
+      ]
+    }
+  ],
+  "independent_analytic_confirmation_all_members": true,
+  "date": "2026-11-30",
+  "scope": "Read-only diagnosis; in-memory disposable solids; no addon or FrameForge implementation changes",
+  "upstream": {
+    "issue": "https://github.com/lukh/frameforge/issues/137",
+    "state_at_check": "open",
+    "source": "https://github.com/lukh/frameforge/blob/main/freecad/frameforge/_utils.py#L285-L320",
+    "main_file_blob_sha": "4e7aed5f039eecb2aed87f3abee3839b2db3dd87",
+    "installed_source": "FrameForge 0.2.1, _utils.py lines 285-320; TrimmedProfile._update_structure_data assigns Length at line 221",
+    "proposed_upstream_fix": "Sample curved edges with a chosen deflection tolerance; approximate rather than exact extrema"
+  },
+  "findings": [
+    "Both vertical skeleton lines are 1100 mm and constrained equal; profile stock lengths with offsets are both 1200 mm.",
+    "The two vertical miter boundaries resolve to the same horizontal sketch edge; different intermediate boundary objects do not cause this discrepancy.",
+    "Closed elliptical cut edges have seam vertices. On P000018 both seam vertices are on the short side; its inner-wall seam at 1100 - 18.3 = 1081.7 mm is the furthest vertex.",
+    "P000020 has an outer-wall seam at the long tip, 1100 + 21.2 = 1121.2 mm, so vertex-only measurement happens to succeed.",
+    "Seven identical in-memory solids have zero Boolean symmetric-difference volume yet report different lengths when only seam phase is changed.",
+    "Analytic ellipse extrema independently confirm all three open assembly lengths.",
+    "P000019 also underreports: 1500 mm instead of the physical long-point extent 1500 + 2*21.2 = 1542.4 mm.",
+    "A geometry extent must be measured along the member axis; a global Z bounding box fails tilted members. Native optimalBoundingBox(False, False) on a copy aligned to the member axis passes these fixtures."
+  ],
+  "implementation_changes": false
+}

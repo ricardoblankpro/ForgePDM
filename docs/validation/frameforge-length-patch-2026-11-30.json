@@ -1,0 +1,170 @@
+{
+  "date": "2026-11-30",
+  "scope": "Local FrameForge hotfix; no ForgePDM addon/backend or schema changes",
+  "upstream_issue": "https://github.com/lukh/frameforge/issues/137",
+  "patch_url": "https://github.com/user-attachments/files/34206406/frameforge-round-tube-length-fix.patch",
+  "patch_sha256": "380847974bac3fa7fef35b5bdc72131e521d7f4957e6e30c4b60e601c98aa0cb",
+  "installed_frameforge_version": "0.2.1 with unmodified issue-137 patch",
+  "changed_files": [
+    "freecad/frameforge/_utils.py"
+  ],
+  "original_sha256": "b343f0b7951c0908952b59b5acf1e91b3cccfc4c6ffd29d88107fab125779d46",
+  "patched_sha256": "2ae0abd0d4c6762dd53da6f0f5bdbffc863ee58de2abe695c717322ce219e86c",
+  "backup": "var/backups/before-frameforge-length-patch-2026-11-30",
+  "legacy_profile": {
+    "path": "/home/ricardoblank/.local/share/FreeCAD/Mod/FrameForge",
+    "version": "0.1.7",
+    "modified": false,
+    "reason": "No length_along_normal helper; patch does not apply",
+    "source_sha256": "09e21ed71da119cd3c982cf0e2367d84b4e59fa3640a9de6510ae8d7d2b49ebe"
+  },
+  "native_length_checks": {
+    "native_imports_bound_to_patched_helper": true,
+    "round_miter_seams": [
+      {
+        "seam_degrees": 0,
+        "patched_length_mm": 1121.2,
+        "geometry_length_mm": 1121.2,
+        "error_mm": 0.0
+      },
+      {
+        "seam_degrees": 30,
+        "patched_length_mm": 1121.1960510747856,
+        "geometry_length_mm": 1121.2,
+        "error_mm": 0.003948925214444898
+      },
+      {
+        "seam_degrees": 60,
+        "patched_length_mm": 1121.1999778372954,
+        "geometry_length_mm": 1121.2,
+        "error_mm": 2.2162704681250034e-05
+      },
+      {
+        "seam_degrees": 90,
+        "patched_length_mm": 1121.1999995309234,
+        "geometry_length_mm": 1121.2,
+        "error_mm": 4.6907666728657205e-07
+      },
+      {
+        "seam_degrees": 120,
+        "patched_length_mm": 1121.1999244655779,
+        "geometry_length_mm": 1121.2,
+        "error_mm": 7.553442219432327e-05
+      },
+      {
+        "seam_degrees": 150,
+        "patched_length_mm": 1121.1979428516854,
+        "geometry_length_mm": 1121.2,
+        "error_mm": 0.002057148314634105
+      },
+      {
+        "seam_degrees": 180,
+        "patched_length_mm": 1121.1993019016302,
+        "geometry_length_mm": 1121.2,
+        "error_mm": 0.0006980983698667842
+      }
+    ],
+    "flat_end_controls": [
+      {
+        "seam_degrees": 0,
+        "length_mm": 1100.0
+      },
+      {
+        "seam_degrees": 90,
+        "length_mm": 1100.0
+      },
+      {
+        "seam_degrees": 180,
+        "length_mm": 1100.0
+      }
+    ],
+    "tilted_axis_controls": [
+      {
+        "rotation_degrees": 37,
+        "length_mm": 1121.1993019016302
+      },
+      {
+        "rotation_degrees": 61,
+        "length_mm": 1121.1993019016304
+      }
+    ],
+    "coped_end_controls": [
+      {
+        "seam_degrees": 0,
+        "length_mm": 1078.7736013417255,
+        "geometry_length_mm": 1078.7736015417256,
+        "error_mm": 2.0000015865662135e-07
+      },
+      {
+        "seam_degrees": 90,
+        "length_mm": 1078.7736013417255,
+        "geometry_length_mm": 1078.7736015417256,
+        "error_mm": 2.0000015865662135e-07
+      },
+      {
+        "seam_degrees": 180,
+        "length_mm": 1078.7736013417255,
+        "geometry_length_mm": 1078.7736015417256,
+        "error_mm": 2.0000015865662135e-07
+      }
+    ],
+    "checks_passed": 15,
+    "tolerance_mm": 0.02
+  },
+  "native_geometry_checks": [
+    "Native offset profile",
+    "Consumed skeleton/cutout sketches inside Assembly are excluded from member BOM",
+    "Native skeleton-connected End Miter",
+    "Skeleton and ParametricLine support",
+    "Trim and cutout chain resolves only final physical member",
+    "Custom section geometry stages as standalone member",
+    "Hidden final member included",
+    "Source saved bytes preserved during staging"
+  ],
+  "installed_runtime": {
+    "active": true,
+    "installed_module": "/home/ricardoblank/.local/share/FreeCAD/v1-1/Mod/FrameForge/freecad/frameforge/_utils.py",
+    "patched_sha256": "2ae0abd0d4c6762dd53da6f0f5bdbffc863ee58de2abe695c717322ce219e86c",
+    "updated_import_bindings": [
+      "freecad.frameforge.extruded_cutout",
+      "freecad.frameforge.profile",
+      "freecad.frameforge.trimmed_profile"
+    ],
+    "members": [
+      {
+        "item": "P000018",
+        "stored_length_mm": 1081.7,
+        "patched_calculation_mm": 1121.1993019016297,
+        "actual_geometry_length_mm": 1121.1999999999996,
+        "error_mm": 0.0006980983698667842
+      },
+      {
+        "item": "P000019",
+        "stored_length_mm": 1500.0000000000002,
+        "patched_calculation_mm": 1542.3986752563262,
+        "actual_geometry_length_mm": 1542.4000000000003,
+        "error_mm": 0.0013247436741039564
+      },
+      {
+        "item": "P000020",
+        "stored_length_mm": 1121.2,
+        "patched_calculation_mm": 1121.2,
+        "actual_geometry_length_mm": 1121.2,
+        "error_mm": 0.0
+      }
+    ],
+    "feature_proxy_instances_preserved": true,
+    "all_documents_geometry_constraints_saved_bytes_unsaved_edits_undo_session_selection_and_views_preserved": true,
+    "active_assembly_edit_preserved": true,
+    "stored_length_properties_changed": false,
+    "stored_bom_and_drawing_table_changed": false,
+    "cad_saved_or_uploaded": false,
+    "required_user_action": "Finish Assembly edit and recompute affected FrameForge features; save/upload and explicitly refresh frozen BOM data when ready"
+  },
+  "limitations": [
+    "Edge sampling uses 0.01 mm deflection; it approximates geometric extrema and does not guarantee identical full-precision lengths for equivalent members.",
+    "Existing cached Length properties require forced feature recomputation after the active Assembly edit is finished.",
+    "Previously published fabrication evidence and frozen drawing BOMs require explicit save/publication and refresh; no server metadata was rewritten.",
+    "An upstream Workbench update can overwrite this local patch."
+  ]
+}

@@ -5,6 +5,14 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## FrameForge local length patch
+
+- [Exact issue-137 patch, native length/geometry tests and active-session preservation](frameforge-length-patch-2026-11-30.json)
+
+## FrameForge round-tube length diagnosis
+
+- [Vertex-only length error, seam-invariance reproduction, full-curve measurements and upstream issue](frameforge-round-tube-length-2026-11-30.json)
+
 ## BOM numeric formatting
 
 - [Shared preferences, frozen numeric presentation, native save/reopen/PDF and installed drawing preservation](bom-number-format-2026-11-30.json)
