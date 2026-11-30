@@ -1,0 +1,90 @@
+{
+  "date": "2026-11-30",
+  "addon": "0.32.2",
+  "backend": "0.5.2",
+  "schema": 22,
+  "Fasteners": "0.6.03",
+  "runtime": {
+    "FreeCAD": "1.1.4",
+    "Python": "3.11",
+    "Qt": "6.8.3",
+    "os": "Linux x86_64"
+  },
+  "problem": "Global FastenerAttribs additions rejected ordinary existing objects after the Fasteners update.",
+  "changes": [
+    "Track ChamferAngle, NumStarts, Pitch, Surface and Tolerance in the additive version-1 geometry contract",
+    "Retain tolerance fit-letter case and exact catalog distinctions",
+    "Reject unknown future fields only on objects that expose them; identify object and fields",
+    "Check backend geometry parameter capability before extended matching/registration",
+    "Keep existing ordinary geometry specifications and associations compatible",
+    "Read generator version from namespaced and legacy package manifests"
+  ],
+  "validation": {
+    "backend_tests": 603,
+    "addon_tests": 771,
+    "optional_qt_modules_skipped": 9,
+    "native_checks": [
+      "Eight native Fasteners families generate valid solids under 0.6.03",
+      "Common bolts, nuts and washers are not blocked by global parameter additions",
+      "All five extended geometry fields are captured and backend capability checked",
+      "Repeated unchanged bolts share one catalog specification with distinct occurrences",
+      "Thread display does not change purchasing identity or association",
+      "Rod start-count changes invalidate association and restoration recovers it",
+      "Nine saved native occurrences pass backend XML/evidence validation",
+      "BOM proposals preserve eight exact revisions and repeated quantity two",
+      "Historical native retrieval preserves all extended parameters and associations"
+    ],
+    "native_occurrences": 9,
+    "native_catalog_variants": 8
+  },
+  "upstream_reference": {
+    "repository": "https://github.com/shaise/FreeCAD_FastenersWB",
+    "installed_version": "0.6.03",
+    "FastenersCmd_sha256": "162c7ea0d5b08f58cab1a6c211b3a10bb32981b8d9bfc7dbe2542d2a808c778f",
+    "scope": "Public parameter interface reference only; no third-party implementation copied or bundled."
+  },
+  "installation": {
+    "backend": {
+      "backend_version": "0.5.2",
+      "pid": 260755,
+      "schema": 22,
+      "database_tables_preserved": 49,
+      "sessions_and_engineering_rows_preserved": true
+    },
+    "profiles": {
+      "archive": "/home/ricardoblank/Development/ForgePDM/clients/freecad/dist/ForgePDM-0.32.2.zip",
+      "archive_sha256": "7670d384ed2318be53653f15324e09238d33886ca323400519879af6a0e15ee5",
+      "backup": "/home/ricardoblank/Development/ForgePDM/var/backups/before-fasteners-0603-2026-11-30",
+      "profiles": [
+        {
+          "profile": "/home/ricardoblank/.local/share/FreeCAD/Mod/ForgePDM",
+          "version": "0.32.2",
+          "archive_files_match": true
+        },
+        {
+          "profile": "/home/ricardoblank/.local/share/FreeCAD/v1-1/Mod/ForgePDM",
+          "version": "0.32.2",
+          "archive_files_match": true
+        }
+      ]
+    },
+    "live_freecad": {
+      "addon_version": "0.32.2",
+      "fasteners_version": "0.6.03",
+      "open_documents": 1,
+      "unsaved_documents_preserved": 1,
+      "saved_bytes_geometry_sketch_constraints_links_placements_bindings_preserved": true,
+      "dirty_undo_selection_camera_preserved": true,
+      "tree_layout_preserved": true,
+      "session_preserved": true,
+      "backend_extended_capability_verified": true
+    }
+  },
+  "production_scope": "Backup, application installation/reload and read-only checks only. No production engineering save, checkout, upload/check-in, reassociation or BOM sync.",
+  "limitations": [
+    "Native acceptance is limited to Linux FreeCAD 1.1.4 / Fasteners 0.6.03",
+    "Older objects gaining purchasing-relevant parameters require explicit association review",
+    "Unknown standard classification/translations retain their existing manual-review workflow",
+    "Extended geometry requires backend 0.5.2 capabilities; old parameter sets remain compatible"
+  ]
+}

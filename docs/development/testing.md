@@ -382,3 +382,15 @@ historical retrieval, rigid insertion/status, PID balloon ownership/conversion,
 automatic PDFs and check-in release. It writes `report.json`; caller macros own
 exception recording and process shutdown. Render published PDFs for visual review.
 Unit/API and optional real-Qt mapping tests cover failure policy separately.
+
+### Fasteners 0.6.03 acceptance
+
+`fasteners_0603_gui.run(App, Gui, CASE_DIR)` requires an empty signed-out FreeCAD
+process with `FREECAD_USER_HOME` under a new `/tmp/forgepdm-fasteners-qa*` directory,
+the packaged addon, installed Fasteners on `sys.path`, and disposable loopback
+HTTP connection.json (`url`, editor credentials and `project_id`; port 8000 is
+rejected). It creates native bolts/nuts/washers, a bushing, trapezoidal rod and
+pins, verifies all five added fields and association invalidation, publishes
+nine occurrences, checks repeated BOM quantity, then retrieves the exact native
+snapshot and compares all associations. Caller macros own failure reporting and
+process shutdown. Keep its disposable credentials outside the repository.

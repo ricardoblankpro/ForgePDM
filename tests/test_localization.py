@@ -680,3 +680,28 @@ def test_fastener_vocabulary_upgrade_keeps_approved_text_until_explicit_approval
         ).fetchone()[0] == json.dumps(
             specification(fastener_spec()), sort_keys=True, separators=(",", ":"), ensure_ascii=True
         )
+
+
+def test_extended_fastener_parameters_are_preserved_in_description_proposals():
+    from forgepdm.domain.description_generation import generate
+
+    spec = dict(
+        geometry=dict(
+            Type="ISO4017",
+            Diameter="M8",
+            Length="25",
+            Pitch="2",
+            PitchCustom="99",
+            ChamferAngle="15",
+            NumStarts="2",
+            Surface="A",
+            Tolerance="h6",
+        ),
+        material="steel",
+        grade="8.8",
+        finish="plain",
+    )
+    for locale in ("en", "pt-BR"):
+        assert (
+            "M8X2X25 CHAMFER=15 STARTS=2 SURFACE=A TOLERANCE=h6" in generate(spec, locale)["text"]
+        )

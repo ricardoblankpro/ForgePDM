@@ -9,6 +9,7 @@ from .standard_contract import PARAMETERS, encode, geometry
 from .workspace import WorkspaceError
 
 ASSOCIATION = "PDMStandardAssociation"
+EXTENDED_PARAMETERS = {"ChamferAngle", "NumStarts", "Pitch", "Surface", "Tolerance"}
 
 
 def recognized(obj):
@@ -24,14 +25,32 @@ def extract(obj):
         raise WorkspaceError("Fasteners Workbench is missing or this fastener proxy is unsupported")
     module = sys.modules.get("FastenersCmd")
     declared = getattr(module, "FastenerAttribs", PARAMETERS)
-    if set(declared) - set(PARAMETERS) - {"Thread", "MatchOuter"}:
-        raise WorkspaceError("Fasteners parameters changed; update the ForgePDM adapter")
+    unknown = sorted(
+        name
+        for name in set(declared) - set(PARAMETERS) - {"Thread", "MatchOuter"}
+        if hasattr(obj, name)
+    )
+    if unknown:
+        raise WorkspaceError(
+            "Fastener '{}' uses unsupported parameters: {}. Update the ForgePDM adapter.".format(
+                obj.Name, ", ".join(unknown)
+            )
+        )
     values = {}
     for name in PARAMETERS:
         if hasattr(obj, name):
             value = getattr(obj, name)
             values[name] = value.Value if hasattr(value, "Value") else value
     return geometry(values)
+
+
+def require_backend_parameters(capability, value):
+    required = set(value) & EXTENDED_PARAMETERS
+    missing = required - set(capability.get("geometry_parameters", ()))
+    if missing:
+        raise WorkspaceError(
+            "Update the ForgePDM backend for fastener parameters: " + ", ".join(sorted(missing))
+        )
 
 
 def objects(document):
@@ -160,7 +179,7 @@ def generator_version():
     if filename:
         try:
             return (
-                ElementTree.parse(Path(filename).parent / "package.xml").findtext("version")
+                ElementTree.parse(Path(filename).parent / "package.xml").findtext("{*}version")
                 or "unknown"
             )
         except (OSError, ElementTree.ParseError):

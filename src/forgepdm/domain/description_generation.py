@@ -58,8 +58,11 @@ def generate(value, locale):
     if diameter.replace(".", "", 1).isdigit() and kind in ("SCREW", "NUT", "STUD", "THREADED ROD"):
         diameter = "M" + diameter
     dimensions = [diameter]
-    if geometry.get("PitchCustom") not in (None, "0"):
-        dimensions.append(geometry["PitchCustom"])
+    pitch = geometry.get("Pitch")
+    if pitch in (None, "custom"):
+        pitch = geometry.get("PitchCustom")
+    if pitch not in (None, "0"):
+        dimensions.append(pitch)
     length = (
         geometry.get("LengthCustom")
         if geometry.get("Length") == "custom"
@@ -77,9 +80,14 @@ def generate(value, locale):
         ("ExternalDiam", "OD"),
         ("KeySize", "K"),
         ("Tcode", "T"),
+        ("ChamferAngle", "CHAMFER="),
+        ("NumStarts", "STARTS="),
+        ("Surface", "SURFACE="),
+        ("Tolerance", "TOLERANCE="),
     ]:
         if key in geometry:
-            dimensions += " " + label + geometry[key]
+            value_text = geometry[key].upper() if key == "Surface" else geometry[key]
+            dimensions += " " + label + value_text
     for key, label in [("LeftHanded", "LH"), ("Blind", "BLIND")]:
         if geometry.get(key) == "true":
             dimensions += " " + term(label, "descriptors")

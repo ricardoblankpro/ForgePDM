@@ -6,8 +6,8 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.32.1**
-- Backend package: **0.5.1**
+- Addon: **0.32.2**
+- Backend package: **0.5.2**
 - Database schema: **22**
 
 Versions are independent. The backend/server is AGPL-3.0-or-later and the
@@ -65,6 +65,34 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## Fasteners 0.6.03 compatibility — 2026-11-30
+
+Addon **0.32.2** / backend **0.5.2** support the new chamfer angle, pitch/start count,
+pin surface and tolerance parameters. The global Fasteners attribute list no longer
+blocks ordinary unchanged screws/nuts/washers. Unknown future fields are rejected
+only on affected objects, identifying their names. Added fields participate in
+catalog identity and native evidence; fit-letter case remains significant (`h6`
+versus `H6`). Legacy normalized identities/associations are retained. New fields
+require advertised backend support. Generator provenance reads namespaced manifests.
+Schema **22** is unchanged; no catalog migration/reassociation is automatic.
+
+**603 backend tests**, **771 addon tests** (nine optional Qt modules skipped) and
+**nine native/HTTP checks** pass. Native FreeCAD 1.1.4 / Fasteners 0.6.03 generates
+eight kinds, publishes nine occurrences, verifies all five fields, distinguishes
+changed geometry from cosmetic thread display, preserves repeated quantity two
+and retrieves exact associations/parameters. Lint/format, documentation links and
+manifest/archive checks pass. See [evidence](docs/validation/fasteners-0603-2026-11-30.json)
+and [current usage](docs/user/components.md#fasteners).
+
+Both profiles and the running GUI use 0.32.2; backend 0.5.2 preserves all 49
+database tables across restart. One open modified drawing document retains saved
+bytes, geometry/sketch constraints, links/placements/bindings, dirty flags, undo,
+selection, view type, tree layout and authenticated session. No engineering save,
+checkout, upload/check-in, reassociation or BOM sync occurred. Verified database/blob
+and previous-profile backups are under `var/backups/before-fasteners-0603-2026-11-30`.
+Existing objects that gain relevant fields require explicit association review;
+unknown type classification/translations retain their manual review flow.
 
 ## FrameForge project and tree fixes — 2026-11-30
 

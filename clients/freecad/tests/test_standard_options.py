@@ -124,3 +124,23 @@ def test_spring_washers_do_not_offer_flat_washer_classes():
 def test_iso4036_uses_its_specific_hardness_system():
     values = {o["value"] for o in options.grades("steel", "NUT", "HEX THIN", geom("ISO4036"))}
     assert values == {None, "din 267-24 14h"}
+
+
+def test_extended_parameters_remain_visible_in_purchasing_description():
+    dimensions = options.dimension(
+        dict(
+            Diameter="M8",
+            Length="25",
+            Pitch="2",
+            PitchCustom="99",
+            ChamferAngle="15",
+            NumStarts="2",
+            Surface="A",
+            Tolerance="h6",
+        ),
+        "SCREW",
+    )
+    assert dimensions == "M8X2X25 CHAMFER=15 STARTS=2 SURFACE=A TOLERANCE=h6"
+    assert "M8X3X25" in options.dimension(
+        dict(Diameter="M8", Length="25", Pitch="custom", PitchCustom="3"), "SCREW"
+    )

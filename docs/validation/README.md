@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Fasteners 0.6.03 compatibility
+
+- [Extended parameter identity, ordinary associations, native publication/retrieval and installed-session preservation](fasteners-0603-2026-11-30.json)
+
 ## FrameForge project and tree fixes
 
 - [Project inheritance, grouped-member tree labels/descriptions, repeated identity preservation and installed runtime](frameforge-project-tree-2026-11-30.json)

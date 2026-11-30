@@ -639,8 +639,10 @@ def _register_standard(client, spec=None, mass_object=None):
     capability = yield from _standard_library_access(client)
     manual = None
     if spec is not None:
+        from . import fasteners
         from .ui import standard_specification_dialog
 
+        fasteners.require_backend_parameters(capability, spec["geometry"])
         selected = standard_specification_dialog(spec["geometry"])
         if selected is None:
             return None
@@ -831,6 +833,8 @@ def _associate_fasteners(client, document, selected_names=None):
         ]
 
     baseline = baseline_state()
+    for _name, geometry, _association in baseline:
+        fasteners.require_backend_parameters(capability, geometry)
     groups, retained, seen, identities = {}, [], set(), {}
     if selected_names is not None:
         for obj in all_candidates:

@@ -334,3 +334,71 @@ def test_client_and_server_specification_contracts_stay_identical():
     assert (root / "src/forgepdm/domain/standard_parts.py").read_text() == (
         root / "clients/freecad/freecad/forgepdm/standard_contract.py"
     ).read_text()
+
+
+@pytest.mark.parametrize(
+    "field,first,second",
+    [
+        ("ChamferAngle", "15", "30"),
+        ("NumStarts", "1", "2"),
+        ("Pitch", "4", "5"),
+        ("Surface", "A", "B"),
+        ("Tolerance", "h6", "m6"),
+        ("Tolerance", "h6", "H6"),
+    ],
+)
+def test_extended_fastener_parameters_are_distinct_catalog_identities(
+    backend, field, first, second
+):
+    service = StandardPartsService(backend.database, backend.authorization)
+    one = dict(SPEC, geometry=dict(GEOMETRY, **{field: first}))
+    two = dict(SPEC, geometry=dict(GEOMETRY, **{field: second}))
+    first_item, second_item = register(backend, one), register(backend, two)
+    assert first_item.id != second_item.id
+    assert [
+        row["id"] for row in service.match(backend.users["editor"], one["geometry"])["items"]
+    ] == [first_item.id]
+    assert [
+        row["id"] for row in service.match(backend.users["editor"], two["geometry"])["items"]
+    ] == [second_item.id]
+
+
+def test_extended_native_enumerations_and_integer_constraints_are_verified():
+    from forgepdm.domain.standard_parts import geometry
+
+    root = Element("Document")
+    data = SubElement(root, "ObjectData")
+    props = SubElement(SubElement(data, "Object", name="Rod"), "Properties")
+    proxy = SubElement(props, "Property", name="Proxy")
+    SubElement(proxy, "Python", module="FastenersCmd", **{"class": "FSScrewObject"})
+    captured = dict(
+        Type="DIN103", Pitch="4", NumStarts=2, Surface="A", Tolerance="h6", ChamferAngle="15"
+    )
+    for key, value in captured.items():
+        if key == "NumStarts":
+            prop = SubElement(props, "Property", name=key, type="App::PropertyIntegerConstraint")
+            SubElement(prop, "Integer", value=str(value))
+        else:
+            prop = SubElement(props, "Property", name=key, type="App::PropertyEnumeration")
+            SubElement(prop, "Integer", value="0")
+            SubElement(SubElement(prop, "CustomEnumList"), "Enum", value=str(value))
+    assoc = SubElement(props, "Property", name="PDMStandardAssociation")
+    SubElement(
+        assoc,
+        "String",
+        value=encode(
+            dict(version=1, occurrence_id=str(uuid4()), revision_id=str(uuid4()), geometry=captured)
+        ),
+    )
+
+    def stream():
+        buffer = io.BytesIO()
+        with ZipFile(buffer, "w") as z:
+            z.writestr("Document.xml", tostring(root))
+        buffer.seek(0)
+        return buffer
+
+    assert read_occurrences(stream())[0]["geometry"] == geometry(captured)
+    props.find("./Property[@name='NumStarts']/Integer").set("value", "3")
+    with pytest.raises(Conflict, match="reassociate"):
+        read_occurrences(stream())

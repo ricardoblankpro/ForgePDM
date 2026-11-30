@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.2 — Fasteners 0.6.03 compatibility
+
+- Support chamfer angle, pitch/start count and pin surface/tolerance in exact Fasteners geometry, with backend 0.5.2 capability checks.
+- Keep unchanged bolt/nut/washer associations compatible; restrict future parameter errors to affected objects and identify the missing fields.
+- Preserve tolerance fit-letter case in catalog identity and purchasing descriptions; read generator provenance from namespaced manifests.
+
 ## 0.32.1 — Frame project inheritance and native tree display
 
 - Ask for the project only at initial assembly registration; inherit the master project for new frame members on later publications. Requires backend 0.5.1.

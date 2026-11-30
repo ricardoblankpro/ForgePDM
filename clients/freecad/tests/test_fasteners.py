@@ -127,3 +127,66 @@ def test_external_qualified_attachment_needs_a_manifest_adapter():
     obj.BaseObject = (SimpleNamespace(Document=object()), ["Body.Hole.Edge5"])
     with pytest.raises(WorkspaceError):
         fasteners.attachment(obj)
+
+
+def test_new_global_attributes_do_not_block_unchanged_bolts_or_existing_associations(monkeypatch):
+    import sys
+
+    module = SimpleNamespace(
+        FastenerAttribs=list(fasteners.PARAMETERS)
+        + ["Thread", "MatchOuter", "FutureUnusedParameter"]
+    )
+    monkeypatch.setitem(sys.modules, "FastenersCmd", module)
+    obj = bolt()
+    before = fasteners.extract(obj)
+    fasteners.associate(obj, str(uuid4()))
+    saved = obj.PDMStandardAssociation
+    assert fasteners.extract(obj) == before and fasteners.association(obj)
+    assert obj.PDMStandardAssociation == saved
+    obj.FutureUnusedParameter = 2
+    with pytest.raises(WorkspaceError, match="Bolt.*FutureUnusedParameter"):
+        fasteners.extract(obj)
+
+
+@pytest.mark.parametrize(
+    "field,value,changed",
+    [
+        ("ChamferAngle", "15", "30"),
+        ("NumStarts", 1, 2),
+        ("Pitch", "4", "5"),
+        ("Surface", "A", "B"),
+        ("Tolerance", "h6", "m6"),
+    ],
+)
+def test_updated_fastener_parameters_participate_in_exact_association_identity(
+    field, value, changed
+):
+    obj = bolt()
+    setattr(obj, field, value)
+    fasteners.associate(obj, str(uuid4()))
+    assert field in fasteners.extract(obj) and fasteners.association(obj)
+    setattr(obj, field, changed)
+    assert fasteners.association(obj) is None
+
+
+@pytest.mark.parametrize("namespaced", [False, True])
+def test_generator_version_reads_current_and_legacy_manifests(tmp_path, monkeypatch, namespaced):
+    import sys
+
+    namespace = ' xmlns="https://wiki.freecad.org/Package_Metadata"' if namespaced else ""
+    (tmp_path / "package.xml").write_text(
+        f"<package{namespace}><version>0.6.03</version></package>"
+    )
+    monkeypatch.setitem(
+        sys.modules, "FastenersCmd", SimpleNamespace(__file__=str(tmp_path / "FastenersCmd.py"))
+    )
+    assert fasteners.generator_version() == "0.6.03"
+
+
+def test_extended_fasteners_require_backend_support_but_old_bolts_do_not():
+    fasteners.require_backend_parameters({}, fasteners.extract(bolt()))
+    with pytest.raises(WorkspaceError, match="Update.*backend.*Pitch"):
+        fasteners.require_backend_parameters({}, dict(Type="DIN103", Pitch="4"))
+    fasteners.require_backend_parameters(
+        dict(geometry_parameters=list(fasteners.PARAMETERS)), dict(Type="DIN103", Pitch="4")
+    )

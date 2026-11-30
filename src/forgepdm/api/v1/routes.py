@@ -306,6 +306,7 @@ def standard_capabilities(
     user: User = Depends(current_user), catalog: CatalogService = Depends(get_catalog_service)
 ):
     from forgepdm.application.standard_library import can_register, library
+    from forgepdm.domain.standard_parts import PARAMETERS
 
     with catalog.database.connection() as connection:
         project = library(connection)
@@ -313,6 +314,7 @@ def standard_capabilities(
     return {
         "version": 1,
         "adapter": "fasteners-v1",
+        "geometry_parameters": list(PARAMETERS),
         "reference_mass_version": 1,
         "mass_fallback_version": 1,
         "description_model_version": 2,

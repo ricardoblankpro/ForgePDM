@@ -357,7 +357,9 @@ def dimension(geometry, kind):
         if re.fullmatch(r"[0-9.]+", diameter) and kind in ("SCREW", "NUT", "STUD", "THREADED ROD"):
             diameter = "M" + diameter
         parts.append(diameter)
-    pitch = geometry.get("PitchCustom")
+    pitch = geometry.get("Pitch")
+    if pitch in (None, "custom"):
+        pitch = geometry.get("PitchCustom")
     if pitch and pitch != "0":
         parts.append(str(pitch))
     length = geometry.get("Length")
@@ -373,6 +375,9 @@ def dimension(geometry, kind):
         ("ExternalDiam", "OD"),
         ("KeySize", "K"),
         ("Tcode", "T"),
+        ("ChamferAngle", "CHAMFER="),
+        ("NumStarts", "STARTS="),
+        ("Surface", "SURFACE="),
     ]:
         if key in geometry:
             text += " " + label + str(geometry[key])
@@ -380,7 +385,10 @@ def dimension(geometry, kind):
         text += " LH"
     if geometry.get("Blind") == "true":
         text += " BLIND"
-    return text.upper()
+    text = text.upper()
+    if "Tolerance" in geometry:
+        text += " TOLERANCE=" + str(geometry["Tolerance"])
+    return text
 
 
 def catalog_text(spec, kind, family):

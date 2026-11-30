@@ -18,6 +18,11 @@ PARAMETERS = (
     "SlotWidth",
     "ExternalDiam",
     "KeySize",
+    "ChamferAngle",
+    "NumStarts",
+    "Pitch",
+    "Surface",
+    "Tolerance",
 )
 
 
@@ -48,7 +53,13 @@ def geometry(value):
         or "Type" not in value
     ):
         raise ValueError("Invalid fastener geometry specification")
-    return {key: scalar(val) for key, val in sorted(value.items())}
+    result = {key: scalar(val) for key, val in sorted(value.items())}
+    if "Tolerance" in value:
+        # ISO fit letters are case-sensitive: h6 and H6 are distinct classes.
+        if not isinstance(value["Tolerance"], str):
+            raise ValueError("Fastener tolerance must be text")
+        result["Tolerance"] = value["Tolerance"].strip()
+    return result
 
 
 def specification(value):

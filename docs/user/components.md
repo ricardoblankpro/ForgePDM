@@ -15,6 +15,16 @@ associations, groups unresolved fasteners and offers matching records or
 registration. Cancellation stops snapshot preparation; already confirmed catalog
 registrations remain available for reuse.
 
+Addon 0.32.2 / backend 0.5.2 support the Fasteners 0.6.03 parameter additions:
+chamfer angle, thread pitch, number of starts, pin surface and tolerance. These
+fields participate in catalog identity and saved native evidence when present.
+Fit-letter case is retained (`h6` and `H6` remain distinct). Existing ordinary
+bolt/nut/washer specifications and exact associations remain compatible. If an
+upgrade adds a purchasing-relevant field to an older object, review its association
+explicitly; old records are not silently merged or changed. Unknown future fields
+block only objects that actually expose them, with a named compatibility error.
+New parameters require a backend advertising them through standard-part capabilities.
+
 Register a fastener with its geometry, material, mechanical class and finish.
 Geometry alone cannot establish a purchasing specification. Common/Extended
 choices distinguish Unknown, Not applicable and Plain/uncoated. The catalog name

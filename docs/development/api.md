@@ -214,3 +214,15 @@ creation time then project ID. Only administrators may create projectless member
 when no usable master membership exists. Existing mapped member uploads do not
 require item-creation access. Legacy explicit project IDs remain accepted only
 when they belong to the master, with creation authorization checked for new parts.
+
+## Fasteners 0.6.03 geometry additions
+
+Backend 0.5.2 adds `geometry_parameters` to `/standard-parts/capabilities`.
+The version-1 specification retains its four fields; optional geometry keys now
+include `ChamferAngle`, `NumStarts`, `Pitch`, `Surface` and `Tolerance`. Missing keys
+stay absent, preserving existing normalized identities. `Tolerance` retains case
+because fit classes such as `h6` and `H6` differ. Other scalar normalization remains
+unchanged. Native enum/integer-constraint values are verified against associations
+and exact S specifications by the existing transaction/evidence path. Schema 22
+is unchanged. Clients check advertised support before matching/registering extended
+specifications; old servers remain usable for legacy parameter sets.
