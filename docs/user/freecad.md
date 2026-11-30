@@ -89,6 +89,10 @@ when an older server cannot accept a preview.
    A clean existing working copy keeps its saved bytes when checkout is renewed,
    preserving its uploaded source pin for drawing publication. Actual edits or
    changed tree labels are saved and require another upload before publication.
+   Successful checkout/renewal is reported in the Report view without a popup.
+   If a retrieved snapshot has unsaved edits, checkout is still acquired and the
+   current document is preserved; preparing a separate working copy is deferred
+   and reported there as well.
 4. Edit and save. **Upload** publishes a native snapshot and keeps the checkout.
    **Check In** saves and atomically publishes the native file, dependency
    manifest and evidence, then releases the checkout. When [automatic drawing

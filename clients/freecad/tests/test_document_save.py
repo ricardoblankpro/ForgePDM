@@ -239,7 +239,13 @@ def test_checkout_preserves_clean_uploaded_bytes_but_saves_edits(
     monkeypatch.setattr(commands.cad, "document_modified", lambda _: dirty)
     monkeypatch.setattr(commands.tree_observer, "allow_edit", lambda *args: authorized.append(args))
     monkeypatch.setattr(commands.tree_labels, "refresh", lambda _: {"changed": labels_changed})
-    monkeypatch.setattr(commands, "information", lambda *args: None)
+    notices = []
+    monkeypatch.setattr(
+        commands.FreeCAD, "Console", SimpleNamespace(PrintMessage=notices.append), raising=False
+    )
+    monkeypatch.setattr(
+        commands, "information", lambda *args: pytest.fail("Checkout opened a success dialog")
+    )
 
     def save(doc):
         source.write_bytes(b"resaved native snapshot")
@@ -248,9 +254,50 @@ def test_checkout_preserves_clean_uploaded_bytes_but_saves_edits(
     monkeypatch.setattr(commands, "_save_document", save)
     commands.CheckoutCommand().Activated()
     assert not commands._test_errors
+    assert len(notices) == 1 and "Checkout held until" in notices[0]
     assert authorized and authorized[0][:3] == (document, checkout, client)
     assert len(document.saved) == int(dirty) + int(labels_changed)
     assert (workspace.digest(source)[0] == uploaded_hash) == (not dirty and not labels_changed)
+
+
+def test_checkout_of_modified_configuration_preserves_edits_without_error_dialog(
+    commands, monkeypatch, tmp_path
+):
+    source = tmp_path / "snapshot.FCStd"
+    source.write_bytes(b"saved configuration")
+    document = Document(source)
+    document.Label = "Unsaved label"
+    metadata = SimpleNamespace(RevisionId="revision")
+    acquired, notices = [], []
+    client = SimpleNamespace(
+        base_url="http://forgepdm.test",
+        acquire_checkout=lambda revision: acquired.append(revision) or {"expires_at": "later"},
+    )
+    monkeypatch.setattr(commands.Session, "require_client", lambda: client)
+    monkeypatch.setattr(commands, "_require_document", lambda: document)
+    monkeypatch.setattr(commands, "_require_metadata", lambda _: metadata)
+    monkeypatch.setattr(commands, "_guard_document", lambda *args: document)
+    monkeypatch.setattr(commands.workspace, "working_path", lambda *args: None)
+    monkeypatch.setattr(commands.cad, "document_modified", lambda _: True)
+    monkeypatch.setattr(
+        commands.FreeCAD, "Console", SimpleNamespace(PrintMessage=notices.append), raising=False
+    )
+    monkeypatch.setattr(
+        commands, "information", lambda *args: pytest.fail("Checkout opened a success dialog")
+    )
+    monkeypatch.setattr(
+        commands.tree_observer,
+        "allow_edit",
+        lambda *args: pytest.fail("Modified configuration was authorized as a working copy"),
+    )
+
+    commands.CheckoutCommand().Activated()
+
+    assert not commands._test_errors
+    assert acquired == ["revision"]
+    assert len(notices) == 1 and "Unsaved edits were preserved" in notices[0]
+    assert document.Label == "Unsaved label" and document.FileName == str(source)
+    assert document.saved == [] and source.read_bytes() == b"saved configuration"
 
 
 def test_checkin_uploads_and_releases_without_prompting_for_a_note(commands, monkeypatch):

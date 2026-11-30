@@ -6,7 +6,7 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.29.6**
+- Addon: **0.29.7**
 - Backend package: **0.4.0**
 - Database schema: **21**
 
@@ -65,6 +65,28 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## Non-blocking checkout notices — 2026-11-30
+
+Addon **0.29.7** reports successful Check Out / Renew in FreeCAD's Report view
+without a modal dialog. When unsaved retrieved-snapshot edits defer working-copy
+preparation, the acquired checkout is retained and reported without raising a
+workflow error or adding the generic uncertain-server-change warning. The
+document, saved bytes and working-copy safeguards are preserved. Genuine checkout
+failures still use the existing error/recovery handling. Backend **0.4.0** and
+schema **21** are unchanged.
+
+**705 addon tests pass** (seven optional Qt modules skipped), including checkout
+byte preservation and modified-configuration handling. Lint/format, manifest,
+archive, documentation links and four repository documentation tests pass. Both
+local addon profiles match the archive. The running GUI has loaded 0.29.7 and
+retained command callbacks resolve the updated implementation; all three open
+documents, saved hashes, object states, dirty flags and the authenticated session
+are preserved. No production checkout/upload/check-in was performed. Prior addon
+profiles are backed up under `var/backups/before-checkout-notices-2026-11-30`.
+This increment's workflow coverage uses mocked FreeCAD/checkout transport; live
+verification covers installation and reload preservation. See
+[validation evidence](docs/validation/checkout-notices-2026-11-30.json).
 
 ## Balloon problem review prepares automatic links — 2026-11-29
 

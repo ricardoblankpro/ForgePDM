@@ -1084,9 +1084,11 @@ class CheckoutCommand(Command):
         document = _guard_document(name, revision_id)
         if workspace.working_path(document.FileName, client.base_url) is None:
             if cad.document_modified(document):
-                raise workspace.WorkspaceError(
-                    "Checkout acquired. Preserve unsaved edits before opening a separate working copy."
+                FreeCAD.Console.PrintMessage(
+                    "ForgePDM: Checkout held until {}. Unsaved edits were preserved; "
+                    "working-copy preparation is deferred.\n".format(result["expires_at"])
                 )
+                return
             references = cad.capture(document)
             path = yield Request(
                 "Preparing separate editable document…",
@@ -1104,9 +1106,10 @@ class CheckoutCommand(Command):
         tree_observer.allow_edit(document, result, client, Session.user)
         if tree_labels.refresh(document)["changed"]:
             _save_document(document)
-        information(
-            "ForgePDM",
-            "Checkout held until {}. Edit the managed working copy.".format(result["expires_at"]),
+        FreeCAD.Console.PrintMessage(
+            "ForgePDM: Checkout held until {}. Edit the managed working copy.\n".format(
+                result["expires_at"]
+            )
         )
 
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.7 — Non-blocking checkout notices
+
+- Report successful checkout/renewal in the FreeCAD Report view without a modal dialog.
+- Keep an acquired checkout when unsaved snapshot edits defer working-copy preparation;
+  preserve the document and report that state without treating it as a failed operation.
+
 ## 0.29.6 — Resolve unique balloon links before showing problems
 
 - Retry authorized automatic links when opening Check BOM Balloons, clicking

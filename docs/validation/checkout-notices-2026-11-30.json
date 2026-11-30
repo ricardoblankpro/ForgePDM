@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-30",
+  "addon_version": "0.29.7",
+  "backend_version": "0.4.0",
+  "schema": 21,
+  "behavior": [
+    "Successful checkout/renewal uses Report view without modal success dialog",
+    "Acquired checkout with unsaved retrieved-snapshot edits returns successfully without preparing a working copy or altering the document",
+    "Genuine workflow failures retain existing error handling"
+  ],
+  "automated_validation": {
+    "addon_tests_passed": 705,
+    "optional_qt_modules_skipped": 7,
+    "repository_documentation_tests_passed": 4,
+    "lint_and_format": "passed",
+    "manifest_and_archive": "passed",
+    "documentation_links": "passed",
+    "scope": "Workflow regression tests use mocked FreeCAD/checkout transport"
+  },
+  "installation": {
+    "archive": "/home/ricardoblank/Development/ForgePDM/clients/freecad/dist/ForgePDM-0.29.7.zip",
+    "archive_sha256": "578d0bf2740b90942bbf3991eff6361c0fe1c700498492796636fe21ed6b7c77",
+    "backup": "/home/ricardoblank/Development/ForgePDM/var/backups/before-checkout-notices-2026-11-30",
+    "profiles": [
+      {
+        "profile": "/home/ricardoblank/.local/share/FreeCAD/Mod/ForgePDM",
+        "version": "0.29.7",
+        "archive_files_match": true
+      },
+      {
+        "profile": "/home/ricardoblank/.local/share/FreeCAD/v1-1/Mod/ForgePDM",
+        "version": "0.29.7",
+        "archive_files_match": true
+      }
+    ]
+  },
+  "running_freecad": {
+    "version": "1.1.4",
+    "addon_version": "0.29.7",
+    "retained_command_dispatch_verified": true,
+    "preserved_open_documents": 3,
+    "saved_hashes_object_states_dirty_flags_preserved": true,
+    "active_document_and_authenticated_session_preserved": true,
+    "scope": "Read-only document comparison around module reload; no production checkout, upload or check-in"
+  }
+}
