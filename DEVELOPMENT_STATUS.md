@@ -6,7 +6,7 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.34.0**
+- Addon: **0.34.1**
 - Backend package: **0.6.0**
 - Database schema: **23**
 
@@ -65,6 +65,36 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## Checkout working-copy resolution — 2026-12-01
+
+Addon **0.34.1** resolves the snapshot/working-copy confusion in checkout and
+cancellation. Checkout reuses an exact matching open working copy in the same
+workspace; multiple copies or different source pins require explicit selection.
+Renewal preserves unsaved edits. Native tree status resolves equal document
+labels using FreeCAD's active-document marker and retained row identities, with
+**Snapshot**/**Working copy** prefixes. Unresolved identical inactive copies remain
+ambiguous until activated; row order is never used as identity.
+
+Open for Editing's optional external-component update review no longer saves the
+document or requires synchronized FrameForge fabrication evidence. Internal frame
+members are excluded from that review. Strict geometry and exact-pin checks remain
+on engineering BOM synchronization/publication. Backend **0.6.0**, schema **23**
+and existing command IDs are unchanged. See [workflow](docs/user/freecad.md).
+
+Validation: **798 addon tests** pass, nine optional Qt modules skipped. Four
+isolated native FreeCAD 1.1.4 checks use real disposable CAD/workspace files and
+an in-memory checkout transport: copy reuse, unsaved edit/undo preservation,
+duplicate tree identity, cancellation routing and stale-frame edit opening with
+strict BOM rejection retained. No production checkout, cancellation, upload or
+BOM change is part of validation. See [evidence](docs/validation/checkout-copies-2026-12-01.json).
+
+Both installed profiles match the final archive; the running GUI reports 0.34.1
+and existing Checkout/Open for Editing/Cancel Checkout callbacks resolve the new
+actions. The live A000003 tree now distinguishes its snapshot and working copy,
+restoring both descriptions without ambiguous rows. Five documentation tests,
+link/anchor, lint/format and archive checks pass. Prior addon profiles and saved/
+unsaved test-document copies are under `var/backups/before-checkout-copies-2026-12-01`.
 
 ## Web 3D inspection — 2026-11-30
 

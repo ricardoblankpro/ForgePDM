@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.1 — Checkout working-copy resolution
+
+- Reuse matching open working copies for checkout and cancellation; require an explicit choice for multiple copies or different source snapshots.
+- Resolve duplicate native document labels using the active-document marker and retained row identities; distinguish snapshots from working copies in PDM status.
+- Preserve unsaved edits on checkout renewal and separate optional external-component update review from strict FrameForge BOM/publication validation.
+
 ## 0.34.0 — Web 3D preview generation
 
 - Generate exact-source, bounded GLB previews for new native and frame publications, enabled by default with a preference switch.

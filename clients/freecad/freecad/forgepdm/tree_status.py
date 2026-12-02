@@ -20,6 +20,7 @@ COLUMN = 3
 DESCRIPTION_COLUMN = 4
 MARKER = "ForgePDM-status-v1"
 FRAME_LABEL_ROLE = 0x100 + 736
+DOCUMENT_ROLE = 0x100 + 737
 _controller = None
 
 
@@ -119,6 +120,53 @@ def document_for_item(item, documents):
         if doc.Label == item.text(0) and all(doc.getObject(name) is not None for name in names)
     ]
     return candidates[0] if len(candidates) == 1 else None
+
+
+def documents_for_items(items, documents, active):
+    """Cache native row identities, anchored by FreeCAD's active-document font.
+
+    FreeCAD 1.1 document rows expose no internal name through Qt. Its native
+    slotActiveDocument marks exactly that document's row bold (Tree.cpp).
+    Never infer identity from row order, revision labels or shared object names.
+    """
+    resolved, used = {}, set()
+
+    def assign(item, document):
+        resolved[id(item)] = document
+        used.add(document.Name)
+        item.setData(0, DOCUMENT_ROLE, [document.Name, id(document)])
+
+    for item in items:
+        saved = item.data(0, DOCUMENT_ROLE)
+        matches = [doc for doc in documents if saved == [doc.Name, id(doc)]]
+        if len(matches) == 1 and matches[0].Label == item.text(0):
+            assign(item, matches[0])
+        else:
+            item.setData(0, DOCUMENT_ROLE, None)
+    bold = [item for item in items if item.font(0).bold()]
+    if len(bold) == 1 and active is not None and active.Label == bold[0].text(0):
+        # Invalidate a contradictory cache rather than attaching another
+        # document's status to a row during a native tree rebuild.
+        previous = resolved.get(id(bold[0]))
+        if previous is not None and previous is not active:
+            return {}
+        if active.Name not in used or previous is active:
+            assign(bold[0], active)
+    pending = [item for item in items if id(item) not in resolved]
+    while pending:
+        progress = False
+        for item in list(pending):
+            remaining = [doc for doc in documents if doc.Name not in used]
+            document = document_for_item(item, remaining)
+            # Resolve only a one-to-one match, including when tree updates lag.
+            matching_rows = [other for other in pending if other.text(0) == item.text(0)]
+            if document is not None and len(matching_rows) == 1:
+                assign(item, document)
+                pending.remove(item)
+                progress = True
+        if not progress:
+            break
+    return resolved
 
 
 def object_for_item(item, document, parent):
@@ -288,6 +336,7 @@ class Column:
                     iterator = QtWidgets.QTreeWidgetItemIterator(tree)
                     while iterator.value():
                         item = iterator.value()
+                        item.setData(0, DOCUMENT_ROLE, None)
                         if tree.headerItem().data(DESCRIPTION_COLUMN, QtCore.Qt.UserRole) == MARKER:
                             item.setText(DESCRIPTION_COLUMN, "")
                             item.setToolTip(DESCRIPTION_COLUMN, "")
@@ -333,7 +382,7 @@ class Column:
                 continue
             blocker = QtCore.QSignalBlocker(tree)
 
-            def draw(item, key, reason=None, obj=None, component=False):
+            def draw(item, key, reason=None, obj=None, component=False, document_root=False):
                 nonlocal count
                 project_frame_label(item)
                 item.setText(DESCRIPTION_COLUMN, "")
@@ -447,6 +496,12 @@ class Column:
                     presentation["tooltip"] = presentation["tooltip"].replace(
                         "</qt>", "<br>" + escape(reason) + "</qt>"
                     )
+                elif document_root and "working_copy" in local:
+                    presentation["text"] = (
+                        ("Working copy" if local["working_copy"] else "Snapshot")
+                        + " · "
+                        + presentation["text"]
+                    )
                 item.setText(COLUMN, presentation["text"])
                 item.setIcon(COLUMN, self.icon(presentation["badges"]))
                 item.setToolTip(COLUMN, presentation["tooltip"])
@@ -468,11 +523,14 @@ class Column:
                     child = item.child(index)
                     walk(child, obj.Document if obj is not None else document, obj, component)
 
-            for index in range(tree.topLevelItemCount()):
-                root = tree.topLevelItem(index)
-                if root.type() != 1000:
-                    continue
-                document = document_for_item(root, documents)
+            roots = [
+                tree.topLevelItem(index)
+                for index in range(tree.topLevelItemCount())
+                if tree.topLevelItem(index).type() == 1000
+            ]
+            identities = documents_for_items(roots, documents, App.ActiveDocument)
+            for root in roots:
+                document = identities.get(id(root))
                 if document is None:
                     ambiguous += 1
                     draw(
@@ -481,7 +539,7 @@ class Column:
                         "Document identity is ambiguous in the native tree; status is not guessed.",
                     )
                 else:
-                    draw(root, rows.get((document.Name, "")))
+                    draw(root, rows.get((document.Name, "")), document_root=True)
                 for child in range(root.childCount()):
                     walk(root.child(child), document)
             del blocker

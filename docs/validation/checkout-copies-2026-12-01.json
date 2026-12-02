@@ -1,0 +1,54 @@
+{
+  "date": "2026-12-01",
+  "addon_version": "0.34.1",
+  "backend_version": "0.6.0",
+  "schema": 23,
+  "automated_validation": {
+    "addon_tests_passed": 798,
+    "optional_qt_modules_skipped": 9,
+    "lint_format_manifest_archive": "passed",
+    "repository_documentation_tests_passed": 5,
+    "documentation_links": "passed"
+  },
+  "native_validation": {
+    "freecad_version": "1.1.4",
+    "transport": "In-memory checkout transport; no HTTP",
+    "checks": [
+      "Checkout from a snapshot reuses its exact open working copy without creating another document",
+      "Renewal preserves saved bytes, unsaved edits and undo history",
+      "Duplicate native document labels resolve separately without relying on tree order",
+      "Cancellation from a snapshot reaches working-copy review without releasing the checkout",
+      "Open for Editing accepts stale FrameForge evidence; strict BOM capture still rejects it"
+    ],
+    "harness": "clients/freecad/tools/validation/checkout_copies_gui.py",
+    "scope": "Separate empty profile with explicit temporary configuration/data directories and real disposable CAD/workspace files"
+  },
+  "installation": {
+    "state": "installed_and_loaded",
+    "archive": "clients/freecad/dist/ForgePDM-0.34.1.zip",
+    "backup": "var/backups/before-checkout-copies-2026-12-01",
+    "archive_sha256": "366d3dd4eb2fdae6fd47a3d3ae0bca8a37e13f29bd3f493b544fe3aa10c8ac39",
+    "profiles": [
+      {
+        "path": "/home/ricardoblank/.local/share/FreeCAD/Mod/ForgePDM",
+        "version": "0.34.1",
+        "archive_files_match": true
+      },
+      {
+        "path": "/home/ricardoblank/.local/share/FreeCAD/v1-1/Mod/ForgePDM",
+        "version": "0.34.1",
+        "archive_files_match": true
+      }
+    ],
+    "running_version": "0.34.1",
+    "retained_command_dispatch_verified": true,
+    "open_document_count": 4,
+    "open_documents_dirty_flags_undo_and_session_preserved": true,
+    "live_tree_rows_verified": [
+      "Snapshot \u00b7 You",
+      "Working copy \u00b7 You \u00b7 Local edits"
+    ],
+    "live_tree_ambiguous_rows": 0
+  },
+  "production_mutations": []
+}

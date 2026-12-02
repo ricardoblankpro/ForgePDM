@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Checkout working-copy resolution
+
+- [Copy reuse, duplicate tree labels, renewal edit preservation, cancellation routing and FrameForge edit opening](checkout-copies-2026-12-01.json)
+
 ## Web 3D inspection
 
 - [Exact-source API, native geometry and canonical part staging, Chrome/Firefox controls, performance and installed-state preservation](web-model-preview-2026-11-30.json)

@@ -1076,6 +1076,62 @@ class UploadCommand(Command):
         )
 
 
+def _open_editing_document(client, document):
+    """Resolve an open working copy without confusing equal revision labels."""
+    metadata = _require_metadata(document)
+    if getattr(metadata, "ServerUrl", client.base_url).rstrip("/") != client.base_url:
+        raise workspace.WorkspaceError("Document belongs to another ForgePDM server")
+    working = (
+        workspace.working_path(document.FileName, client.base_url) if document.FileName else None
+    )
+    if working is not None:
+        if working["entry"].get("publication_staging"):
+            raise workspace.WorkspaceError(
+                "Activate the original editing document; this copy belongs to publication recovery"
+            )
+        return document
+    documents = FreeCAD.listDocuments().values()
+    candidates = []
+    origin = None
+    for other in documents:
+        if other is document or not other.FileName:
+            continue
+        identity = other.getObject(METADATA_OBJECT)
+        if identity is None or (
+            getattr(identity, "ItemId", None),
+            getattr(identity, "RevisionId", None),
+            getattr(identity, "ServerUrl", client.base_url).rstrip("/"),
+        ) != (getattr(metadata, "ItemId", None), metadata.RevisionId, client.base_url):
+            continue
+        value = workspace.working_path(other.FileName, client.base_url)
+        if value is None or value["entry"].get("publication_staging"):
+            continue
+        if origin is None:
+            origin = workspace.binding(document.FileName, client.base_url, False)
+        if value["root"] == origin["root"]:
+            candidates.append((other, value["entry"]))
+    if not candidates:
+        return document
+
+    def same_pin(entry):
+        return all(entry.get(key) == origin["entry"].get(key) for key in ("dataset_id", "file_id"))
+
+    if len(candidates) == 1 and same_pin(candidates[0][1]):
+        selected = candidates[0][0]
+    else:
+        choices = [other.FileName for other, entry in candidates]
+        chosen = ask_choice(
+            "Open working copies",
+            "Choose the existing working copy to use. Its saved configuration and unsaved edits will be retained.",
+            choices,
+        )
+        if chosen is None:
+            return None
+        selected = candidates[choices.index(chosen)][0]
+    FreeCAD.setActiveDocument(selected.Name)
+    return selected
+
+
 class CheckoutCommand(Command):
     icon_name = "checkout"
     menu_text = "Check Out / Renew"
@@ -1084,18 +1140,14 @@ class CheckoutCommand(Command):
 
     def action(self):
         client = Session.require_client()
-        document = _require_document()
+        control = getattr(FreeCADGui, "Control", None)
+        if control is not None and control.activeDialog():
+            raise workspace.WorkspaceError("Finish the active CAD operation before checking out")
+        document = _open_editing_document(client, _require_document())
+        if document is None:
+            return
         metadata = _require_metadata(document)
         name, revision_id = document.Name, metadata.RevisionId
-        existing = (
-            workspace.working_path(document.FileName, client.base_url)
-            if document.FileName
-            else None
-        )
-        if existing is not None and existing["entry"].get("publication_staging"):
-            raise workspace.WorkspaceError(
-                "Activate the original editing document; this copy belongs to publication recovery"
-            )
         result = yield Request(
             "Acquiring checkout…",
             client.acquire_checkout,
@@ -1120,13 +1172,12 @@ class CheckoutCommand(Command):
             document = FreeCAD.openDocument(path)
             FreeCAD.setActiveDocument(document.Name)
             document.Label = metadata.ItemNumber + "-" + metadata.RevisionLabel
-        elif cad.document_modified(document):
-            # A clean working copy already represents its saved bytes. Saving
-            # again changes native timestamps/TechDraw state and invalidates
-            # the uploaded source pin needed for PDF publication.
-            _save_document(document)
+        # Acquiring/renewing a lease does not consent to saving existing edits.
+        # New copies may need label initialization; dirty copies retain their
+        # current modeling state until an explicit save/publication operation.
+        dirty = cad.document_modified(document)
         tree_observer.allow_edit(document, result, client, Session.user)
-        if tree_labels.refresh(document)["changed"]:
+        if not dirty and tree_labels.refresh(document)["changed"]:
             _save_document(document)
         FreeCAD.Console.PrintMessage(
             "ForgePDM: Checkout held until {}. Edit the managed working copy.\n".format(
@@ -3347,6 +3398,9 @@ class CancelCheckoutCommand(Command):
             raise workspace.WorkspaceError(
                 "Finish the active CAD operation before cancelling checkout"
             )
+        document = _open_editing_document(client, document)
+        if document is None:
+            return
         metadata = _require_metadata(document)
         actor = (Session.user or {}).get("id")
         name, revision_id = document.Name, metadata.RevisionId
@@ -3772,10 +3826,16 @@ class OpenForEditingCommand(CheckoutCommand):
         client = Session.require_client()
         if workspace.working_path(document.FileName, client.base_url) is None:
             return
-        _save_document(document)
         if not _require_metadata(document).ItemNumber.startswith("A"):
             return
-        refs = cad.capture_bom(document)
+        # Opening for editing is not BOM synchronization. Frame members may
+        # legitimately need resynchronization, and are not external update
+        # targets. Strict geometry validation remains on publication/BOM paths.
+        refs = [
+            ref
+            for ref in cad.capture_bom(document, allow_incomplete=True)
+            if ref.get("target_path")
+        ]
         revisions = list(dict.fromkeys(r["target_revision_id"] for r in refs))
         if not revisions:
             return

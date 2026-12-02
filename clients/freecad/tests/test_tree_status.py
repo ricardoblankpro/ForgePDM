@@ -118,3 +118,59 @@ def test_language_change_rejects_pending_result_without_rebuilding_columns(
     assert controller.snapshot is None and controller.language == "en"
     assert paints[0][1] is None and len(requests) == 1
     assert controller.request_generation == 2
+
+
+class DocumentRow:
+    def __init__(self, label, bold=False):
+        self.label, self.bold, self.roles = label, bold, {}
+
+    def text(self, column):
+        return self.label if column == 0 else ""
+
+    def childCount(self):
+        return 0
+
+    def font(self, column):
+        return NS(bold=lambda: self.bold)
+
+    def data(self, column, role):
+        return self.roles.get((column, role))
+
+    def setData(self, column, role, value):
+        self.roles[column, role] = value
+
+
+def test_duplicate_document_rows_resolve_by_native_active_marker_and_survive_reordering(
+    tree_module,
+):
+    first = NS(Name="snapshot", Label="A000003-A")
+    second = NS(Name="working", Label="A000003-A")
+    a, b = DocumentRow(first.Label), DocumentRow(second.Label, bold=True)
+    rows = tree_module.documents_for_items([a, b], [first, second], second)
+    assert rows == {id(a): first, id(b): second}
+    a.bold, b.bold = True, False
+    assert tree_module.documents_for_items([b, a], [second, first], first) == rows
+    # Native labels are untouched; status projection cannot dirty a document.
+    assert a.label == b.label == "A000003-A"
+
+
+def test_identical_inactive_documents_remain_unresolved_until_activated(tree_module):
+    docs = [NS(Name=str(i), Label="Same") for i in range(3)]
+    rows = [DocumentRow("Same", bold=i == 2) for i in range(3)]
+    resolved = tree_module.documents_for_items(rows, docs, docs[2])
+    assert resolved == {id(rows[2]): docs[2]}
+    rows[2].bold, rows[0].bold = False, True
+    assert tree_module.documents_for_items(rows, docs, docs[0]) == dict(zip(map(id, rows), docs))
+
+
+def test_stale_or_inconsistent_native_markers_never_guess_document_identity(tree_module):
+    docs = [NS(Name=str(i), Label="Same") for i in range(2)]
+    rows = [DocumentRow("Same"), DocumentRow("Same")]
+    assert tree_module.documents_for_items(rows, docs, docs[0]) == {}
+    rows[0].bold = rows[1].bold = True
+    assert tree_module.documents_for_items(rows, docs, docs[0]) == {}
+    rows[1].bold = False
+    tree_module.documents_for_items(rows, docs, docs[0])
+    replacements = [NS(Name=doc.Name, Label=doc.Label) for doc in docs]
+    rows[0].bold = False
+    assert tree_module.documents_for_items(rows, replacements, replacements[0]) == {}

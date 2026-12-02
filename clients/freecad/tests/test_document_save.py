@@ -13,6 +13,7 @@ def commands(addon_root, monkeypatch):
     before = set(sys.modules)
     app = ModuleType("FreeCAD")
     app.ActiveDocument = None
+    app.listDocuments = lambda: {}
     gui = ModuleType("FreeCADGui")
     gui.getMainWindow = lambda: None
     qt = ModuleType("PySide")
@@ -218,7 +219,7 @@ def test_save_recomputes_dimensions_touched_after_background_hlr(
 
 
 @pytest.mark.parametrize("dirty,labels_changed", [(False, False), (True, False), (False, True)])
-def test_checkout_preserves_clean_uploaded_bytes_but_saves_edits(
+def test_checkout_preserves_uploaded_bytes_and_unsaved_edits(
     commands, monkeypatch, tmp_path, dirty, labels_changed
 ):
     from freecad.forgepdm import workspace
@@ -256,8 +257,8 @@ def test_checkout_preserves_clean_uploaded_bytes_but_saves_edits(
     assert not commands._test_errors
     assert len(notices) == 1 and "Checkout held until" in notices[0]
     assert authorized and authorized[0][:3] == (document, checkout, client)
-    assert len(document.saved) == int(dirty) + int(labels_changed)
-    assert (workspace.digest(source)[0] == uploaded_hash) == (not dirty and not labels_changed)
+    assert len(document.saved) == int(labels_changed and not dirty)
+    assert (workspace.digest(source)[0] == uploaded_hash) == (dirty or not labels_changed)
 
 
 def test_checkout_of_modified_configuration_preserves_edits_without_error_dialog(
@@ -770,6 +771,7 @@ def test_cancel_handles_native_active_dialog_boolean(commands, monkeypatch, acti
     monkeypatch.setattr(commands.Session, "require_client", lambda: client)
     monkeypatch.setattr(commands, "_require_document", lambda: document)
     monkeypatch.setattr(commands, "_require_metadata", lambda d: metadata)
+    monkeypatch.setattr(commands, "_open_editing_document", lambda client, doc: doc)
     monkeypatch.setattr(
         commands.FreeCADGui, "Control", SimpleNamespace(activeDialog=lambda: active), raising=False
     )
@@ -782,3 +784,126 @@ def test_cancel_handles_native_active_dialog_boolean(commands, monkeypatch, acti
     else:
         assert isinstance(next(action), Request)
         action.close()
+
+
+@pytest.fixture
+def editing_copies(commands, monkeypatch, tmp_path):
+    metadata = SimpleNamespace(
+        ItemId="item",
+        RevisionId="revision",
+        ItemNumber="A000003",
+        RevisionLabel="A",
+        ServerUrl="http://server",
+    )
+    snapshot, working = Document(tmp_path / "snapshot.FCStd"), Document(tmp_path / "model.FCStd")
+    snapshot.Name, working.Name = "snapshot", "working"
+    for doc in (snapshot, working):
+        doc.getObject = lambda name: metadata if name == "ForgePDM_Metadata" else None
+    entry = dict(item_id="item", revision_id="revision", dataset_id="dataset", file_id="file")
+    bound = dict(root=tmp_path, entry=entry)
+    client = SimpleNamespace(
+        base_url="http://server", get_revision=lambda revision: {"item_id": "item"}
+    )
+    monkeypatch.setattr(
+        commands.FreeCAD, "listDocuments", lambda: {d.Name: d for d in (snapshot, working)}
+    )
+    activations = []
+    monkeypatch.setattr(commands.FreeCAD, "setActiveDocument", activations.append, raising=False)
+    monkeypatch.setattr(
+        commands.workspace,
+        "working_path",
+        lambda path, server: bound if path == working.FileName else None,
+    )
+    monkeypatch.setattr(
+        commands.workspace, "binding", lambda *args: dict(root=tmp_path, entry=dict(entry))
+    )
+    return client, snapshot, working, bound, activations
+
+
+def test_checkout_reuses_matching_open_working_copy_without_forking_or_saving(
+    commands, monkeypatch, editing_copies
+):
+    client, snapshot, working, bound, activations = editing_copies
+    acquired = []
+    client.acquire_checkout = lambda revision: acquired.append(revision) or {"expires_at": "later"}
+    monkeypatch.setattr(commands.Session, "require_client", lambda: client)
+    monkeypatch.setattr(commands, "_require_document", lambda: snapshot)
+    monkeypatch.setattr(commands, "_guard_document", lambda *args: working)
+    monkeypatch.setattr(commands.cad, "document_modified", lambda doc: True)
+    monkeypatch.setattr(commands.tree_observer, "allow_edit", lambda *args: None)
+    monkeypatch.setattr(
+        commands.tree_labels, "refresh", lambda *args: pytest.fail("Dirty copy relabeled")
+    )
+    monkeypatch.setattr(
+        commands.FreeCAD, "Console", SimpleNamespace(PrintMessage=lambda text: None), raising=False
+    )
+    commands.CheckoutCommand().Activated()
+    assert not commands._test_errors
+    assert activations == ["working"] and acquired == ["revision"]
+    assert snapshot.saved == working.saved == []
+
+
+def test_different_snapshot_requires_choice_before_using_existing_copy(
+    commands, monkeypatch, editing_copies
+):
+    client, snapshot, working, bound, activations = editing_copies
+    monkeypatch.setattr(
+        commands.workspace,
+        "binding",
+        lambda *args: dict(root=bound["root"], entry={"dataset_id": "older", "file_id": "older"}),
+    )
+    choices = []
+    monkeypatch.setattr(commands, "ask_choice", lambda *args: choices.append(args) or None)
+    assert commands._open_editing_document(client, snapshot) is None
+    assert choices and activations == []
+    monkeypatch.setattr(commands, "ask_choice", lambda *args: working.FileName)
+    assert commands._open_editing_document(client, snapshot) is working
+
+
+def test_cancel_from_snapshot_reviews_matching_working_copy_without_releasing(
+    commands, monkeypatch, editing_copies
+):
+    client, snapshot, working, bound, activations = editing_copies
+    monkeypatch.setattr(commands.Session, "require_client", lambda: client)
+    monkeypatch.setattr(commands, "_require_document", lambda: snapshot)
+    action = commands.CancelCheckoutCommand().action()
+    request = next(action)
+    assert request.args == ("revision",)
+    request = action.send(request.function(*request.args))
+    assert request.args[1:3] == (working.FileName, "revision")
+    assert request.label == "Reviewing checkout cancellation…"
+    assert activations == ["working"] and working.saved == []
+    action.close()
+
+
+def test_open_for_editing_checks_external_updates_without_strict_frame_bom_or_save(
+    commands, monkeypatch
+):
+    doc = Document("/workspace/model.FCStd")
+    client = SimpleNamespace(
+        base_url="http://server", revision_status=lambda revisions: {"items": []}
+    )
+
+    def acquired(self):
+        yield from ()
+
+    monkeypatch.setattr(commands.CheckoutCommand, "action", acquired)
+    monkeypatch.setattr(commands.Session, "require_client", lambda: client)
+    monkeypatch.setattr(commands, "_require_document", lambda: doc)
+    monkeypatch.setattr(
+        commands, "_require_metadata", lambda doc: SimpleNamespace(ItemNumber="A000005")
+    )
+    monkeypatch.setattr(commands.workspace, "working_path", lambda *args: {"entry": {}})
+    captures = []
+
+    def capture(doc, **kwargs):
+        captures.append(kwargs)
+        return [
+            dict(target_revision_id="member"),
+            dict(target_revision_id="external", target_path="/external.FCStd"),
+        ]
+
+    monkeypatch.setattr(commands.cad, "capture_bom", capture)
+    commands.OpenForEditingCommand().Activated()
+    assert not commands._test_errors
+    assert captures == [{"allow_incomplete": True}] and doc.saved == []

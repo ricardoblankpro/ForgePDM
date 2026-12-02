@@ -124,6 +124,13 @@ complete disaster-cutover or GUI/platform acceptance.
 
 ### Retained native command callbacks
 
+`checkout_copies_gui.run(App, Gui, CASE_DIR)` uses real disposable CAD/workspace
+files with an in-memory checkout transport. It verifies duplicate-label tree
+identity, working-copy reuse, renewal edit preservation, cancellation routing and
+FrameForge edit opening while strict BOM validation still rejects stale evidence.
+Use an empty signed-out process with existing temporary profile/data/config
+directories, source addon and FrameForge 0.2.1; no HTTP requests are made.
+
 After a development live reload, directly constructing a new command class does
 not prove that FreeCAD's existing toolbar/menu callback uses that implementation.
 `registered_command_gui.run(App, Gui, CASE_DIR)` probes the actual Upload and

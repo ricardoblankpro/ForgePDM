@@ -167,9 +167,20 @@ Completed children remain published if a later document fails; this is not one
 server transaction across the whole assembly. Resolve multiple distinct saved
 configurations of the same revision before coordinated publication.
 
+**Check Out / Renew** reuses an open working copy of the same revision and exact
+snapshot in the same workspace. Renewing does not save unsaved edits. When open
+copies have different snapshots, or several working copies exist, choose the copy
+explicitly; existing component pins remain unchanged. The native tree distinguishes
+**Snapshot** and **Working copy** in the PDM status column. Identical inactive
+copies that cannot yet be identified remain ambiguous until one is activated.
+**Open for Editing…** also offers a review of newer external component snapshots.
+That optional review does not require FrameForge members to be synchronized first;
+upload and engineering BOM synchronization retain their strict geometry checks.
+
 **Cancel Check Out…**, available from the document menu and browser, abandons
-unpublished local changes and releases your exact checkout. Select the working
-copy when several exist. The review names affected open parents and retains
+unpublished local changes and releases your exact checkout. From a snapshot, the
+command resolves its open working copy using the same rules. Select the working
+copy explicitly when several exist. The review names affected open parents and retains
 recovery copies of saved and unsaved documents under the workspace's
 `.forgepdm/recovery/`. Affected parents return to the reviewed uploaded snapshot;
 unrelated edits remain. Incompatible joints or missing parent edit rights stop
