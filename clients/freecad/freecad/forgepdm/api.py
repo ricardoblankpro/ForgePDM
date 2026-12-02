@@ -528,6 +528,13 @@ class ForgePDMClient:
             "GET", "/api/v1/datasets/{}/frame-member-evidence".format(self._quote(dataset_id))
         )
 
+    def frame_preflight(self, revision_id, targets):
+        return self._json_request(
+            "POST",
+            "/api/v1/revisions/{}/frame-publication-preflight".format(self._quote(revision_id)),
+            {"revision_ids": targets},
+        )
+
     def frame_capabilities(self):
         return self._json_request("GET", "/api/v1/capabilities/frame-publications")
 

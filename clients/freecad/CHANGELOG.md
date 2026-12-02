@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.35.0 — Consolidated frame publication
+
+- Reuse unchanged member snapshots automatically; review changed membership and explicit synchronization together.
+- Replace per-member checkout prompts with atomic backend acquisition and receipt-fenced release of retained frame checkouts.
+- Add changed-row filtering, bulk material/action choices, publication labels and formatted fabrication lengths.
+- Requires backend 0.7.0 for new publications; existing version-1 recovery remains supported.
+
 ## 0.34.1 — Checkout working-copy resolution
 
 - Reuse matching open working copies for checkout and cancellation; require an explicit choice for multiple copies or different source snapshots.

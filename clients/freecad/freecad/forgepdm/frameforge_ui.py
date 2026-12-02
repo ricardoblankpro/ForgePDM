@@ -52,9 +52,11 @@ class FrameForgeReview(QtWidgets.QDialog):
 class FrameForgeMapping(QtWidgets.QDialog):
     """One reviewed row per fabricated part, with explicit mapping/material choices."""
 
-    def __init__(self, parent, members, previous):
+    def __init__(
+        self, parent, members, previous, *, planned=None, removed=(), action="Synchronize"
+    ):
         super().__init__(parent)
-        self.setWindowTitle("Synchronize FrameForge Members")
+        self.setWindowTitle(action + " FrameForge Members")
         layout = QtWidgets.QVBoxLayout(self)
         explanation = QtWidgets.QLabel(
             "Review each fabricated member. Editing stays in the frame master. New P-items and changed snapshots publish together.\nMaterial descriptions follow the existing P-item material rule; FrameForge's material text never selects a grade automatically."
@@ -62,7 +64,25 @@ class FrameForgeMapping(QtWidgets.QDialog):
         explanation.setWordWrap(True)
         explanation.setTextFormat(QtCore.Qt.PlainText)
         layout.addWidget(explanation)
-        grid = QtWidgets.QTableWidget(len(members), 5)
+        self.planned = planned
+        counts = {}
+        for entry in planned or []:
+            counts[entry["status"]] = counts.get(entry["status"], 0) + 1
+        if planned is not None:
+            summary = "; ".join("{} {}".format(n, label.lower()) for label, n in counts.items())
+            if removed:
+                summary += "; {} removed (published parts preserved)".format(len(removed))
+            layout.addWidget(QtWidgets.QLabel(summary, self))
+            removed_text = "\n".join(m.get("item_number", m["member_id"]) for m in removed)
+            if removed:
+                notice = QtWidgets.QLabel(
+                    "Removed members: " + removed_text.replace("\n", ", "), self
+                )
+                layout.addWidget(notice)
+        grid = QtWidgets.QTableWidget(len(members), 7)
+        self.grid = grid
+        grid.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
+        grid.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
         grid.setHorizontalHeaderLabels(
             [
                 "Member / quantity",
@@ -70,9 +90,23 @@ class FrameForgeMapping(QtWidgets.QDialog):
                 "Managed part",
                 "Material",
                 "Fabrication",
+                "Change",
+                "Checkout",
             ]
         )
         self.rows = []
+        self.material_groups = {}
+        from .drawing_bom import format_number
+        from . import settings
+
+        try:
+            formatting = settings.bom_number_format()
+        except ImportError:
+            formatting = dict(decimals=3, trailing_zeros=False)
+
+        def length(value):
+            return format_number(value, formatting["decimals"], formatting["trailing_zeros"])
+
         for i, member in enumerate(members):
             old = previous.get(member["member_id"])
             grid.setItem(
@@ -88,7 +122,7 @@ class FrameForgeMapping(QtWidgets.QDialog):
                 else "{} {} · {} mm".format(
                     member["row"]["family"],
                     member["row"]["size"],
-                    member["row"]["finished_length_mm"],
+                    length(member["row"]["finished_length_mm"]),
                 )
             )
             grid.setCellWidget(i, 1, description)
@@ -104,6 +138,27 @@ class FrameForgeMapping(QtWidgets.QDialog):
                     "Share part and material with " + previous_member["row"]["label"],
                     "group:" + previous_member["member_id"],
                 )
+            if planned:
+                selected = target.findData(planned[i]["target"])
+                if selected >= 0:
+                    target.setCurrentIndex(selected)
+                entry = planned[i]
+                change = QtWidgets.QTableWidgetItem(entry["status"])
+                before = entry["previous"]["fabrication"] if entry["previous"] else {}
+                change.setToolTip(
+                    "\n".join(
+                        "{}: {} → {}".format(k, before.get(k), member["row"].get(k))
+                        for k in entry["changes"]
+                    )
+                )
+                grid.setItem(i, 5, change)
+                lease = entry["state"].get("checkout")
+                checkout_text = (
+                    "Acquire during publication"
+                    if not lease
+                    else "Owner {}; expires {}".format(lease["user_id"], lease["expires_at"])
+                )
+                grid.setItem(i, 6, QtWidgets.QTableWidgetItem(checkout_text))
             grid.setCellWidget(i, 2, target)
             material = QtWidgets.QComboBox()
             if old and old.get("material_revision_id"):
@@ -117,7 +172,7 @@ class FrameForgeMapping(QtWidgets.QDialog):
                 4,
                 QtWidgets.QTableWidgetItem(
                     "{} mm; cuts {} / {}; {}".format(
-                        row["finished_length_mm"],
+                        length(row["finished_length_mm"]),
                         row["cut_angle_a"] or "Unknown",
                         row["cut_angle_b"] or "Unknown",
                         row["material_text"],
@@ -125,9 +180,30 @@ class FrameForgeMapping(QtWidgets.QDialog):
                 ),
             )
 
-            def update_fields(*_args, target=target, material=material, description=description):
+            def update_fields(
+                *_args,
+                target=target,
+                material=material,
+                description=description,
+                checkout_item=grid.item(i, 6),
+                state=planned[i]["state"] if planned else {},
+            ):
                 mode = target.currentData()
                 inherited = mode == "reuse" or mode.startswith("group:")
+                if checkout_item is not None:
+                    lease = state.get("checkout")
+                    text = (
+                        "Not required — exact snapshot reused"
+                        if inherited
+                        else "Created during publication"
+                        if mode in ("new", "next")
+                        else "Review selected revision"
+                        if mode == "select"
+                        else "Acquire during publication"
+                        if not lease
+                        else "Owner {}; expires {}".format(lease["user_id"], lease["expires_at"])
+                    )
+                    checkout_item.setText(text)
                 material.setEnabled(not inherited)
                 description.setEnabled(not inherited and material.currentData() == "none")
 
@@ -136,9 +212,140 @@ class FrameForgeMapping(QtWidgets.QDialog):
             update_fields()
             self.rows.append((member, description, target, material, old))
         layout.addWidget(grid)
+        controls = QtWidgets.QHBoxLayout()
+        show = QtWidgets.QCheckBox("Show unchanged", self)
+        status_filter = QtWidgets.QComboBox(self)
+        status_filter.addItems(
+            ["All changes", "Needs attention", "New", "Modified", "Quantity / occurrences"]
+        )
+
+        def filter_rows(*_):
+            for i, entry in enumerate(planned or []):
+                status = entry["status"]
+                wanted = status_filter.currentText()
+                matches = (
+                    wanted == "All changes"
+                    or (
+                        wanted == "Needs attention"
+                        and (status.startswith("Blocked") or status.startswith("Server changed"))
+                    )
+                    or status == wanted
+                )
+                grid.setRowHidden(
+                    i, (not show.isChecked() and status == "Unchanged") or not matches
+                )
+
+        show.toggled.connect(filter_rows)
+        controls.addWidget(show)
+        status_filter.currentTextChanged.connect(filter_rows)
+        controls.addWidget(status_filter)
+        filter_rows()
+        bulk = QtWidgets.QPushButton("Apply material choice to selected rows", self)
+
+        def apply_material():
+            indices = sorted({item.row() for item in grid.selectedIndexes()})
+            if not indices:
+                return
+            mode = self.rows[indices[0]][3].currentData()
+            group = str(indices[0])
+            for i in indices:
+                widget = self.rows[i][3]
+                index = widget.findData(mode)
+                if widget.isEnabled() and index >= 0:
+                    widget.setCurrentIndex(index)
+                    self.material_groups[i] = group
+
+        bulk.clicked.connect(apply_material)
+        controls.addWidget(bulk)
+        bulk_action = QtWidgets.QPushButton("Apply action to selected compatible rows", self)
+
+        def apply_action():
+            indices = sorted({item.row() for item in grid.selectedIndexes()})
+            if not indices:
+                return
+            mode = self.rows[indices[0]][2].currentData()
+            if mode.startswith("group:"):
+                return
+            for i in indices:
+                widget = self.rows[i][2]
+                index = widget.findData(mode)
+                compatible = True
+                if planned:
+                    state = planned[i]["state"]
+                    compatible = not (
+                        (mode == "next" and state.get("lifecycle_state") != "released")
+                        or (mode == "reuse" and planned[i]["changes"])
+                        or (
+                            mode == "mapped"
+                            and (
+                                state.get("lifecycle_state") != "working"
+                                or planned[i]["status"].startswith("Blocked")
+                            )
+                        )
+                    )
+                if index >= 0 and compatible:
+                    widget.setCurrentIndex(index)
+
+        bulk_action.clicked.connect(apply_action)
+        controls.addWidget(bulk_action)
+        layout.addLayout(controls)
+        details_toggle = QtWidgets.QCheckBox("Member details", self)
+        details = QtWidgets.QPlainTextEdit(self)
+        details.setReadOnly(True)
+        details.setMaximumHeight(120)
+        details.setVisible(False)
+        details_toggle.toggled.connect(details.setVisible)
+
+        def update_details():
+            import json
+
+            index = grid.currentRow()
+            if index >= 0:
+                evidence = {"current": members[index]["row"]}
+                if planned and planned[index]["previous"]:
+                    evidence["published"] = planned[index]["previous"]["fabrication"]
+                details.setPlainText(json.dumps(evidence, indent=2, ensure_ascii=False))
+
+        grid.itemSelectionChanged.connect(update_details)
+        layout.addWidget(details_toggle)
+        layout.addWidget(details)
+        layout.addWidget(
+            QtWidgets.QLabel(
+                "{} authorizes the listed member checkout acquisitions. Upload retains participating checkouts; Check In releases them after success.".format(
+                    action
+                ),
+                self,
+            )
+        )
         buttons = QtWidgets.QDialogButtonBox(
             QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel
         )
+        buttons.button(QtWidgets.QDialogButtonBox.Ok).setText(action)
+
+        def validate(*_):
+            valid = True
+            for i, (_, description, target, material, _) in enumerate(self.rows):
+                mode = target.currentData()
+                if not description.text().strip():
+                    valid = False
+                if planned:
+                    state = planned[i]["state"]
+                    if mode == "mapped" and (
+                        state.get("lifecycle_state") != "working"
+                        or planned[i]["status"].startswith("Blocked")
+                    ):
+                        valid = False
+                    if mode == "next" and state.get("lifecycle_state") != "released":
+                        valid = False
+                    if mode == "reuse" and planned[i]["changes"]:
+                        valid = False
+            buttons.button(QtWidgets.QDialogButtonBox.Ok).setEnabled(valid)
+
+        for _, description, target, material, _ in self.rows:
+            target.currentIndexChanged.connect(validate)
+            material.currentIndexChanged.connect(validate)
+            description.textChanged.connect(validate)
+        validate()
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
@@ -153,6 +360,7 @@ class FrameForgeMapping(QtWidgets.QDialog):
                 target=t.currentData(),
                 material=a.currentData(),
                 previous=p,
+                material_group=self.material_groups.get(i),
             )
-            for m, d, t, a, p in self.rows
+            for i, (m, d, t, a, p) in enumerate(self.rows)
         ]

@@ -8,6 +8,8 @@ from . import cad, frameforge as ff, frame_transfer, workspace as ws
 from .jobs import Request
 from .session import Session
 
+_REVIEW_CHOICES = {}
+
 
 def is_frame(document):
     metadata = document.getObject("ForgePDM_Metadata")
@@ -37,7 +39,7 @@ def choose_revision(c, client, series, title):
     return revision
 
 
-def workflow(c, document, *, keep_checkout):
+def workflow(c, document, *, keep_checkout, force_review=False):
     client = Session.require_client()
     meta = c._require_metadata(document)
     name, rid, path = document.Name, meta.RevisionId, document.FileName
@@ -88,6 +90,7 @@ def workflow(c, document, *, keep_checkout):
         )
         if not pending["intent"]["keep_checkout"]:
             c.tree_observer.revoke_revision(rid)
+        _REVIEW_CHOICES.pop((client.base_url, actor, rid, path), None)
         return result
     if not meta.ItemNumber.startswith("A"):
         raise ws.WorkspaceError("A FrameForge master must be a managed A-item")
@@ -161,20 +164,49 @@ def workflow(c, document, *, keep_checkout):
             )
         )
     old = ff.manifest(document)
+    if not capability.get("atomic_member_checkouts"):
+        raise ws.WorkspaceError("Update the ForgePDM backend for consolidated frame publication")
+    from . import frame_plan
     from .frameforge_ui import FrameForgeMapping
 
-    dialog = FrameForgeMapping(
-        c._main_window(),
-        list(members.values()),
-        {m["member_id"]: m for m in old["members"]} if old else {},
+    previous = {m["member_id"]: m for m in old["members"]} if old else {}
+    states = yield Request(
+        "Checking frame member states…",
+        client.frame_preflight,
+        (rid, [m["target_revision_id"] for m in previous.values()]),
     )
-    try:
-        if not c.execute_dialog(dialog):
-            return None
-        choices = dialog.choices()
-    finally:
-        dialog.deleteLater()
+    planned = frame_plan.plan(list(members.values()), previous, states, actor)
+    removed = [m for mid, m in previous.items() if mid not in members]
+    choices = frame_plan.choices(planned)
+    cache_key = (client.base_url, actor, rid, path)
+    signature = repr((report, old))
+    cached = _REVIEW_CHOICES.get(cache_key)
+    if force_review or removed or cached or any(p["status"] != "Unchanged" for p in planned):
+        dialog = FrameForgeMapping(
+            c._main_window(),
+            list(members.values()),
+            previous,
+            planned=planned,
+            removed=removed,
+            action="Synchronize" if force_review else "Upload" if keep_checkout else "Check In",
+        )
+        if cached and cached[0] == signature:
+            for widgets, saved in zip(dialog.rows, cached[1]):
+                _, description, target, material, _ = widgets
+                description.setText(saved["description"])
+                for widget, key in ((target, "target"), (material, "material")):
+                    index = widget.findData(saved[key])
+                    if index >= 0:
+                        widget.setCurrentIndex(index)
+        try:
+            if not c.execute_dialog(dialog):
+                return None
+            choices = dialog.choices()
+            _REVIEW_CHOICES[cache_key] = (signature, choices)
+        finally:
+            dialog.deleteLater()
     selected = []
+    material_choices = {}
     resolved_groups = {}
     for choice in choices:
         member = choice["member"]
@@ -253,54 +285,59 @@ def workflow(c, document, *, keep_checkout):
             expected_checkout_id=None,
             expected_checkout_version=None,
             expected_description_token=None,
+            acquire_checkout=False,
+            expected_native_dataset_id=None,
             volume_mm3=member["row"]["finished_volume_mm3"],
             fabrication=member["row"],
         )
         if not data["description"]:
             raise ws.WorkspaceError("Every fabricated part requires a description")
         if target:
-            revision = yield Request(
-                "Checking mapped member revision…", client.get_revision, (target,)
-            )
-            description = yield Request(
-                "Reading member description…", client.get_description, (target,)
-            )
-            data["expected_description_token"] = description["token"]
+            state = states.get(target)
+            if state is None:
+                fresh = yield Request(
+                    "Checking selected member…", client.frame_preflight, (rid, [target])
+                )
+                state = fresh[target]
+            revision = state
+            data["expected_description_token"] = state["description"]["token"]
+            data["expected_native_dataset_id"] = state["native_dataset_id"]
             if next_revision and revision["lifecycle_state"] != "released":
                 raise ws.WorkspaceError(
                     "Create Next Revision requires a Released member; choose the Working revision for an upload"
                 )
             if not next_revision and not data["reuse"]:
-                lease = yield Request("Inspecting member checkout…", client.get_checkout, (target,))
-                if not lease or lease["user_id"] != actor:
-                    if (
-                        c.ask_choice(
-                            "Member checkout",
-                            "Acquire a checkout for the selected member before publishing?",
-                            ["Acquire checkout", "Cancel"],
-                            "Cancel",
+                if state["lifecycle_state"] != "working":
+                    raise ws.WorkspaceError(
+                        "A changed Released member requires Create Next Revision"
+                    )
+                lease = state["checkout"]
+                if lease and lease["user_id"] != actor:
+                    raise ws.WorkspaceError(
+                        "Member {} is checked out by another user until {}".format(
+                            target, lease["expires_at"]
                         )
-                        != "Acquire checkout"
-                    ):
-                        return None
-                    lease = yield Request(
-                        "Acquiring member checkout…",
-                        client.acquire_checkout,
-                        (target,),
-                        mutates=True,
-                        cancellable=False,
                     )
                 data.update(
-                    expected_checkout_id=lease["id"], expected_checkout_version=lease["version"]
+                    acquire_checkout=lease is None,
+                    expected_native_dataset_id=state["native_dataset_id"],
+                    expected_description_token=state["description"]["token"],
+                    expected_checkout_id=lease["id"] if lease else None,
+                    expected_checkout_version=lease["version"] if lease else None,
                 )
         if reuse_data:
             data["material_revision_id"] = reuse_data["material_revision_id"]
         elif choice["material"] == "keep":
             data["material_revision_id"] = choice["previous"]["material_revision_id"]
         elif choice["material"] == "select":
-            material = yield from choose_revision(c, client, "M", "Frame member material")
+            group = choice.get("material_group")
+            material = material_choices.get(group) if group is not None else None
+            if material is None:
+                material = yield from choose_revision(c, client, "M", "Frame member material")
             if material is None:
                 return None
+            if group is not None:
+                material_choices[group] = material
             data["material_revision_id"] = material["id"]
         if data["material_revision_id"]:
             material = yield Request(
@@ -427,7 +464,8 @@ def workflow(c, document, *, keep_checkout):
             "Frame changed while preparing publication; no bundle was submitted"
         )
     intent = dict(
-        format=1,
+        format=2,
+        previous_operation_id=binding["entry"].get("frame_operation_id"),
         adapter=ff.VERSION,
         operation_id=str(uuid4()),
         expected_checkout_id=checkout["id"],
@@ -480,6 +518,7 @@ def workflow(c, document, *, keep_checkout):
     )
     if not keep_checkout:
         c.tree_observer.revoke_revision(rid)
+    _REVIEW_CHOICES.pop(cache_key, None)
     c.information(
         "ForgePDM",
         "Frame and {} fabricated member part(s) published. Review engineering BOM synchronization separately.".format(

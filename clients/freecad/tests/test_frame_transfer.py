@@ -131,3 +131,36 @@ def test_preview_replay_maps_staged_part_to_published_revision(tmp_path, monkeyp
     assert sent[0][0]["content_hash"] == "a" * 64
     ft.acknowledge(f.client, str(f.path), f.actor, f.rid)
     assert ft.pending(f.client, str(f.path), f.actor, f.rid) is None
+
+
+def test_v2_definitive_rejection_archives_intent_for_fresh_review(tmp_path):
+    from freecad.forgepdm.api import ForgePDMError
+
+    f = fixture(tmp_path)
+    f.intent["format"] = 2
+    ft.freeze(f.client, str(f.path), f.actor, f.rid, f.intent, str(f.directory))
+
+    def reject(*args):
+        raise ForgePDMError("member snapshot changed", 409)
+
+    f.client.publish_frame = reject
+    with pytest.raises(ForgePDMError):
+        ft.resume(f.client, str(f.path), f.actor, f.rid)
+    assert ft.pending(f.client, str(f.path), f.actor, f.rid) is None
+    assert (f.directory / "bundle.zip").exists()
+    bound = ws.binding(f.path, f.client.base_url, require_uploaded=False)
+    assert (bound["directory"] / ("rejected-" + f.intent["operation_id"] + ".json")).exists()
+
+
+def test_v2_ambiguous_failure_keeps_frozen_replay(tmp_path):
+    f = fixture(tmp_path)
+    f.intent["format"] = 2
+    ft.freeze(f.client, str(f.path), f.actor, f.rid, f.intent, str(f.directory))
+
+    def lost(*args):
+        raise TimeoutError("lost response")
+
+    f.client.publish_frame = lost
+    with pytest.raises(TimeoutError):
+        ft.resume(f.client, str(f.path), f.actor, f.rid)
+    assert ft.pending(f.client, str(f.path), f.actor, f.rid)

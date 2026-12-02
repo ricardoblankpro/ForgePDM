@@ -76,3 +76,58 @@ def test_review_is_read_only_and_explains_separate_publication(case):
     assert table.editTriggers() == QtWidgets.QAbstractItemView.NoEditTriggers
     assert any("read-only" in label.text() for label in dialog.findChildren(QtWidgets.QLabel))
     dialog.deleteLater()
+
+
+def test_planned_review_hides_unchanged_and_blocks_invalid_reuse(case):
+    from freecad.forgepdm.frame_plan import plan
+
+    dialog, members = case
+    previous = {
+        m["member_id"]: dict(
+            member_id=m["member_id"],
+            description="Tube",
+            fabrication=dict(m["row"], geometry_hash="shape"),
+            occurrences=m["occurrences"],
+            target_revision_id=m["member_id"],
+            target_dataset_id="d",
+        )
+        for m in members
+    }
+    for m in members:
+        m["row"]["geometry_hash"] = "shape"
+        m["occurrences"][0]["occurrence_id"] = m["member_id"]
+    states = {
+        m["member_id"]: dict(native_dataset_id="d", lifecycle_state="working", checkout=None)
+        for m in members
+    }
+    planned = plan(members, previous, states, "u")
+    review = FrameForgeMapping(None, members, previous, planned=planned, action="Check In")
+    assert review.grid.isRowHidden(0)
+    assert review.rows[0][2].currentData() == "reuse"
+    assert (
+        review.findChild(QtWidgets.QDialogButtonBox).button(QtWidgets.QDialogButtonBox.Ok).text()
+        == "Check In"
+    )
+    review.deleteLater()
+
+
+def test_planned_review_disables_update_of_another_users_checkout(case):
+    dialog, members = case
+    previous = {"one": dict(description="Tube", material_revision_id=None, target_revision_id="r")}
+    planned = [
+        dict(
+            target="mapped",
+            status="Blocked — checked out by another user",
+            previous=dict(fabrication={}),
+            changes=["finished_length_mm"],
+            state=dict(
+                lifecycle_state="working", checkout=dict(user_id="other", expires_at="tomorrow")
+            ),
+        )
+    ]
+    review = FrameForgeMapping(None, members[:1], previous, planned=planned, action="Upload")
+    button = review.findChild(QtWidgets.QDialogButtonBox).button(QtWidgets.QDialogButtonBox.Ok)
+    assert not button.isEnabled()
+    review.rows[0][2].setCurrentIndex(review.rows[0][2].findData("new"))
+    assert button.isEnabled()
+    review.deleteLater()

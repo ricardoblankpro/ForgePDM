@@ -6,8 +6,8 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.34.1**
-- Backend package: **0.6.0**
+- Addon: **0.35.0**
+- Backend package: **0.7.0**
 - Database schema: **23**
 
 Versions are independent. The backend/server is AGPL-3.0-or-later and the
@@ -65,6 +65,41 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## Frame publication UX — 2026-12-01
+
+Addon **0.35.0**, backend **0.7.0**, schema **23** preserve the existing frame
+master/member P-item integration. A pure planner and batch preflight reuse exact
+unchanged member snapshots automatically. Routine Upload/Check In reviews only
+member/membership changes or attention states; explicit Synchronize always opens
+the consolidated review. Changed-row/status filters, bulk compatible actions and
+material choices, expandable evidence, formatted lengths and action-specific
+buttons replace per-member checkout prompts.
+
+Version-2 publication acquires missing member checkouts inside the existing
+transaction and rolls them back on failure. Receipts enroll retained leases;
+unchanged Check In releases those exact tokens without new member datasets.
+Renewed/replaced retained leases require reconciliation. Legacy version-1 models,
+fingerprints and replay remain unchanged; legacy/unrelated leases are not inferred
+from ownership alone. No schema migration, catalog reorganization or automatic
+EBOM update is included. See [workflow](docs/user/freecad.md#frameforge-frames-and-fabricated-members)
+and [ADR-039](docs/decisions/ADR-039-consolidated-frame-publication.md).
+
+Validation: **622 backend**, **804 addon** tests pass (nine optional Qt modules
+skipped), plus **six real Qt** tests. An isolated FreeCAD 1.1.4/FrameForge native
+HTTP fixture verifies initial review, single-member updates, unchanged Upload and
+Check In preserving member pins/releasing enrolled leases, and lost-response
+version-2 recovery. Fixture callbacks provide review answers; production data is
+not published. A 1000-row Qt review constructs in approximately seven seconds;
+large-table construction remains a performance limit. See [evidence](docs/validation/frame-publication-ux-2026-12-01.json).
+
+Both installed profiles match the final archive; the running GUI reports 0.35.0
+and reads the backend atomic-member-checkout capability. All seven open documents
+retain exact file hashes, object states, labels and modified flags; the authenticated
+session and active document are preserved.
+
+A verified server backup, prior addon profiles and copies of the seven clean open
+documents are retained under `var/backups/before-frame-publication-ux-2026-12-01`.
 
 ## Checkout working-copy resolution — 2026-12-01
 

@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Frame publication UX
+
+- [Atomic member checkout handling, conditional review, native HTTP publication/recovery and scale](frame-publication-ux-2026-12-01.json)
+
 ## Checkout working-copy resolution
 
 - [Copy reuse, duplicate tree labels, renewal edit preservation, cancellation routing and FrameForge edit opening](checkout-copies-2026-12-01.json)

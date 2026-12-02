@@ -310,6 +310,7 @@ def test_reuse_preserves_exact_member_pin_without_checkout_or_new_dataset(backen
 
 def test_mapped_material_snapshot_survives_catalog_edit_until_explicit_refresh(backend):
     from test_physical_materials import physical, services
+
     from forgepdm.domain.entities import ItemKind
 
     svc, user, rid, intent, files = fixture(backend)
@@ -354,6 +355,7 @@ def test_mapped_material_snapshot_survives_catalog_edit_until_explicit_refresh(b
 
 def test_http_frame_contract_authorization_receipts_and_invalid_bundle(backend, monkeypatch):
     from fastapi.testclient import TestClient
+
     from forgepdm.api.v1.routes import current_user
     from forgepdm.main import create_app
 
@@ -378,6 +380,19 @@ def test_http_frame_contract_authorization_receipts_and_invalid_bundle(backend, 
         )
         assert result.status_code == 200, result.text
         value = result.json()
+        target = value["manifest"]["members"][0]["target_revision_id"]
+        checked = client.post(
+            f"/api/v1/revisions/{rid}/frame-publication-preflight", json={"revision_ids": [target]}
+        )
+        assert (
+            client.post(
+                f"/api/v1/revisions/{rid}/frame-publication-preflight",
+                json={"revision_ids": [target] * 1001},
+            ).status_code
+            == 422
+        )
+        assert checked.status_code == 200, checked.text
+        assert checked.json()[target]["checkout"]["user_id"] == user.id
         assert client.get(endpoint + "/" + intent["operation_id"]).json() == value
         dataset = value["manifest"]["source_dataset_id"]
         assert client.get(f"/api/v1/datasets/{dataset}/frame-members").json() == value["manifest"]
@@ -389,3 +404,123 @@ def test_http_frame_contract_authorization_receipts_and_invalid_bundle(backend, 
             files={"file": ("frame.zip", bundle(files).read())},
         )
         assert denied.status_code == 403
+
+
+def upload_v2(backend, count=1):
+    svc, user, rid, intent, files = fixture(backend, count)
+    intent["format"] = 2
+    for member in intent["members"]:
+        member["fabrication"]["geometry_hash"] = "geometry-proof"
+    result = svc.publish(user, rid, intent, bundle(files))
+    intent["operation_id"] = str(uuid4())
+    intent["previous_operation_id"] = result["operation_id"]
+    for member, saved in zip(intent["members"], result["manifest"]["members"]):
+        member.update(
+            target_revision_id=saved["target_revision_id"],
+            target_dataset_id=saved["target_dataset_id"],
+            target_file_id=saved["target_file_id"],
+            reuse=True,
+        )
+    return svc, user, rid, intent, files, result
+
+
+def test_v2_unchanged_checkin_releases_retained_leases_without_member_datasets(backend):
+    svc, user, rid, intent, files, result = upload_v2(backend)
+    target = intent["members"][0]["target_revision_id"]
+    intent["keep_checkout"] = False
+    checked = svc.publish(user, rid, intent, bundle(files))
+    assert (
+        checked["manifest"]["members"][0]["target_dataset_id"]
+        == result["manifest"]["members"][0]["target_dataset_id"]
+    )
+    assert checked["held_checkouts"] == []
+    with backend.database.connection() as c:
+        assert (
+            c.execute("SELECT count(*) FROM datasets WHERE revision_id=?", (target,)).fetchone()[0]
+            == 1
+        )
+        assert (
+            c.execute(
+                "SELECT count(*) FROM checkouts WHERE revision_id=? AND released_at IS NULL",
+                (target,),
+            ).fetchone()[0]
+            == 0
+        )
+    assert svc.publish(user, rid, intent, bundle(files)) == checked
+
+
+def test_v2_stale_retained_lease_blocks_release(backend):
+    svc, user, rid, intent, files, _ = upload_v2(backend)
+    backend.revisions.renew_checkout(user, intent["members"][0]["target_revision_id"])
+    intent["keep_checkout"] = False
+    with pytest.raises(Conflict, match="checkout changed"):
+        svc.publish(user, rid, intent, bundle(files))
+    assert backend.revisions.require_checkout_owner(user, rid)
+
+
+def test_v2_acquisitions_roll_back_on_later_member_conflict(backend):
+    svc, user, rid, intent, files, _ = upload_v2(backend, 2)
+    intent["previous_operation_id"] = None
+    for member in intent["members"]:
+        target = member["target_revision_id"]
+        backend.revisions.release_checkout(user, target)
+        state = svc.preflight(user, rid, [target])[target]
+        member.update(
+            reuse=False,
+            acquire_checkout=True,
+            expected_native_dataset_id=state["native_dataset_id"],
+            expected_description_token=state["description"]["token"],
+        )
+    intent["members"][1]["expected_native_dataset_id"] = str(uuid4())
+    with pytest.raises(Conflict, match="snapshot changed"):
+        svc.publish(user, rid, intent, bundle(files))
+    with backend.database.connection() as c:
+        for member in intent["members"]:
+            assert (
+                c.execute(
+                    "SELECT count(*) FROM checkouts WHERE revision_id=? AND released_at IS NULL",
+                    (member["target_revision_id"],),
+                ).fetchone()[0]
+                == 0
+            )
+    intent["members"][1]["expected_native_dataset_id"] = svc.preflight(
+        user, rid, [intent["members"][1]["target_revision_id"]]
+    )[intent["members"][1]["target_revision_id"]]["native_dataset_id"]
+    result = svc.publish(user, rid, intent, bundle(files))
+    assert len(result["held_checkouts"]) == 2
+
+
+def test_v2_preflight_does_not_acquire_checkout(backend):
+    svc, user, rid, intent, _, _ = upload_v2(backend)
+    target = intent["members"][0]["target_revision_id"]
+    backend.revisions.release_checkout(user, target)
+    state = svc.preflight(user, rid, [target])[target]
+    assert state["checkout"] is None
+    assert state["native_dataset_id"] == intent["members"][0]["target_dataset_id"]
+
+
+def test_v2_does_not_release_unrelated_member_checkout(backend):
+    svc, user, rid, intent, files, _ = upload_v2(backend)
+    intent["previous_operation_id"] = None
+    intent["keep_checkout"] = False
+    target = intent["members"][0]["target_revision_id"]
+    lease = backend.revisions.require_checkout_owner(user, target)
+    svc.publish(user, rid, intent, bundle(files))
+    assert backend.revisions.require_checkout_owner(user, target).id == lease.id
+
+
+def test_v2_checkout_race_is_rejected(backend):
+    svc, user, rid, intent, files, _ = upload_v2(backend)
+    member = intent["members"][0]
+    target = member["target_revision_id"]
+    backend.revisions.release_checkout(user, target)
+    state = svc.preflight(user, rid, [target])[target]
+    member.update(
+        reuse=False,
+        acquire_checkout=True,
+        expected_native_dataset_id=state["native_dataset_id"],
+        expected_description_token=state["description"]["token"],
+    )
+    backend.revisions.acquire_checkout(user, target)
+    with pytest.raises(Conflict, match="checkout changed"):
+        svc.publish(user, rid, intent, bundle(files))

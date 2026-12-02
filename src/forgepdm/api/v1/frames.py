@@ -6,7 +6,7 @@ from uuid import UUID
 from zipfile import BadZipFile
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from forgepdm.api.v1.routes import current_user
 from forgepdm.domain.entities import Conflict, Forbidden, NotFound, User
@@ -22,7 +22,36 @@ def capabilities(user: Annotated[User, Depends(current_user)]):
         "adapter": "0.2.1",
         "atomic_frame_members": True,
         "inherit_master_project": True,
+        "atomic_member_checkouts": True,
     }
+
+
+class PreflightRequest(BaseModel):
+    revision_ids: list[UUID] = Field(max_length=1000)
+
+
+@router.post("/revisions/{revision_id}/frame-publication-preflight")
+def preflight(
+    revision_id: UUID,
+    payload: PreflightRequest,
+    request: Request,
+    user: Annotated[User, Depends(current_user)],
+):
+    try:
+        return request.app.state.frame_publication_service.preflight(
+            user, str(revision_id), payload.revision_ids
+        )
+    except (NotFound, Forbidden, Conflict, ValueError) as error:
+        raise HTTPException(
+            404
+            if isinstance(error, NotFound)
+            else 403
+            if isinstance(error, Forbidden)
+            else 409
+            if isinstance(error, Conflict)
+            else 422,
+            str(error),
+        ) from error
 
 
 @router.get("/datasets/{dataset_id}/frame-member-evidence")

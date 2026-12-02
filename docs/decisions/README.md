@@ -56,3 +56,5 @@ as a current release gate without checking the current handoff.
 - [ADR-037: Frozen BOM number formatting](ADR-037-frozen-bom-number-format.md)
 
 - [ADR-038: Exact-source web model previews](ADR-038-web-model-previews.md)
+
+- [ADR-039 — Consolidated frame publication](ADR-039-consolidated-frame-publication.md)

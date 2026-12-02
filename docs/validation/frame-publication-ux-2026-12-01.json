@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-01",
+  "addon": "0.35.0",
+  "backend": "0.7.0",
+  "schema": 23,
+  "backend_tests": 622,
+  "addon_tests": 804,
+  "optional_qt_modules_skipped": 9,
+  "real_qt_tests": 6,
+  "native": {
+    "runtime": "FreeCAD 1.1.4 / Python 3.11 / Qt 6.8.3",
+    "scope": "Separate offscreen process, real FrameForge profiles and repeated link, disposable loopback HTTP server; choices supplied by fixture callbacks",
+    "checks": [
+      "Initial mapping reviewed once; lost response recovered with frozen version-2 intent",
+      "Unchanged Upload has no review or new member datasets",
+      "Single modified member reviewed once and only that member republishes",
+      "Unchanged Check In has no review, preserves pins and releases retained leases"
+    ]
+  },
+  "scale": {
+    "member_count": 1000,
+    "plan_and_dialog_seconds": 6.969
+  },
+  "limits": [
+    "Linux only",
+    "1000-row widget construction approximately seven seconds",
+    "Legacy publications have no retained-checkout enrollment receipt; ownership alone never authorizes releasing their leases"
+  ],
+  "installation": {
+    "backend": "0.7.0",
+    "addon": "0.35.0",
+    "schema": 23,
+    "both_profiles_match_archive": true,
+    "open_documents_preserved": 7,
+    "session_preserved": true
+  },
+  "data_preservation": {
+    "tables_checked": 50,
+    "changed_tables": [],
+    "verified_blobs": 481
+  }
+}

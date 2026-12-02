@@ -68,6 +68,25 @@ class Intent(Strict):
     project_id: UUID | None = None
 
 
+class MemberV2(Member):
+    acquire_checkout: bool = False
+    expected_native_dataset_id: UUID | None = None
+
+
+class IntentV2(Intent):
+    format: int = Field(default=2, ge=2, le=2)
+    members: list[MemberV2] = Field(min_length=1, max_length=1000)
+    previous_operation_id: UUID | None = None
+
+
+def native_dataset(connection, revision_id):
+    row = connection.execute(
+        "SELECT id FROM datasets WHERE revision_id=? AND dataset_type='native_cad' ORDER BY created_at DESC,rowid DESC LIMIT 1",
+        (revision_id,),
+    ).fetchone()
+    return row[0] if row else None
+
+
 class EnlistedDatabase:
     """Connection-scoped service composition. Never commits or changes shared services."""
 
@@ -135,9 +154,42 @@ class FramePublicationService:
                 self.authorization.require_read_revision(user, member["target_revision_id"], c)
             return value
 
+    def preflight(self, user, revision_id, targets):
+        """Read current member fences in one request; never acquire leases."""
+        if len(targets) > 1000:
+            raise ValueError("too many frame members")
+        with self.database.connection() as c:
+            self.authorization.require_edit_revision(user, revision_id, c)
+            descriptions = DescriptionService(
+                EnlistedDatabase(self.database, c), self.authorization, self.revisions
+            )
+            rows = {}
+            for target in dict.fromkeys(str(UUID(str(t))) for t in targets):
+                self.authorization.require_read_revision(user, target, c)
+                revision = c.execute(
+                    "SELECT lifecycle_state FROM item_revisions WHERE id=?", (target,)
+                ).fetchone()
+                if revision is None:
+                    raise NotFound("member revision not found")
+                lease = c.execute(
+                    "SELECT * FROM checkouts WHERE revision_id=? AND released_at IS NULL AND expires_at>?",
+                    (target, datetime.now(UTC).isoformat()),
+                ).fetchone()
+                rows[target] = dict(
+                    lifecycle_state=revision[0],
+                    native_dataset_id=native_dataset(c, target),
+                    description=descriptions.read_in(c, target),
+                    checkout=dict(lease) if lease else None,
+                )
+            return rows
+
     def publish(self, user, revision_id, payload, bundle_source):
         revision_id = str(UUID(revision_id))
-        intent = Intent.model_validate(payload).model_dump(mode="json")
+        intent = (
+            (IntentV2 if payload.get("format", 1) == 2 else Intent)
+            .model_validate(payload)
+            .model_dump(mode="json")
+        )
         encoded = json.dumps(intent, sort_keys=True, separators=(",", ":"), allow_nan=False)
         fingerprint = hashlib.sha256((revision_id + encoded).encode()).hexdigest()
         with self.database.connection() as c:
@@ -382,6 +434,18 @@ class FramePublicationService:
                 auth.require_create_item(user, project)
             descriptions = DescriptionService(db, auth, revisions)
             manifest = {"format": 1, "adapter": "0.2.1", "revision_id": revision_id, "members": []}
+            held = {}
+            prior = None
+            if intent.get("previous_operation_id"):
+                prior_row = c.execute(
+                    "SELECT result_json FROM frame_publications WHERE actor_id=? AND revision_id=? AND operation_id=?",
+                    (user.id, revision_id, intent["previous_operation_id"]),
+                ).fetchone()
+                if prior_row is None:
+                    raise Conflict("previous frame publication receipt is missing")
+                prior = json.loads(prior_row[0])
+                held = {entry["revision_id"]: entry for entry in prior.get("held_checkouts", [])}
+            enrolled = {}
             for member in intent["members"]:
                 rid = member["target_revision_id"]
                 if member["reuse"]:
@@ -450,6 +514,14 @@ class FramePublicationService:
                     ).fetchone()
                     if row[1] != "P":
                         raise Conflict("frame members require P revisions")
+                    if intent["format"] == 2 and member["next_revision"]:
+                        if native_dataset(c, rid) != member["expected_native_dataset_id"]:
+                            raise Conflict("member snapshot changed after review")
+                        if (
+                            descriptions.read_in(c, rid)["token"]
+                            != member["expected_description_token"]
+                        ):
+                            raise Conflict("member description changed after review")
                     if member["next_revision"]:
                         current = c.execute(
                             "SELECT current_revision_id FROM items WHERE id=?", (row[0],)
@@ -461,6 +533,22 @@ class FramePublicationService:
                         )
                         rid = new_revision.id
                     else:
+                        if intent["format"] == 2:
+                            if native_dataset(c, rid) != member["expected_native_dataset_id"]:
+                                raise Conflict("member snapshot changed after review")
+                            if member["acquire_checkout"]:
+                                active = c.execute(
+                                    "SELECT 1 FROM checkouts WHERE revision_id=? AND released_at IS NULL AND expires_at>?",
+                                    (rid, datetime.now(UTC).isoformat()),
+                                ).fetchone()
+                                if active:
+                                    raise Conflict("member checkout changed after review")
+                                checkout = revisions.acquire_checkout(user, rid)
+                                member = {
+                                    **member,
+                                    "expected_checkout_id": checkout.id,
+                                    "expected_checkout_version": checkout.version,
+                                }
                         checkout = publisher._fence(
                             c,
                             user,
@@ -560,11 +648,22 @@ class FramePublicationService:
                     (entry["target_dataset_id"], json.dumps(entry, allow_nan=False)),
                 )
                 manifest["members"].append(entry)
+                enrolled[rid] = dict(revision_id=rid, id=checkout.id, version=checkout.version)
                 if not intent["keep_checkout"]:
                     c.execute(
                         "UPDATE checkouts SET released_at=?,release_reason='checked in',version=version+1 WHERE id=?",
                         (datetime.now(UTC).isoformat(), checkout.id),
                     )
+            # Receipts prove which retained leases belong to this frame operation.
+            # Validate every token before releasing any reused/removed member lease.
+            for rid, lease in held.items():
+                if rid in enrolled:
+                    continue
+                publisher._fence(c, user, rid, lease["id"], lease["version"])
+                if intent["keep_checkout"]:
+                    enrolled[rid] = lease
+                else:
+                    revisions.release_checkout(user, rid, "Frame check-in")
             with files["frame.FCStd"].open("rb") as incoming:
                 if intent["drawing_pages"] is not None:
                     with files["drawings.zip"].open("rb") as drawings:
@@ -647,6 +746,10 @@ class FramePublicationService:
                 "frame": frame,
                 "manifest": manifest,
             }
+            if intent["format"] == 2:
+                result["held_checkouts"] = (
+                    list(enrolled.values()) if intent["keep_checkout"] else []
+                )
             c.execute(
                 "INSERT INTO frame_publications VALUES (?,?,?,?,?,?)",
                 (

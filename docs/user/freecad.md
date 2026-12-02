@@ -267,14 +267,32 @@ earliest active project in which you can create items; projectless masters requi
 administrator access. Existing mapped parts retain their own project assignments.
 
 Create or check out a managed A master, then use **Synchronize FrameForge Members**,
-**Upload**, or **Check In**. Review each part mapping and description. Choose a new
+**Upload**, or **Check In**. Unchanged members reuse their exact published snapshots automatically. Routine Upload/Check In opens a consolidated review only for member or membership changes and decisions; **Synchronize FrameForge Members** always opens it. Review each changed part mapping and description. Choose a new
 P-item, a mapped Working revision, an explicit successor of a Released revision,
 or an exact previously published member snapshot. Existing P revisions can also
 be selected. Reuse requires identical finished geometry, fabrication and material;
 it retains the selected snapshot without acquiring a member checkout. Changed
-existing revisions require owned live checkouts. Repeated internal links share one
+existing revisions require owned live checkouts. The review authorizes acquiring available member checkouts inside the publication transaction; individual checkout prompts are removed. Another user’s checkout blocks an update and is displayed with its owner/expiry. Repeated internal links share one
 part automatically. Independently modeled identical members share a part only
 through the explicit **Share part and material** choice.
+
+The review initially hides unchanged rows; enable **Show unchanged** to include them.
+Hover over the Change column for before/after fabrication evidence. Select rows to
+apply a compatible action or material choice in bulk; a bulk catalog-material
+choice prompts once for the group. Display precision never changes geometry checks.
+Placement-only edits reuse member snapshots; quantity changes and removals require
+review. Removed P-items remain in history. A newer server snapshot or description
+requires explicit mapping review before updating it.
+
+Version-2 publications record retained member checkout tokens in their server
+receipt. A later Check In releases those enrolled leases even when the members
+are reused unchanged. Unrelated checkouts are preserved; a renewed/replaced retained
+lease requires reconciliation rather than silently releasing it. Legacy version-1
+publications have no such enrollment evidence, so unrelated/legacy leases are never
+inferred from ownership alone. All new publications require backend 0.7.0; old
+frozen operations retain their original recovery contract. Definitively rejected
+version-2 publications with no server receipt archive their frozen intent for
+evidence and allow a fresh review on retry; ambiguous failures keep frozen replay.
 
 Persistent identities survive label/PID changes and supported trim/cutout chains.
 Copied identities or grouped members that diverge require explicit reconciliation:

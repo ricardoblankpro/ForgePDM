@@ -79,7 +79,24 @@ def resume(client, path, actor_id, revision_id):
         bundle = ws._safe_path(binding["root"], value["bundle_path"])
         if ws.digest(bundle, client._checkpoint)[0] != value["bundle_hash"]:
             raise ws.WorkspaceError("Frozen frame bundle changed; original intent was preserved")
-        result = client.publish_frame(revision_id, value["intent"], str(bundle))
+        try:
+            result = client.publish_frame(revision_id, value["intent"], str(bundle))
+        except Exception as error:
+            # A definitive v2 rejection rolls back every acquisition. Preserve
+            # the bundle as evidence, but allow a fresh review on the next try.
+            # Ambiguous network failures and all legacy intents keep replaying.
+            if value["intent"].get("format") == 2 and getattr(error, "status", None) in (409, 422):
+                if client.frame_status(revision_id, value["intent"]["operation_id"]) is None:
+                    with ws.locked(binding["root"], client.base_url):
+                        current = pending(client, path, actor_id, revision_id)
+                        if current and current["intent"] == value["intent"]:
+                            journal = binding["directory"] / JOURNAL
+                            journal.rename(
+                                journal.with_name(
+                                    "rejected-" + value["intent"]["operation_id"] + ".json"
+                                )
+                            )
+            raise
     manifest = result.get("manifest", {})
     if (
         result.get("operation_id") != value["intent"]["operation_id"]
@@ -139,6 +156,7 @@ def resume(client, path, actor_id, revision_id):
             byte_size=source_file["byte_size"],
             working_hash=value["intent"]["content_hash"],
             frame_members=manifest,
+            frame_operation_id=result["operation_id"],
         )
         ws._atomic_json(binding["directory"] / ws.MANIFEST, binding["ledger"])
     if not value.get("model_previews"):

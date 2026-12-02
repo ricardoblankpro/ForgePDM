@@ -2427,7 +2427,10 @@ class SynchronizeFrameForgeCommand(Command):
 
         return (
             yield from frame_workflow.workflow(
-                __import__(__name__, fromlist=["*"]), _require_document(), keep_checkout=True
+                __import__(__name__, fromlist=["*"]),
+                _require_document(),
+                keep_checkout=True,
+                force_review=True,
             )
         )
 
