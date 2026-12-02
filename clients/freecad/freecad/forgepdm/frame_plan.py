@@ -25,6 +25,10 @@ def plan(members, previous, states, actor):
             changes = [
                 key for key in FIELDS if member["row"].get(key) != old["fabrication"].get(key)
             ]
+            if member.get("published_equivalent"):
+                changes = []
+            if member.get("material_changed"):
+                changes.append("material snapshot")
             if not member["row"].get("geometry_hash"):
                 changes.append("geometry evidence unavailable")
             membership = {o["occurrence_id"] for o in member["occurrences"]} != {
@@ -40,6 +44,7 @@ def plan(members, previous, states, actor):
             server_changed = description and (
                 description.get("description") != old.get("description")
                 or description.get("material_revision_id") != old.get("material_revision_id")
+                or description.get("physical_material") != old.get("physical_material")
             )
             if state.get("native_dataset_id") != old["target_dataset_id"] or server_changed:
                 status = "Server changed — review mapping"

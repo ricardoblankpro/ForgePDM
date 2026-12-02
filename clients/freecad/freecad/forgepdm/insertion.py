@@ -122,11 +122,7 @@ def member_placement(original):
     is_frame = any(
         frameforge.kind(obj) in ("profile", "trim", "cutout") for obj in document.Objects
     )
-    return (
-        original.getGlobalPlacement()
-        if is_frame and hasattr(original, "getGlobalPlacement")
-        else original.Placement
-    )
+    return frameforge.occurrence_placement(original) if is_frame else original.Placement
 
 
 def source_members(document):

@@ -203,3 +203,7 @@ BOM identity, save/reopen, exact references and visually checked PDF output.
 
 - [Checkout isolation, local generations, structural reconciliation, native HTTP graph publication and cancellation](managed-sessions-2026-11-24.json)
 - [Final checks, installed upgrade and authorized A000004 working-copy update](managed-sessions-installed-2026-11-25.json)
+
+## Identical finished frame members
+
+- [Native congruence, grouped publication, recovery and local installation](frame-member-grouping-2026-12-01.json)

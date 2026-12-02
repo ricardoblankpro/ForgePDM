@@ -6,8 +6,8 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.35.0**
-- Backend package: **0.7.0**
+- Addon: **0.36.0**
+- Backend package: **0.8.0**
 - Database schema: **23**
 
 Versions are independent. The backend/server is AGPL-3.0-or-later and the
@@ -65,6 +65,50 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## Identical finished frame members — 2026-12-01
+
+Addon **0.36.0** and backend **0.8.0** add automatic grouping before P-numbering.
+New equivalent finished solids share one reviewed P-item/quantity; Keep separate
+persists, material choices recalculate proposals, and several matching published
+parts require target selection. Existing P-numbers never merge automatically;
+P000018/P000020 remain separate. Automatic reuse searches only the current frame.
+
+The native client verifies proper rigid congruence with topology, principal/analytic
+axes, symmetric alternatives, bidirectional Booleans and boundary checks at
+0.000001 mm. Fabrication lengths within 0.001 mm are compatible only after geometry
+verification. Section, exact M revision and captured physical properties must match.
+Exact serialized hashes, per-occurrence fabrication and part-to-occurrence transforms
+remain distinct evidence. Diverging automatic groups split; unchanged subsets retain
+their published identities. If all subsets changed, choose the identity keeper.
+Legacy manual groups retain explicit reconciliation.
+
+Capability-gated intents 3/manifests 2 use the existing atomic publication and checkout
+transaction. The backend remains CAD-free; intents 1/2, manifests 1, fingerprints and
+frozen recovery remain supported. Schema **23** is unchanged. EBOM synchronization and
+drawing refresh remain explicit. See [workflow](docs/user/freecad.md#frameforge-frames-and-fabricated-members)
+and [ADR-040](docs/decisions/ADR-040-identical-frame-members.md).
+
+Validation: **640 backend**, **817 addon** tests pass (nine optional Qt modules
+skipped), **eight real Qt** mapping tests and **23 Node** tests pass. Isolated native
+FreeCAD/FrameForge HTTP acceptance covers grouped numbering, material regrouping,
+Keep separate, multiple targets, cancellation, splitting, lost-response replay,
+quantity/mass, revision copies, historical retrieval, rigid insertion, balloons and
+PDF publication. Native negatives reject reflection-only matches, changed machining,
+a 0.000005 mm intentional length change, invalid solids and failed Booleans. The
+1000-solid candidate filter completes in approximately **1.8 seconds**, leaving one
+alignment candidate. Unsupported/uncertain comparisons remain separate; symmetric
+frame searches and large Qt reviews can be slower.
+
+Both installed profiles match the validated archive; backend 0.8.0/schema 23 and the
+running GUI addon 0.36.0 expose the grouping capability. A read-only installed check
+confirms P000018/P000020 equivalence while retaining both existing identities. Seven
+open documents retain exact bytes, object states, labels and modified flags. All
+**50 original tables** and **501 unique blob hashes** are unchanged; SQLite integrity
+and foreign keys pass. Original profiles, document copies and a verified matched
+server backup are retained under `var/backups/before-frame-member-grouping-2026-12-01`.
+No production CAD publication, P-item consolidation, EBOM update or drawing refresh
+was performed. See [dated evidence](docs/validation/frame-member-grouping-2026-12-01.json).
 
 ## Frame publication UX — 2026-12-01
 

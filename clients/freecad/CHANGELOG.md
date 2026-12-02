@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.36.0 — Identical finished frame members
+
+- Automatically group new congruent finished members before P-numbering, with quantity, occurrence evidence and Keep separate review.
+- Reuse identical published parts only within the current frame; multiple matches require a target choice and existing P-numbers never merge automatically.
+- Preserve exact geometry hashes, pinned material properties and proper occurrence transforms in version-3 intents/version-2 manifests; retain legacy recovery.
+- Split diverging automatic groups while unchanged members retain their published identity. EBOM and drawing updates remain explicit.
+- Requires backend 0.8.0 capability; schema 23 is unchanged.
+
 ## 0.35.0 — Consolidated frame publication
 
 - Reuse unchanged member snapshots automatically; review changed membership and explicit synchronization together.

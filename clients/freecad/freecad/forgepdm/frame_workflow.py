@@ -8,8 +8,6 @@ from . import cad, frameforge as ff, frame_transfer, workspace as ws
 from .jobs import Request
 from .session import Session
 
-_REVIEW_CHOICES = {}
-
 
 def is_frame(document):
     metadata = document.getObject("ForgePDM_Metadata")
@@ -37,6 +35,189 @@ def choose_revision(c, client, series, title):
         args=(item["id"],),
     )
     return revision
+
+
+def _grouped_choices(
+    c,
+    client,
+    document,
+    report,
+    identities,
+    previous,
+    states,
+    actor,
+    *,
+    force_review,
+    keep_checkout,
+    removed,
+):
+    import json
+    from . import frame_geometry, frame_grouping, frame_plan
+    from .frameforge_ui import FrameForgeMapping
+
+    binding = ws.binding(document.FileName, client.base_url, require_uploaded=False)
+    cache = binding["root"] / ".forgepdm/frame-comparisons"
+    cache.mkdir(parents=True, exist_ok=True)
+    paths, published = {}, {}
+    for mid, old in previous.items():
+        path = cache / (old["target_file_id"] + ".FCStd")
+        if not path.is_file() or ws.digest(path) != (old["content_hash"], old["byte_size"]):
+            yield Request(
+                "Verifying exact published member geometry…",
+                client.download_file,
+                (old["target_file_id"], str(path), old["content_hash"], old["byte_size"]),
+            )
+        published[mid] = frame_geometry.snapshot_shape(path)
+        paths[mid] = path
+    meta = c._require_metadata(document)
+    decisions = json.loads(getattr(meta, "PDMFrameGrouping", "{}"))
+    proposals = frame_grouping.Proposals(
+        document, report, identities, previous, published, decisions
+    )
+    proposals.paths = paths
+    remembered = {}
+    while True:
+        groups, unresolved = proposals.build()
+        if unresolved:
+            for mid, partitions in unresolved:
+                labels = [
+                    "Retain {} for {} ({})".format(
+                        previous[mid]["item_number"],
+                        p[0]["row"]["label"],
+                        p[0]["row"]["object_name"],
+                    )
+                    for p in partitions
+                ]
+                answer = c.ask_choice(
+                    "Choose the subset retaining the P-item",
+                    "Every subset differs from the published part. Choose the subset that retains its identity; the others become new P-items.",
+                    labels + ["Cancel"],
+                    "Cancel",
+                )
+                if answer not in labels:
+                    return None
+                proposals.retain[mid] = partitions[labels.index(answer)][0]["occurrence_id"]
+            continue
+        for group in groups:
+            group["resolved_material"] = proposals._material(group["atoms"][0])
+            old = previous.get(group["member_id"])
+            group["material_changed"] = bool(
+                old and group["resolved_material"] != proposals._old_material(old)
+            )
+        removed = [m for mid, m in previous.items() if mid not in {g["member_id"] for g in groups}]
+        planned = frame_plan.plan(groups, previous, states, actor)
+        choices = frame_plan.choices(planned)
+        show = force_review or removed or any(p["status"] != "Unchanged" for p in planned)
+        if show:
+            dialog = FrameForgeMapping(
+                c._main_window(),
+                groups,
+                previous,
+                planned=planned,
+                removed=removed,
+                action="Synchronize" if force_review else "Upload" if keep_checkout else "Check In",
+            )
+            for m, description, target, material, _ in dialog.rows:
+                saved = remembered.get(m["grouping"]["representative_occurrence_id"])
+                if saved and saved["member"]["member_id"] == m["member_id"]:
+                    description.setText(saved["description"])
+                    if not m.get("material_changed") and not (
+                        (m.get("requires_target_choice") or len(m.get("matching_targets", [])) > 1)
+                        and not saved["member"].get("matching_targets")
+                    ):
+                        index = target.findData(saved["target"])
+                        if index >= 0:
+                            target.setCurrentIndex(index)
+            try:
+                accepted = c.execute_dialog(dialog)
+                if not accepted:
+                    return None
+                choices = dialog.choices()
+                for choice in choices:
+                    remembered[choice["member"]["grouping"]["representative_occurrence_id"]] = (
+                        choice
+                    )
+                if dialog.separate_members:
+                    for group in dialog.separate_members:
+                        proposals.keep_separate(group)
+                    force_review = True
+                    continue
+            finally:
+                dialog.deleteLater()
+        changed = False
+        material_choices = {}
+        for choice in choices:
+            group = choice["member"]
+            if choice["target"] == "choose_match":
+                raise ws.WorkspaceError("Choose the matching published P-item or Keep separate")
+            if choice["target"].startswith("join:"):
+                proposals.targets[group["atoms"][0]["occurrence_id"]] = choice["target"].split(
+                    ":", 1
+                )[1]
+                changed = True
+            elif choice["target"] == "new" and group.get("matching_targets"):
+                proposals.keep_separate(group)
+                changed = True
+            material = group["resolved_material"]
+            if choice["material"] == "select" and choice["target"] != "reuse":
+                bulk = choice.get("material_group")
+                selected = material_choices.get(bulk) if bulk is not None else None
+                if selected is None:
+                    selected = yield from choose_revision(c, client, "M", "Frame member material")
+                if selected is None:
+                    return None
+                if bulk is not None:
+                    material_choices[bulk] = selected
+                description = yield Request(
+                    "Freezing grouping material properties…",
+                    client.get_description,
+                    (selected["id"],),
+                )
+                material = dict(
+                    material_revision_id=selected["id"],
+                    physical_material=description.get("physical_material"),
+                )
+            elif choice["material"] == "none" and choice["target"] != "reuse":
+                material = dict(material_revision_id=None, physical_material=None)
+            for atom in group["atoms"]:
+                oid = atom["occurrence_id"]
+                if proposals.materials[oid] != material:
+                    proposals.materials[oid] = material
+                    changed = True
+        if changed:
+            refreshed, unresolved = proposals.build()
+
+            def structure(values):
+                return [
+                    (
+                        g["member_id"],
+                        [o["occurrence_id"] for o in g["occurrences"]],
+                        g["published_equivalent"],
+                        [m["member_id"] for m in g.get("matching_targets", [])],
+                    )
+                    for g in values
+                ]
+
+            if unresolved or structure(refreshed) != structure(groups):
+                force_review = True
+                continue
+            by_mid = {g["member_id"]: g for g in refreshed}
+            for choice in choices:
+                group = by_mid[choice["member"]["member_id"]]
+                group["resolved_material"] = proposals._material(group["atoms"][0])
+                old = previous.get(group["member_id"])
+                group["material_changed"] = bool(
+                    old and group["resolved_material"] != proposals._old_material(old)
+                )
+                choice["member"] = group
+                choice["material"] = (
+                    "resolved" if group["resolved_material"]["material_revision_id"] else "none"
+                )
+            groups = refreshed
+        for group in groups:
+            for occurrence in group["occurrences"]:
+                identities[occurrence["object_name"]]["member_id"] = group["member_id"]
+        return choices, proposals
 
 
 def workflow(c, document, *, keep_checkout, force_review=False):
@@ -90,10 +271,11 @@ def workflow(c, document, *, keep_checkout, force_review=False):
         )
         if not pending["intent"]["keep_checkout"]:
             c.tree_observer.revoke_revision(rid)
-        _REVIEW_CHOICES.pop((client.base_url, actor, rid, path), None)
         return result
     if not meta.ItemNumber.startswith("A"):
         raise ws.WorkspaceError("A FrameForge master must be a managed A-item")
+    if not capability.get("rigid_member_grouping"):
+        raise ws.WorkspaceError("Update the ForgePDM backend for version-3 frame member grouping")
     yield from c._editable(client, meta)
     checkout = yield from c._authorize_tree_labels(client, document)
     report = ff.inspect(document)
@@ -166,72 +348,32 @@ def workflow(c, document, *, keep_checkout, force_review=False):
     old = ff.manifest(document)
     if not capability.get("atomic_member_checkouts"):
         raise ws.WorkspaceError("Update the ForgePDM backend for consolidated frame publication")
-    from . import frame_plan
-    from .frameforge_ui import FrameForgeMapping
-
     previous = {m["member_id"]: m for m in old["members"]} if old else {}
     states = yield Request(
         "Checking frame member states…",
         client.frame_preflight,
         (rid, [m["target_revision_id"] for m in previous.values()]),
     )
-    planned = frame_plan.plan(list(members.values()), previous, states, actor)
     removed = [m for mid, m in previous.items() if mid not in members]
-    choices = frame_plan.choices(planned)
-    cache_key = (client.base_url, actor, rid, path)
-    signature = repr((report, old))
-    cached = _REVIEW_CHOICES.get(cache_key)
-    if force_review or removed or cached or any(p["status"] != "Unchanged" for p in planned):
-        dialog = FrameForgeMapping(
-            c._main_window(),
-            list(members.values()),
-            previous,
-            planned=planned,
-            removed=removed,
-            action="Synchronize" if force_review else "Upload" if keep_checkout else "Check In",
-        )
-        if cached and cached[0] == signature:
-            for widgets, saved in zip(dialog.rows, cached[1]):
-                _, description, target, material, _ = widgets
-                description.setText(saved["description"])
-                for widget, key in ((target, "target"), (material, "material")):
-                    index = widget.findData(saved[key])
-                    if index >= 0:
-                        widget.setCurrentIndex(index)
-        try:
-            if not c.execute_dialog(dialog):
-                return None
-            choices = dialog.choices()
-            _REVIEW_CHOICES[cache_key] = (signature, choices)
-        finally:
-            dialog.deleteLater()
+    reviewed = yield from _grouped_choices(
+        c,
+        client,
+        document,
+        report,
+        identities,
+        previous,
+        states,
+        actor,
+        force_review=force_review,
+        keep_checkout=keep_checkout,
+        removed=removed,
+    )
+    if reviewed is None:
+        return None
+    choices, proposals = reviewed
     selected = []
-    material_choices = {}
-    resolved_groups = {}
     for choice in choices:
         member = choice["member"]
-        if choice["target"].startswith("group:"):
-            leader = resolved_groups[choice["target"].split(":", 1)[1]]
-            a, b = member["row"], leader["fabrication"]
-            keys = (
-                "geometry_hash",
-                "family",
-                "size",
-                "finished_length_mm",
-                "cut_angle_a",
-                "cut_angle_b",
-                "has_cutout",
-                "finished_volume_mm3",
-            )
-            if not a.get("geometry_hash") or any(a.get(k) != b.get(k) for k in keys):
-                raise ws.WorkspaceError(
-                    "Only members with identical finished geometry and fabrication data can share a part"
-                )
-            for occurrence in member["occurrences"]:
-                identities[occurrence["object_name"]]["member_id"] = leader["member_id"]
-            leader["occurrences"].extend(member["occurrences"])
-            resolved_groups[member["member_id"]] = leader
-            continue
         target = None
         reuse_data = choice["previous"] if choice["target"] == "reuse" else None
         next_revision = choice["target"] == "next"
@@ -269,6 +411,43 @@ def workflow(c, document, *, keep_checkout, force_review=False):
                     raise ws.WorkspaceError(
                         "The selected snapshot is not a published FrameForge member; choose a part revision to update instead"
                     )
+                from . import frame_geometry
+
+                binding = ws.binding(document.FileName, client.base_url, require_uploaded=False)
+                selected_path = (
+                    binding["root"]
+                    / ".forgepdm/frame-comparisons"
+                    / (reuse_data["target_file_id"] + ".FCStd")
+                )
+                yield Request(
+                    "Verifying selected published geometry…",
+                    client.download_file,
+                    (
+                        reuse_data["target_file_id"],
+                        str(selected_path),
+                        reuse_data["content_hash"],
+                        reuse_data["byte_size"],
+                    ),
+                )
+                shape = frame_geometry.snapshot_shape(selected_path)
+                if member["resolved_material"] != proposals._old_material(reuse_data):
+                    raise ws.WorkspaceError(
+                        "Selected member has different material evidence; reconcile the material choice first"
+                    )
+                member["reference_row"], member["reference_shape"] = (
+                    reuse_data["fabrication"],
+                    shape,
+                )
+                proposals._occurrences(member)
+                member["grouping"]["mode"] = "manual"
+                proposals.paths[member["member_id"]] = selected_path
+        if reuse_data is None:
+            # A new/updated dataset is staged from the deterministic current
+            # representative, even when its group previously reused a snapshot.
+            atom = min(member["atoms"], key=lambda a: a["occurrence_id"])
+            member["row"] = member["reference_row"] = atom["row"]
+            member["reference_shape"] = proposals.shapes[atom["row"]["feature_name"]]
+            proposals._occurrences(member)
         data = dict(
             member_id=member["member_id"],
             occurrences=member["occurrences"],
@@ -280,15 +459,18 @@ def workflow(c, document, *, keep_checkout, force_review=False):
             target_file_id=reuse_data["target_file_id"] if reuse_data else None,
             material_revision_id=None,
             material_token=None,
-            keep_material_snapshot=choice["material"] == "keep"
-            and choice["target"] in ("mapped", "next"),
+            keep_material_snapshot=choice["material"] in ("keep", "resolved")
+            and choice["target"] in ("mapped", "next")
+            and not member.get("material_changed"),
             expected_checkout_id=None,
             expected_checkout_version=None,
             expected_description_token=None,
             acquire_checkout=False,
             expected_native_dataset_id=None,
-            volume_mm3=member["row"]["finished_volume_mm3"],
-            fabrication=member["row"],
+            volume_mm3=member["reference_row"]["finished_volume_mm3"],
+            fabrication=member["reference_row"],
+            grouping=member["grouping"],
+            physical_material=member["resolved_material"]["physical_material"],
         )
         if not data["description"]:
             raise ws.WorkspaceError("Every fabricated part requires a description")
@@ -329,16 +511,8 @@ def workflow(c, document, *, keep_checkout, force_review=False):
             data["material_revision_id"] = reuse_data["material_revision_id"]
         elif choice["material"] == "keep":
             data["material_revision_id"] = choice["previous"]["material_revision_id"]
-        elif choice["material"] == "select":
-            group = choice.get("material_group")
-            material = material_choices.get(group) if group is not None else None
-            if material is None:
-                material = yield from choose_revision(c, client, "M", "Frame member material")
-            if material is None:
-                return None
-            if group is not None:
-                material_choices[group] = material
-            data["material_revision_id"] = material["id"]
+        elif choice["material"] == "resolved":
+            data["material_revision_id"] = member["resolved_material"]["material_revision_id"]
         if data["material_revision_id"]:
             material = yield Request(
                 "Freezing selected material description…",
@@ -347,7 +521,6 @@ def workflow(c, document, *, keep_checkout, force_review=False):
             )
             data["material_token"] = material["token"]
         selected.append(data)
-        resolved_groups[member["member_id"]] = data
     from . import automatic_drawings
 
     if (
@@ -380,6 +553,9 @@ def workflow(c, document, *, keep_checkout, force_review=False):
         if "PDMFrameGroups" not in meta.PropertiesList:
             meta.addProperty("App::PropertyString", "PDMFrameGroups", "ForgePDM")
         meta.PDMFrameGroups = __import__("json").dumps(registry, sort_keys=True)
+        if "PDMFrameGrouping" not in meta.PropertiesList:
+            meta.addProperty("App::PropertyString", "PDMFrameGrouping", "ForgePDM")
+        meta.PDMFrameGrouping = proposals.serialize_decisions()
         document.commitTransaction()
     except BaseException:
         document.abortTransaction()
@@ -415,7 +591,25 @@ def workflow(c, document, *, keep_checkout, force_review=False):
         raise ws.WorkspaceError("Frame source changed while freezing publication")
     previews = {}
     for member in selected:
-        row = current_rows[member["occurrences"][0]["object_name"]]
+        row = current_rows[
+            next(
+                o["object_name"]
+                for o in member["occurrences"]
+                if o["occurrence_id"] == member["grouping"]["representative_occurrence_id"]
+            )
+        ]
+        if member["reuse"]:
+            source = proposals.paths.get(member["member_id"])
+            if source is None:
+                raise ws.WorkspaceError(
+                    "Reused member must belong to the frame's exact published mappings"
+                )
+            target_path = directory / "members" / (member["member_id"] + ".FCStd")
+            shutil.copyfile(source, target_path)
+            member.update(
+                content_hash=ws.digest(target_path)[0], byte_size=ws.digest(target_path)[1]
+            )
+            continue
         staged = ff.stage_member(
             document,
             row,
@@ -464,7 +658,7 @@ def workflow(c, document, *, keep_checkout, force_review=False):
             "Frame changed while preparing publication; no bundle was submitted"
         )
     intent = dict(
-        format=2,
+        format=3,
         previous_operation_id=binding["entry"].get("frame_operation_id"),
         adapter=ff.VERSION,
         operation_id=str(uuid4()),
@@ -518,7 +712,6 @@ def workflow(c, document, *, keep_checkout, force_review=False):
     )
     if not keep_checkout:
         c.tree_observer.revoke_revision(rid)
-    _REVIEW_CHOICES.pop(cache_key, None)
     c.information(
         "ForgePDM",
         "Frame and {} fabricated member part(s) published. Review engineering BOM synchronization separately.".format(

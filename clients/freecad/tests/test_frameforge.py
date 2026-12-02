@@ -193,3 +193,21 @@ def test_consumed_native_skeleton_sketch_is_authoring_not_a_bom_member(custom_pr
         report = ff.inspect(doc)
         assert report["authoring"] == ["Beam", "Skeleton"]
         assert [m["object_name"] for m in report["members"]] == ["Beam"]
+
+
+@pytest.mark.parametrize("scale", [2, -1])
+def test_scaled_or_reflected_links_cannot_claim_rigid_occurrence_evidence(scale):
+    doc = NS(Objects=[])
+    base = feature(doc, "Beam")
+    doc.Objects.append(
+        NS(
+            TypeId="App::Link",
+            Name="Scaled",
+            Label="Scaled",
+            LinkedObject=base,
+            Document=doc,
+            Scale=scale,
+        )
+    )
+    with pytest.raises(ff.WorkspaceError, match="Scaled or mirrored"):
+        ff.inspect(doc)

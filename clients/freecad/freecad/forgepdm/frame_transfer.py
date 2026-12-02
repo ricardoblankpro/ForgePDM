@@ -85,7 +85,10 @@ def resume(client, path, actor_id, revision_id):
             # A definitive v2 rejection rolls back every acquisition. Preserve
             # the bundle as evidence, but allow a fresh review on the next try.
             # Ambiguous network failures and all legacy intents keep replaying.
-            if value["intent"].get("format") == 2 and getattr(error, "status", None) in (409, 422):
+            if value["intent"].get("format") in (2, 3) and getattr(error, "status", None) in (
+                409,
+                422,
+            ):
                 if client.frame_status(revision_id, value["intent"]["operation_id"]) is None:
                     with ws.locked(binding["root"], client.base_url):
                         current = pending(client, path, actor_id, revision_id)
@@ -123,7 +126,7 @@ def resume(client, path, actor_id, revision_id):
         raise ws.WorkspaceError("Published frame contains duplicate member identities")
     for expected in value["intent"]["members"]:
         actual = by_member[expected["member_id"]]
-        for field in ("occurrences", "fabrication"):
+        for field in ("occurrences", "fabrication", "grouping"):
             if field in expected and actual.get(field) != expected[field]:
                 raise ws.WorkspaceError("Published member evidence differs from frozen intent")
         if (

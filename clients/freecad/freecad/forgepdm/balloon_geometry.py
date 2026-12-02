@@ -43,9 +43,11 @@ def components(view):
             shape = getattr(obj, "Shape", None)
             if shape is not None and not shape.isNull():
                 shape = shape.copy()
-                if hasattr(obj, "getGlobalPlacement"):
+                if hasattr(obj, "Placement"):
+                    from . import frameforge
+
                     shape.Placement = (
-                        obj.getGlobalPlacement()
+                        frameforge.occurrence_placement(obj)
                         .multiply(obj.Placement.inverse())
                         .multiply(shape.Placement)
                     )

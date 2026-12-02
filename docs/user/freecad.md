@@ -248,7 +248,8 @@ use a filename as the document heading; managed opening reapplies PDM identity.
 
 ## FrameForge frames and fabricated members
 
-Requires FrameForge **0.2.1**, addon **0.32.1**, and backend **0.5.1** or later.
+Requires FrameForge **0.2.1**, addon **0.36.0**, and backend **0.8.0** or later
+for automatic identical-member numbering.
 Install FrameForge separately. The native frame is the editable **A-item master**;
 finished manufactured members are **P-item geometric snapshots**. Keep skeletons,
 custom sections, trims and cutting dependencies in the master. Editing a retrieved
@@ -272,9 +273,28 @@ P-item, a mapped Working revision, an explicit successor of a Released revision,
 or an exact previously published member snapshot. Existing P revisions can also
 be selected. Reuse requires identical finished geometry, fabrication and material;
 it retains the selected snapshot without acquiring a member checkout. Changed
-existing revisions require owned live checkouts. The review authorizes acquiring available member checkouts inside the publication transaction; individual checkout prompts are removed. Another user’s checkout blocks an update and is displayed with its owner/expiry. Repeated internal links share one
-part automatically. Independently modeled identical members share a part only
-through the explicit **Share part and material** choice.
+existing revisions require owned live checkouts. The review authorizes acquiring available member checkouts inside the publication transaction; individual checkout prompts are removed. Another user’s checkout blocks an update and is displayed with its owner/expiry. New unnumbered members with equivalent finished solids automatically share one
+proposed P-item. Each review row shows its quantity, member occurrences and match
+reason. Select a grouped row and choose **Keep separate** to give its independent
+features separate identities; that override persists in the saved master. Repeated
+links remain occurrences of their source feature. Change material choices on the
+separated rows when only some occurrences need a different material.
+
+Grouping compares the final solids after machining, section specification, exact
+M revision and captured physical properties. Unassigned members may group together;
+assigned and unassigned members cannot. Rotation and translation are allowed;
+reflection and scaling are excluded. Topology, bidirectional solid comparison and
+boundary checks use a fixed **0.000001 mm** geometric tolerance. Reported fabrication
+lengths may differ by at most **0.001 mm**, after solid equivalence is established.
+Length, mass and display rounding never prove equivalence. Unsupported or uncertain
+comparisons keep members separate.
+
+New members may join an identical published P-item in this frame after materials
+are resolved. Several matching published P-items require choosing the target or
+Keep separate. Existing P-numbers never merge automatically; P000018/P000020 keep
+their existing identities. There is no cross-frame automatic catalog search.
+Material changes recalculate proposals before submission; changed group membership
+opens the review again. Cancellation before submission assigns no new identities.
 
 The review initially hides unchanged rows; enable **Show unchanged** to include them.
 Hover over the Change column for before/after fabrication evidence. Select rows to
@@ -284,20 +304,25 @@ Placement-only edits reuse member snapshots; quantity changes and removals requi
 review. Removed P-items remain in history. A newer server snapshot or description
 requires explicit mapping review before updating it.
 
-Version-2 publications record retained member checkout tokens in their server
+Version-2 and version-3 publications record retained member checkout tokens in their server
 receipt. A later Check In releases those enrolled leases even when the members
 are reused unchanged. Unrelated checkouts are preserved; a renewed/replaced retained
 lease requires reconciliation rather than silently releasing it. Legacy version-1
 publications have no such enrollment evidence, so unrelated/legacy leases are never
-inferred from ownership alone. All new publications require backend 0.7.0; old
+inferred from ownership alone. New version-3 publications require backend 0.8.0; old
 frozen operations retain their original recovery contract. Definitively rejected
-version-2 publications with no server receipt archive their frozen intent for
+version-2/version-3 publications with no server receipt archive their frozen intent for
 evidence and allow a fresh review on retry; ambiguous failures keep frozen replay.
 
 Persistent identities survive label/PID changes and supported trim/cutout chains.
-Copied identities or grouped members that diverge require explicit reconciliation:
-select the affected finished occurrences and run synchronization to assign them
-independent identities. Removed members disappear from the next frame manifest;
+Automatic groups that diverge propose separate subsets. Members still equivalent
+to the pinned published part retain its P-number; differing subsets become new
+P-items. If every subset changed, choose which retains the existing identity.
+Manually grouped legacy members and copied identities retain explicit reconciliation:
+select the affected finished occurrences and synchronize to assign independent
+identities. Exact occurrence fabrication evidence and representative-to-occurrence
+rigid transforms are retained in version-2 manifests; exact geometry hashes and
+historical publications are preserved. Removed members disappear from the next frame manifest;
 previous parts and publications remain available. Review the EBOM removal separately.
 
 Select an exact M catalog material explicitly; generic FrameForge material text

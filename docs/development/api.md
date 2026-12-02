@@ -186,6 +186,27 @@ Member records include persistent member/occurrence identities and placements,
 geometry hash/size/volume/fabrication, explicit P target/action, checkout and description
 tokens where applicable, and explicit M revision/token and snapshot-preservation choice.
 
+Backend 0.8.0 adds `rigid_member_grouping: true`, `intent_versions: [1,2,3]` and
+`manifest_versions: [1,2]`. New clients require that capability before new grouping;
+frozen legacy operations keep their original models, normalization and fingerprints.
+Intent 3 extends intent 2 with required member `physical_material` and `grouping`
+(mode `automatic`, `manual` or `keep_separate`, representative occurrence UUID and
+reason). Each occurrence has its original `fabrication`, material revision/physical
+snapshot, proper-rigid `alignment`, composed `part_transform`, and comparison evidence
+(`rigid-solid-v1`, tolerance `0.000001`, exact reference/candidate geometry hashes,
+topology counts, bidirectional difference volumes, numerical volume allowance and
+boundary verification). Matrices are row-major homogeneous 4×4 values:
+`part_transform = placement × alignment`. They map exact pinned part geometry into
+that occurrence in the master. The member fabrication describes the staged or reused
+representative; occurrence fabrication must never be replaced with it.
+
+FreeCAD verifies congruence. The CAD-free backend checks structure, proper matrices,
+composition, identity, section/length/material consistency, exact pins and permissions.
+Automatic reuse is limited to the current frame lineage, and automatic groups cannot
+merge occurrences belonging to different existing P-items. New/changed groups are
+committed through the existing atomic transaction; no schema migration is introduced.
+See [ADR-040](../decisions/ADR-040-identical-frame-members.md).
+
 The ZIP contains exactly `frame.FCStd`, `members/{member_id}.FCStd` per member and
 optional `drawings.zip` using the existing PDF bundle contract. It is bounded to
 1 GiB uncompressed and the configured upload limit. Each derived file contains one
@@ -195,8 +216,8 @@ never bypass authorization, project membership, lifecycle or checkout fencing.
 
 `GET /revisions/{id}/frame-publications/{operation_id}` returns the committed receipt
 or 404. Replay accepts identical intent only. Receipts include the master check-in
-result and format-1 member manifest with exact member/source revision/dataset/file
-pins. `GET /datasets/{id}/frame-members` returns that snapshot's manifest or null;
+result and versioned member manifest with exact member/source revision/dataset/file
+pins (format 1 for legacy intents, format 2 for intent 3). `GET /datasets/{id}/frame-members` returns that snapshot's manifest or null;
 `GET /datasets/{id}/frame-member-evidence` returns immutable derived-member evidence
 or null. Configuration manifests add optional `frame_members` separately from
 external references; readers recheck member permissions. Reuse selects exact prior

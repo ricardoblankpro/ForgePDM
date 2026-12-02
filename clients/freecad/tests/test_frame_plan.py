@@ -50,3 +50,14 @@ def test_server_change_requires_review_and_conflict_identifies_other_owner():
     member["row"]["geometry_hash"] = "changed"
     states["r"]["checkout"] = dict(user_id="other")
     assert plan([member], old, states, "u")[0]["status"].startswith("Blocked")
+
+
+def test_physical_snapshot_change_requires_mapping_review():
+    member, old, states = case()
+    old["m"].update(
+        description="Steel", material_revision_id="M", physical_material=dict(density="7800")
+    )
+    states["r"]["description"] = dict(
+        description="Steel", material_revision_id="M", physical_material=dict(density="7900")
+    )
+    assert plan([member], old, states, "u")[0]["status"].startswith("Server changed")

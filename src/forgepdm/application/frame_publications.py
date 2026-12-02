@@ -2,16 +2,18 @@
 
 import hashlib
 import json
+import math
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Literal
 from uuid import UUID, uuid5
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from forgepdm.application.authorization import AuthorizationService
 from forgepdm.application.checkins import CheckInService
@@ -77,6 +79,115 @@ class IntentV2(Intent):
     format: int = Field(default=2, ge=2, le=2)
     members: list[MemberV2] = Field(min_length=1, max_length=1000)
     previous_operation_id: UUID | None = None
+
+
+class Comparison(Strict):
+    algorithm: Literal["rigid-solid-v1"]
+    tolerance_mm: Literal[0.000001]
+    reference_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    candidate_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    topology: list[int] = Field(min_length=6, max_length=6)
+    difference_volumes_mm3: list[float] = Field(min_length=2, max_length=2)
+    volume_tolerance_mm3: float = Field(gt=0)
+    boundary_verified: Literal[True]
+
+
+def rigid_matrix(value):
+    if len(value) != 16 or not all(math.isfinite(v) for v in value):
+        raise ValueError("invalid rigid transform")
+    if any(abs(value[12 + i] - target) > 1e-10 for i, target in enumerate((0, 0, 0, 1))):
+        raise ValueError("invalid homogeneous transform")
+    rows = [value[i * 4 : i * 4 + 3] for i in range(3)]
+    if any(
+        abs(sum(a * b for a, b in zip(rows[i], rows[j])) - int(i == j)) > 1e-9
+        for i in range(3)
+        for j in range(3)
+    ):
+        raise ValueError("transform contains scaling or shear")
+    a, b, c = rows
+    det = (
+        a[0] * (b[1] * c[2] - b[2] * c[1])
+        - a[1] * (b[0] * c[2] - b[2] * c[0])
+        + a[2] * (b[0] * c[1] - b[1] * c[0])
+    )
+    if abs(det - 1) > 1e-9:
+        raise ValueError("transform contains reflection")
+
+
+class OccurrenceV3(Occurrence):
+    fabrication: dict
+    alignment: list[float] = Field(min_length=16, max_length=16)
+    part_transform: list[float] = Field(min_length=16, max_length=16)
+    comparison: Comparison
+    material_revision_id: UUID | None
+    physical_material: dict | None
+
+
+class Grouping(Strict):
+    mode: Literal["automatic", "manual", "keep_separate"]
+    representative_occurrence_id: UUID
+    reason: str = Field(min_length=1, max_length=1000)
+
+
+class MemberV3(MemberV2):
+    occurrences: list[OccurrenceV3] = Field(min_length=1, max_length=10000)
+    grouping: Grouping
+    physical_material: dict | None
+
+    @model_validator(mode="after")
+    def evidence(self):
+        if self.grouping.representative_occurrence_id not in {
+            o.occurrence_id for o in self.occurrences
+        }:
+            raise ValueError("group representative is missing")
+        required = {"family", "size", "geometry_hash", "finished_length_mm", "finished_volume_mm3"}
+        if self.material_revision_id is None and self.physical_material is not None:
+            raise ValueError("unassigned member cannot carry assigned material properties")
+        for row in [self.fabrication] + [o.fabrication for o in self.occurrences]:
+            if not required.issubset(row) or len(json.dumps(row, allow_nan=False)) > 32000:
+                raise ValueError("invalid occurrence fabrication evidence")
+            for field in ("finished_length_mm", "finished_volume_mm3"):
+                if (
+                    not isinstance(row[field], (int, float))
+                    or not math.isfinite(row[field])
+                    or row[field] <= 0
+                ):
+                    raise ValueError("invalid fabrication dimensions")
+        limit = max(1e-9, self.volume_mm3 * 1e-9)
+        if self.volume_mm3 != self.fabrication["finished_volume_mm3"]:
+            raise ValueError("representative volume differs from fabrication")
+        for o in self.occurrences:
+            for matrix in (o.placement, o.alignment, o.part_transform):
+                rigid_matrix(matrix)
+            combined = [
+                sum(o.placement[r * 4 + k] * o.alignment[k * 4 + c] for k in range(4))
+                for r in range(4)
+                for c in range(4)
+            ]
+            if any(abs(a - b) > 1e-6 for a, b in zip(combined, o.part_transform)):
+                raise ValueError("part transform differs from placement and alignment")
+            proof, row = o.comparison, o.fabrication
+            if (
+                proof.reference_hash != self.fabrication["geometry_hash"]
+                or proof.candidate_hash != row["geometry_hash"]
+                or any(row[k] != self.fabrication[k] for k in ("family", "size"))
+                or abs(row["finished_length_mm"] - self.fabrication["finished_length_mm"]) > 0.001
+                or o.material_revision_id != self.material_revision_id
+                or o.physical_material != self.physical_material
+                or proof.volume_tolerance_mm3 > limit * (1 + 1e-9)
+                or any(
+                    v < 0 or v > proof.volume_tolerance_mm3 for v in proof.difference_volumes_mm3
+                )
+                or proof.topology[0] < 1
+                or any(v < 1 for v in proof.topology)
+            ):
+                raise ValueError("incompatible grouped occurrence evidence")
+        return self
+
+
+class IntentV3(IntentV2):
+    format: int = Field(default=3, ge=3, le=3)
+    members: list[MemberV3] = Field(min_length=1, max_length=1000)
 
 
 def native_dataset(connection, revision_id):
@@ -186,7 +297,7 @@ class FramePublicationService:
     def publish(self, user, revision_id, payload, bundle_source):
         revision_id = str(UUID(revision_id))
         intent = (
-            (IntentV2 if payload.get("format", 1) == 2 else Intent)
+            ({1: Intent, 2: IntentV2, 3: IntentV3}.get(payload.get("format", 1), Intent))
             .model_validate(payload)
             .model_dump(mode="json")
         )
@@ -433,7 +544,14 @@ class FramePublicationService:
                     project = row[0] if row else None
                 auth.require_create_item(user, project)
             descriptions = DescriptionService(db, auth, revisions)
-            manifest = {"format": 1, "adapter": "0.2.1", "revision_id": revision_id, "members": []}
+            if intent["format"] == 3:
+                self._group_history(c, revision_id, intent)
+            manifest = {
+                "format": 2 if intent["format"] == 3 else 1,
+                "adapter": "0.2.1",
+                "revision_id": revision_id,
+                "members": [],
+            }
             held = {}
             prior = None
             if intent.get("previous_operation_id"):
@@ -476,7 +594,11 @@ class FramePublicationService:
                         "has_cutout",
                     )
                     if (
-                        not member["fabrication"].get("geometry_hash")
+                        (
+                            intent["format"] == 3
+                            and member["physical_material"] != evidence.get("physical_material")
+                        )
+                        or not member["fabrication"].get("geometry_hash")
                         or any(
                             member["fabrication"].get(k) != evidence["fabrication"].get(k)
                             for k in keys
@@ -493,6 +615,7 @@ class FramePublicationService:
                             "member_id": member["member_id"],
                             "occurrences": member["occurrences"],
                             "fabrication": member["fabrication"],
+                            **({"grouping": member["grouping"]} if intent["format"] == 3 else {}),
                         }
                     )
                     continue
@@ -514,7 +637,7 @@ class FramePublicationService:
                     ).fetchone()
                     if row[1] != "P":
                         raise Conflict("frame members require P revisions")
-                    if intent["format"] == 2 and member["next_revision"]:
+                    if intent["format"] >= 2 and member["next_revision"]:
                         if native_dataset(c, rid) != member["expected_native_dataset_id"]:
                             raise Conflict("member snapshot changed after review")
                         if (
@@ -533,7 +656,7 @@ class FramePublicationService:
                         )
                         rid = new_revision.id
                     else:
-                        if intent["format"] == 2:
+                        if intent["format"] >= 2:
                             if native_dataset(c, rid) != member["expected_native_dataset_id"]:
                                 raise Conflict("member snapshot changed after review")
                             if member["acquire_checkout"]:
@@ -617,6 +740,8 @@ class FramePublicationService:
                     native_physical=current.get("physical_material") if preserve_material else None,
                 )
                 physical = saved.get("physical_material")
+                if intent["format"] == 3 and physical != member["physical_material"]:
+                    raise Conflict("physical material snapshot changed after grouping")
                 mass = (
                     str(
                         Decimal(str(member["volume_mm3"]))
@@ -746,7 +871,7 @@ class FramePublicationService:
                 "frame": frame,
                 "manifest": manifest,
             }
-            if intent["format"] == 2:
+            if intent["format"] >= 2:
                 result["held_checkouts"] = (
                     list(enrolled.values()) if intent["keep_checkout"] else []
                 )
@@ -762,3 +887,49 @@ class FramePublicationService:
                 ),
             )
             return result
+
+    @staticmethod
+    def _group_history(c, revision_id, intent):
+        """Automatic reuse stays in this frame lineage; existing P-items never merge."""
+        rows = c.execute(
+            "SELECT m.manifest_json FROM frame_member_manifests m "
+            "JOIN datasets d ON d.id=m.source_dataset_id "
+            "JOIN item_revisions r ON r.id=d.revision_id "
+            "WHERE r.item_id=(SELECT item_id FROM item_revisions WHERE id=?) "
+            "ORDER BY d.created_at DESC,d.rowid DESC",
+            (revision_id,),
+        ).fetchall()
+        manifests = [json.loads(row[0]) for row in rows]
+        latest = manifests[0] if manifests else {"members": []}
+        owners = {
+            o["occurrence_id"]: m["item_id"] for m in latest["members"] for o in m["occurrences"]
+        }
+        pins = {
+            (m["target_revision_id"], m["target_dataset_id"], m["target_file_id"])
+            for manifest in manifests
+            for m in manifest["members"]
+        }
+        for member in intent["members"]:
+            if member["grouping"]["mode"] != "automatic":
+                continue
+            if (
+                len(
+                    {
+                        owners[o["occurrence_id"]]
+                        for o in member["occurrences"]
+                        if o["occurrence_id"] in owners
+                    }
+                )
+                > 1
+            ):
+                raise Conflict("automatic grouping cannot merge existing P-items")
+            if (
+                member["reuse"]
+                and (
+                    member["target_revision_id"],
+                    member["target_dataset_id"],
+                    member["target_file_id"],
+                )
+                not in pins
+            ):
+                raise Conflict("automatic reuse must reference this frame's published mappings")

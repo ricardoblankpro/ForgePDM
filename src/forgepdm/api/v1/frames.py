@@ -23,6 +23,9 @@ def capabilities(user: Annotated[User, Depends(current_user)]):
         "atomic_frame_members": True,
         "inherit_master_project": True,
         "atomic_member_checkouts": True,
+        "rigid_member_grouping": True,
+        "intent_versions": [1, 2, 3],
+        "manifest_versions": [1, 2],
     }
 
 

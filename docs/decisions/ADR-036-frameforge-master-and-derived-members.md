@@ -1,6 +1,8 @@
 # ADR-036: FrameForge master and derived members
 
 Status: implemented in addon 0.32.0, backend 0.5.0, schema 22 (2026-11-30).
+Automatic grouping extends the original explicit grouping rule in
+[ADR-040](ADR-040-identical-frame-members.md).
 
 ## Decision
 

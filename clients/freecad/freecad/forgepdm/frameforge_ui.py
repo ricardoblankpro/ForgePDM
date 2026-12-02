@@ -96,6 +96,7 @@ class FrameForgeMapping(QtWidgets.QDialog):
         )
         self.rows = []
         self.material_groups = {}
+        self.separate_members = []
         from .drawing_bom import format_number
         from . import settings
 
@@ -116,6 +117,12 @@ class FrameForgeMapping(QtWidgets.QDialog):
                     member["row"]["label"] + " × " + str(len(member["occurrences"]))
                 ),
             )
+            if member.get("grouping"):
+                grid.item(i, 0).setToolTip(
+                    member["grouping"]["reason"]
+                    + "\n"
+                    + "\n".join(o["object_name"] for o in member["occurrences"])
+                )
             description = QtWidgets.QLineEdit(
                 old["description"]
                 if old
@@ -133,7 +140,16 @@ class FrameForgeMapping(QtWidgets.QDialog):
                 target.addItem("Reuse exact mapped published member", "reuse")
             target.addItem("Create new P-item", "new")
             target.addItem("Select an existing P revision…", "select")
-            for previous_member in members[:i]:
+            for match in member.get("matching_targets", []):
+                target.addItem(
+                    "Join identical " + match["item_number"], "join:" + match["member_id"]
+                )
+            if member.get("requires_target_choice") or len(member.get("matching_targets", [])) > 1:
+                target.addItem(
+                    "Choose an identical published P-item or Keep separate", "choose_match"
+                )
+                target.setCurrentIndex(target.findData("choose_match"))
+            for previous_member in members[:i] if not member.get("grouping") else []:
                 target.addItem(
                     "Share part and material with " + previous_member["row"]["label"],
                     "group:" + previous_member["member_id"],
@@ -159,12 +175,20 @@ class FrameForgeMapping(QtWidgets.QDialog):
                     else "Owner {}; expires {}".format(lease["user_id"], lease["expires_at"])
                 )
                 grid.setItem(i, 6, QtWidgets.QTableWidgetItem(checkout_text))
+            if member.get("requires_target_choice") or len(member.get("matching_targets", [])) > 1:
+                target.setCurrentIndex(target.findData("choose_match"))
             grid.setCellWidget(i, 2, target)
             material = QtWidgets.QComboBox()
             if old and old.get("material_revision_id"):
                 material.addItem("Keep mapped material", "keep")
             material.addItem("Leave unassigned", "none")
             material.addItem("Select catalog material…", "select")
+            chosen_material = member.get("resolved_material")
+            if chosen_material and chosen_material["material_revision_id"]:
+                material.addItem(
+                    "Selected material " + chosen_material["material_revision_id"], "resolved"
+                )
+                material.setCurrentIndex(material.findData("resolved"))
             grid.setCellWidget(i, 3, material)
             row = member["row"]
             grid.setItem(
@@ -189,7 +213,7 @@ class FrameForgeMapping(QtWidgets.QDialog):
                 state=planned[i]["state"] if planned else {},
             ):
                 mode = target.currentData()
-                inherited = mode == "reuse" or mode.startswith("group:")
+                inherited = mode == "reuse" or mode.startswith(("group:", "join:"))
                 if checkout_item is not None:
                     lease = state.get("checkout")
                     text = (
@@ -213,6 +237,17 @@ class FrameForgeMapping(QtWidgets.QDialog):
             self.rows.append((member, description, target, material, old))
         layout.addWidget(grid)
         controls = QtWidgets.QHBoxLayout()
+        if any(m.get("grouping") for m in members):
+            separate = QtWidgets.QPushButton("Keep separate", self)
+
+            def keep_separate():
+                indices = sorted({item.row() for item in grid.selectedIndexes()})
+                self.separate_members = [members[i] for i in indices]
+                if self.separate_members:
+                    self.done(2)  # Recalculate proposals without submitting anything.
+
+            separate.clicked.connect(keep_separate)
+            controls.addWidget(separate)
         show = QtWidgets.QCheckBox("Show unchanged", self)
         status_filter = QtWidgets.QComboBox(self)
         status_filter.addItems(
@@ -326,6 +361,8 @@ class FrameForgeMapping(QtWidgets.QDialog):
             valid = True
             for i, (_, description, target, material, _) in enumerate(self.rows):
                 mode = target.currentData()
+                if mode == "choose_match":
+                    valid = False
                 if not description.text().strip():
                     valid = False
                 if planned:

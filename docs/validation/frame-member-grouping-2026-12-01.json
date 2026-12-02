@@ -1,0 +1,186 @@
+{
+  "date": "2026-12-01",
+  "addon": "0.36.0",
+  "backend": "0.8.0",
+  "schema": 23,
+  "runtime": {
+    "FreeCAD": "1.1.4",
+    "FrameForge": "0.2.1",
+    "Python": "3.11.14",
+    "Qt": "6.8.3",
+    "OS": "Linux"
+  },
+  "scope": "Native HTTP mutation tests use disposable server, profiles and CAD; production example is read-only.",
+  "addon_tests": 817,
+  "optional_qt_modules_skipped": 9,
+  "real_qt_mapping_tests": 8,
+  "native_congruence": {
+    "checks": [
+      {
+        "name": "rotated_translated",
+        "seconds": 0.07859635799923126
+      },
+      {
+        "name": "symmetric_square",
+        "seconds": 1.6951572799998758
+      },
+      {
+        "name": "round_tube",
+        "seconds": 0.05432490300063364
+      },
+      {
+        "name": "holes_and_cutout",
+        "seconds": 0.18275423400064028
+      },
+      {
+        "name": "miter",
+        "seconds": 0.14256985900010477
+      },
+      {
+        "name": "reversed_ends"
+      },
+      {
+        "name": "equal_length_mass_different_machining_rejected"
+      },
+      {
+        "name": "five_nanometre_length_change_rejected"
+      },
+      {
+        "name": "reflection_only_match_rejected"
+      },
+      {
+        "name": "invalid_solid_rejected"
+      },
+      {
+        "name": "boolean_failure_remains_separate"
+      },
+      {
+        "name": "1000_member_candidate_filter",
+        "seconds": 1.6711016560002463,
+        "alignment_candidates": 1
+      }
+    ],
+    "tolerance_mm": 1e-06
+  },
+  "native_workflows": [
+    "Initial mapping reviewed once; lost response recovered with frozen version-3 intent",
+    "Cancellation leaves native identities and server datasets unchanged",
+    "Unchanged Upload has no review or new member datasets",
+    "New rotated member joins an identical mapped part after material resolution",
+    "Keep separate persists through subsequent uploads",
+    "Multiple existing matches require explicit target selection",
+    "Automatic group splits; unchanged subset retains its original exact P-item pins",
+    "Unchanged Check In has no review, preserves pins and releases retained leases",
+    "Explicit EBOM captures grouped quantity three and physical mass; later publications leave it frozen",
+    "New master revision preserves grouping decisions and exact P-item pins",
+    "Historical grouped retrieval passes strict occurrence-specific BOM evidence checks",
+    "Rigid insertion preserves global positions of grouped members and repeated links under a rotated translated frame container"
+  ],
+  "native_downstream": [
+    "Committed HTTP publication recovers a lost response without duplicate parts",
+    "Assigned-material finished mass in shared BOM",
+    "FrameForge PID ownership preserved until explicit conversion",
+    "Converted balloon uses EBOM Position",
+    "Automatic exact-source drawing PDF publication",
+    "Historical frame retrieval restores member manifest",
+    "Complete rigid frame insertion includes repeated member",
+    "Rigid snapshot retarget preserves occurrence/member links and historical geometry",
+    "Native tree status fetch includes managed member revisions",
+    "Atomic native/HTTP frame and member publication",
+    "Initial and repeated frame publications never ask for project reassignment",
+    "Members inside native Assembly display P numbers and descriptions without source mutation",
+    "Stable P identities after profile-length edit",
+    "Repeated native link yields quantity two",
+    "Explicit member-manifest EBOM synchronization",
+    "Check In releases all changed member and master leases",
+    "Source remains clean after publication"
+  ],
+  "limits": [
+    "Uncertain and unsupported alignments remain separate.",
+    "Analytic face classes are supported for rigid comparisons; exact valid singleton geometry remains publishable.",
+    "Alignment of multiple independent solids is unsupported unless serialized geometry is exactly identical.",
+    "Analytic alternatives are bounded to 24 unique axes and 8192 frame-pair trials for degenerate inertia.",
+    "GUI-thread geometric comparisons and large Qt tables can be slow; no global similarity catalog is introduced.",
+    "Native acceptance covers the recorded Linux runtime only."
+  ],
+  "backend_tests": 640,
+  "node_tests": 23,
+  "production_read_only_example": {
+    "read_only": true,
+    "example": [
+      "P000018",
+      "P000020"
+    ],
+    "geometrically_equivalent": true,
+    "proper_alignment": [
+      -1.0,
+      1.863185915106961e-09,
+      2.955179519663731e-13,
+      18.83062743577375,
+      -1.8631859151069616e-09,
+      -1.0,
+      -1.6939610255676006e-12,
+      6.238951255622721,
+      2.9551794881020885e-13,
+      -1.6939610261182056e-12,
+      1.0,
+      -5.904803401790559e-08,
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "comparison": {
+      "algorithm": "rigid-solid-v1",
+      "tolerance_mm": 1e-06,
+      "topology": [
+        1,
+        1,
+        4,
+        6,
+        6,
+        4
+      ],
+      "difference_volumes_mm3": [
+        0.0,
+        0.0
+      ],
+      "volume_tolerance_mm3": 0.00039585638228706077,
+      "boundary_verified": true
+    },
+    "fabrication_length_difference_mm": 0.0006980983703215315,
+    "seconds": 0.12831565300075454,
+    "existing_identities_preserved": true,
+    "open_documents_preserved": 7,
+    "session_preserved": true,
+    "active_document_preserved": true
+  },
+  "installation": {
+    "backend_before": "0.7.0",
+    "backend_after": "0.8.0",
+    "addon": "0.36.0",
+    "profiles_match_archive": true,
+    "archive_sha256": "e51d9d88a1f0c463cea9843f57df193357ee018b79910b84e5d913356df7d4bc",
+    "schema": 23,
+    "running_addon_verified": true,
+    "authenticated_capability_verified": true,
+    "prior_profiles_and_verified_server_backup_retained": true,
+    "open_documents_preserved": 7,
+    "session_preserved": true
+  },
+  "data_preservation": {
+    "tables_checked": 50,
+    "changed_tables": [],
+    "verified_blobs": 501,
+    "integrity": "ok",
+    "foreign_keys": "ok"
+  },
+  "checks": [
+    "Backend/addon lint and formatting",
+    "Documentation links/anchors, delivery metadata and portable harness paths",
+    "Addon manifest/build and installed archive byte parity",
+    "Backend wheel and source distribution",
+    "SQLite integrity/foreign keys and unchanged original tables/blobs",
+    "Seven open documents: exact saved bytes, modified flags, object labels/states and active document preserved"
+  ]
+}

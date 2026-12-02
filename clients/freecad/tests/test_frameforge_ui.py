@@ -131,3 +131,42 @@ def test_planned_review_disables_update_of_another_users_checkout(case):
     review.rows[0][2].setCurrentIndex(review.rows[0][2].findData("new"))
     assert button.isEnabled()
     review.deleteLater()
+
+
+def test_grouped_review_shows_quantity_occurrences_and_keep_separate(case):
+    _, members = case
+    member = dict(
+        members[0],
+        grouping=dict(reason="Verified rigid finished solids"),
+        occurrences=[dict(object_name="BeamA"), dict(object_name="BeamB")],
+    )
+    dialog = FrameForgeMapping(None, [member], {})
+    assert "× 2" in dialog.grid.item(0, 0).text()
+    assert "BeamA\nBeamB" in dialog.grid.item(0, 0).toolTip()
+    dialog.grid.selectRow(0)
+    next(
+        b for b in dialog.findChildren(QtWidgets.QPushButton) if b.text() == "Keep separate"
+    ).click()
+    assert dialog.result() == 2 and dialog.separate_members == [member]
+    dialog.deleteLater()
+
+
+def test_multiple_existing_matches_require_explicit_choice(case):
+    _, members = case
+    member = dict(
+        members[0],
+        grouping=dict(reason="Verified solid"),
+        occurrences=[dict(object_name="Beam")],
+        matching_targets=[
+            dict(item_number="P1", member_id="one"),
+            dict(item_number="P2", member_id="two"),
+        ],
+    )
+    planned = [dict(target="new", status="New", previous=None, changes=[], state={})]
+    dialog = FrameForgeMapping(None, [member], {}, planned=planned)
+    target = dialog.rows[0][2]
+    button = dialog.findChild(QtWidgets.QDialogButtonBox).button(QtWidgets.QDialogButtonBox.Ok)
+    assert target.currentData() == "choose_match" and not button.isEnabled()
+    target.setCurrentIndex(target.findData("join:two"))
+    assert button.isEnabled() and not dialog.rows[0][3].isEnabled()
+    dialog.deleteLater()

@@ -58,3 +58,5 @@ as a current release gate without checking the current handoff.
 - [ADR-038: Exact-source web model previews](ADR-038-web-model-previews.md)
 
 - [ADR-039 — Consolidated frame publication](ADR-039-consolidated-frame-publication.md)
+
+- [ADR-040 — Identical finished frame members](ADR-040-identical-frame-members.md)

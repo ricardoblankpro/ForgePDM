@@ -524,3 +524,195 @@ def test_v2_checkout_race_is_rejected(backend):
     backend.revisions.acquire_checkout(user, target)
     with pytest.raises(Conflict, match="checkout changed"):
         svc.publish(user, rid, intent, bundle(files))
+
+
+def v3_fixture(backend, count=1):
+    svc, user, rid, intent, files = fixture(backend, count)
+    intent["format"] = 3
+    for member in intent["members"]:
+        row = dict(
+            family="Square",
+            size="40x40x2",
+            geometry_hash="a" * 64,
+            finished_length_mm=500.0,
+            finished_volume_mm3=member["volume_mm3"],
+        )
+        member.update(
+            fabrication=row,
+            physical_material=None,
+            grouping=dict(
+                mode="automatic",
+                representative_occurrence_id=member["occurrences"][0]["occurrence_id"],
+                reason="Verified finished solids",
+            ),
+        )
+        for occurrence in member["occurrences"]:
+            occurrence.update(
+                fabrication=row.copy(),
+                alignment=occurrence["placement"][:],
+                part_transform=occurrence["placement"][:],
+                material_revision_id=None,
+                physical_material=None,
+                comparison=dict(
+                    algorithm="rigid-solid-v1",
+                    tolerance_mm=0.000001,
+                    reference_hash="a" * 64,
+                    candidate_hash="a" * 64,
+                    topology=[1, 1, 6, 6, 12, 8],
+                    difference_volumes_mm3=[0.0, 0.0],
+                    volume_tolerance_mm3=member["volume_mm3"] * 1e-9,
+                    boundary_verified=True,
+                ),
+            )
+    return svc, user, rid, intent, files
+
+
+def test_v3_grouped_manifest_replay_and_immutable_evidence(backend):
+    svc, user, rid, intent, files = v3_fixture(backend, 2)
+    # Keep two distinct source identities but collect them under one P member.
+    leader, other = intent["members"]
+    xml = ET.fromstring(ZipFile(io.BytesIO(files["frame.FCStd"])).read("Document.xml"))
+    prop = xml.find(
+        "./ObjectData/Object[@name='Beam1']/Properties/Property[@name='PDMFrameIdentity']/String"
+    )
+    value = json.loads(prop.get("value"))
+    value["member_id"] = leader["member_id"]
+    prop.set("value", json.dumps(value))
+    files["frame.FCStd"] = native(ET.tostring(xml))
+    intent.update(
+        content_hash=hashlib.sha256(files["frame.FCStd"]).hexdigest(),
+        byte_size=len(files["frame.FCStd"]),
+    )
+    leader["occurrences"].extend(other["occurrences"])
+    intent["members"] = [leader]
+    files.pop("members/" + other["member_id"] + ".FCStd")
+    result = svc.publish(user, rid, intent, bundle(files))
+    manifest = result["manifest"]
+    assert manifest["format"] == 2 and len(manifest["members"]) == 1
+    assert manifest["members"][0]["occurrences"] == leader["occurrences"]
+    assert svc.publish(user, rid, intent, io.BytesIO(b"lost response replay")) == result
+    assert svc.manifest(user, result["frame"]["dataset"]["id"]) == manifest
+    assert len(result["held_checkouts"]) == 1
+
+
+@pytest.mark.parametrize(
+    "change,match",
+    [
+        ("reflection", "reflection"),
+        ("scale", "scaling"),
+        ("shear", "scaling"),
+        ("translation", "part transform"),
+        ("bottom", "homogeneous"),
+        ("hash", "incompatible"),
+        ("length", "incompatible"),
+        ("section", "incompatible"),
+        ("volume", "incompatible"),
+        ("material", "incompatible"),
+        ("physical", "incompatible"),
+        ("tolerance", "tolerance_mm"),
+        ("boundary", "boundary_verified"),
+        ("representative", "representative"),
+    ],
+)
+def test_v3_rejects_invalid_group_evidence_before_mutation(backend, change, match):
+    svc, user, rid, intent, files = v3_fixture(backend)
+    member = intent["members"][0]
+    occurrence = member["occurrences"][0]
+    if change == "reflection":
+        occurrence["alignment"][0] = -1
+    if change == "scale":
+        occurrence["alignment"][0] = 2
+    if change == "shear":
+        occurrence["alignment"][1] = 0.1
+    if change == "translation":
+        occurrence["part_transform"][3] = 1
+    if change == "bottom":
+        occurrence["alignment"][15] = 2
+    if change == "hash":
+        occurrence["comparison"]["candidate_hash"] = "b" * 64
+    if change == "length":
+        occurrence["fabrication"]["finished_length_mm"] += 0.002
+    if change == "section":
+        occurrence["fabrication"]["size"] = "different"
+    if change == "volume":
+        occurrence["comparison"]["difference_volumes_mm3"][0] = 10
+    if change == "material":
+        occurrence["material_revision_id"] = str(uuid4())
+    if change == "physical":
+        occurrence["physical_material"] = {"density_kg_m3": "7000"}
+    if change == "tolerance":
+        occurrence["comparison"]["tolerance_mm"] = 0.001
+    if change == "boundary":
+        occurrence["comparison"]["boundary_verified"] = False
+    if change == "representative":
+        member["grouping"]["representative_occurrence_id"] = str(uuid4())
+    with pytest.raises(ValueError, match=match):
+        svc.publish(user, rid, intent, bundle(files))
+    with backend.database.connection() as c:
+        assert c.execute("SELECT count(*) FROM frame_publications").fetchone()[0] == 0
+        assert c.execute("SELECT count(*) FROM items").fetchone()[0] == 1
+
+
+def test_v3_exact_reuse_preserves_pins_and_physical_snapshot(backend):
+    svc, user, rid, intent, files = v3_fixture(backend)
+    result = svc.publish(user, rid, intent, bundle(files))
+    old = result["manifest"]["members"][0]
+    intent.update(
+        operation_id=str(uuid4()), previous_operation_id=result["operation_id"], keep_checkout=False
+    )
+    intent["members"][0].update(
+        reuse=True,
+        target_revision_id=old["target_revision_id"],
+        target_dataset_id=old["target_dataset_id"],
+        target_file_id=old["target_file_id"],
+    )
+    reused = svc.publish(user, rid, intent, bundle(files))
+    assert reused["manifest"]["members"][0]["target_file_id"] == old["target_file_id"]
+    assert reused["held_checkouts"] == []
+    assert svc.manifest(user, result["frame"]["dataset"]["id"]) == result["manifest"]
+
+
+def test_v3_automatic_reuse_rejects_another_frame(backend):
+    svc, user, rid, intent, files = v3_fixture(backend)
+    old = svc.publish(user, rid, intent, bundle(files))["manifest"]["members"][0]
+    svc, user, rid, intent, files = v3_fixture(backend)
+    intent["members"][0].update(
+        reuse=True,
+        target_revision_id=old["target_revision_id"],
+        target_dataset_id=old["target_dataset_id"],
+        target_file_id=old["target_file_id"],
+    )
+    with pytest.raises(Conflict, match="this frame's published mappings"):
+        svc.publish(user, rid, intent, bundle(files))
+
+
+def test_v3_automatic_group_cannot_merge_two_existing_p_numbers(backend):
+    svc, user, rid, intent, files = v3_fixture(backend, 2)
+    old = svc.publish(user, rid, intent, bundle(files))
+    leader, other = intent["members"]
+    xml = ET.fromstring(ZipFile(io.BytesIO(files["frame.FCStd"])).read("Document.xml"))
+    prop = xml.find(
+        "./ObjectData/Object[@name='Beam1']/Properties/Property[@name='PDMFrameIdentity']/String"
+    )
+    value = json.loads(prop.get("value"))
+    value["member_id"] = leader["member_id"]
+    prop.set("value", json.dumps(value))
+    files["frame.FCStd"] = native(ET.tostring(xml))
+    intent.update(
+        operation_id=str(uuid4()),
+        content_hash=hashlib.sha256(files["frame.FCStd"]).hexdigest(),
+        byte_size=len(files["frame.FCStd"]),
+    )
+    leader["occurrences"].extend(other["occurrences"])
+    leader.update(
+        reuse=True,
+        **{
+            k: old["manifest"]["members"][0][k]
+            for k in ("target_revision_id", "target_dataset_id", "target_file_id")
+        },
+    )
+    intent["members"] = [leader]
+    files.pop("members/" + other["member_id"] + ".FCStd")
+    with pytest.raises(Conflict, match="cannot merge existing P-items"):
+        svc.publish(user, rid, intent, bundle(files))
+    assert len(svc.manifest(user, old["manifest"]["source_dataset_id"])["members"]) == 2

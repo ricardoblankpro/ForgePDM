@@ -56,6 +56,14 @@ def geometry_hash(obj):
     return hashlib.sha256(shape.exportBrepToString().encode()).hexdigest()
 
 
+def occurrence_placement(obj):
+    """Global placement also for App::Link runtimes without getGlobalPlacement."""
+    if hasattr(obj, "getGlobalPlacement"):
+        return obj.getGlobalPlacement()
+    parent = obj.getParentGeoFeatureGroup() if hasattr(obj, "getParentGeoFeatureGroup") else None
+    return occurrence_placement(parent).multiply(obj.Placement) if parent else obj.Placement
+
+
 def inspect(document):
     """Return final physical occurrences, separately from their authoring closure.
 
@@ -144,6 +152,13 @@ def inspect(document):
             and getattr(target, "Document", None) is document
             and target.Name in features
         ):
+            if getattr(link, "Scale", 1) != 1 or any(
+                v != 1 for v in getattr(link, "ScaleVector", (1, 1, 1))
+            ):
+                raise WorkspaceError(
+                    "Scaled or mirrored FrameForge links require independent finished geometry: "
+                    + link.Name
+                )
             if getattr(link, "ElementCount", 0):
                 raise WorkspaceError(
                     "FrameForge link arrays require explicit expansion: " + link.Name
@@ -184,8 +199,8 @@ def inspect(document):
                 else None,
                 "finished_volume_mm3": _number(shape.Volume, "finished volume", positive=True),
                 "geometry_hash": geometry_hash(obj),
-                "placement": list(occurrence.getGlobalPlacement().toMatrix().A)
-                if hasattr(occurrence, "getGlobalPlacement")
+                "placement": list(occurrence_placement(occurrence).toMatrix().A)
+                if hasattr(occurrence, "Placement")
                 else None,
                 "visible": bool(
                     getattr(getattr(occurrence, "ViewObject", None), "Visibility", True)
@@ -340,7 +355,11 @@ def identity_plan(document, report):
         groups = json.loads(getattr(metadata, "PDMFrameGroups", "{}"))
         for mid in set(sources.values()):
             names = {name for name, value in sources.items() if value == mid}
-            if len(names) > 1:
+            modern = any(
+                m["member_id"] == mid and m.get("grouping")
+                for m in (manifest(document) or {}).get("members", [])
+            )
+            if len(names) > 1 and not modern:
                 rows = [row for row in report["members"] if row["feature_name"] in names]
                 keys = (
                     "geometry_hash",
@@ -358,7 +377,7 @@ def identity_plan(document, report):
                     raise WorkspaceError(
                         "Grouped FrameForge members now have different geometry; select the changed members and synchronize to assign independent identities"
                     )
-            if len(names) > 1 and not names.issubset(set(groups.get(mid, []))):
+            if len(names) > 1 and not modern and not names.issubset(set(groups.get(mid, []))):
                 raise WorkspaceError(
                     "Independent FrameForge features share copied identities; explicitly reconcile them before publication"
                 )
@@ -405,7 +424,7 @@ def manifest(document):
         return None
     value = json.loads(raw)
     if (
-        value.get("format") != 1
+        value.get("format") not in (1, 2)
         or value.get("adapter") != VERSION
         or value.get("revision_id") != metadata.RevisionId
     ):
@@ -471,7 +490,10 @@ def capture_bom(document, *, allow_incomplete=False):
         if member is None:
             raise WorkspaceError("FrameForge membership changed; synchronize members again")
         # The manifest's occurrence-specific fabrication snapshot is retained.
-        original = member["fabrication"]
+        occurrence_row = next(
+            o for o in member["occurrences"] if o["occurrence_id"] == identity(obj)["occurrence_id"]
+        )
+        original = occurrence_row.get("fabrication", member["fabrication"])
         for key in (
             "family",
             "size",
