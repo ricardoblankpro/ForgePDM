@@ -32,20 +32,32 @@ def revision(obj):
 
 
 def components(view):
-    result, seen = [], set()
+    from . import frameforge
+
+    result, seen, authoring = [], set(), {}
+
+    def excluded(document):
+        if document.Name not in authoring:
+            inspection = frameforge.inspect(document)
+            authoring[document.Name] = set(inspection["authoring"]) - {
+                row["feature_name"] for row in inspection["members"]
+            }
+        return authoring[document.Name]
 
     def walk(obj):
         if obj is None or (obj.Document.Name, obj.Name) in seen:
             return
         seen.add((obj.Document.Name, obj.Name))
+        # Trim/cutout inputs and consumed skeletons overlap the finished member,
+        # but are authoring geometry rather than additional physical occurrences.
+        if obj.Name in excluded(obj.Document):
+            return
         rid = revision(obj)
         if rid or not getattr(obj, "Group", None):
             shape = getattr(obj, "Shape", None)
             if shape is not None and not shape.isNull():
                 shape = shape.copy()
                 if hasattr(obj, "Placement"):
-                    from . import frameforge
-
                     shape.Placement = (
                         frameforge.occurrence_placement(obj)
                         .multiply(obj.Placement.inverse())

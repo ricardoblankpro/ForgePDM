@@ -110,6 +110,18 @@ ForgePDM does not guess which component is intended. Each choice also shows the
 frozen BOM description (or item name when absent), using the table's saved language. Multiple compatible tables
 require a table choice unless the balloon already has a compatible target.
 
+
+For FrameForge assembly sources, addon 0.36.1 and later pick only final fabricated
+members. Consumed profiles, intermediate trims/cutouts and skeleton sketches are
+excluded from picking and attachment evidence. Hidden final members and repeated
+links still count; a separate unregistered physical part still requires review.
+Old frame attachments that captured modeling inputs may need explicit relinking;
+inspection never rewrites their saved evidence or historical publications.
+Keep the TechDraw page outside any model assembly/part used as a view source:
+putting the page inside its own source creates a circular dependency. After fixing
+a failed placement, select the existing balloon and use **Link BOM Balloon… →
+Automatic from arrow** to retry; save/upload only when ready.
+
 Unmanaged geometry or a component absent from the frozen BOM cannot be assigned.
 Update the table if needed; existing automatic links are retried after the update.
 Ambiguous or failed automatic refreshes show **?** and require **Check BOM Balloons…**

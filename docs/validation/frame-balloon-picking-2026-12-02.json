@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-02",
+  "addon": "0.36.1",
+  "backend": "0.8.0",
+  "schema": 23,
+  "root_cause": "Assembly-source balloon picking included consumed FrameForge profiles, intermediate trims and skeleton geometry; their missing member pins blocked valid final-member hits.",
+  "addon_tests": 819,
+  "optional_qt_modules_skipped": 9,
+  "repository_documentation_tests": 5,
+  "native": {
+    "checks": [
+      "Trim/cutout chain and consumed sketches excluded from Assembly-source picking",
+      "Finished members retain pinned P identities",
+      "Hidden finished members and repeated links retained",
+      "Real arrow on machined member resolves despite hidden overlapping inputs",
+      "Native BOM expression and geometric attachment validate",
+      "Isometric projection-group arrow resolves and validates the final member",
+      "Native page exports to PDF with the linked balloon",
+      "Hidden unregistered physical part still blocks automatic linking",
+      "Removing obstruction restores unchanged attachment evidence"
+    ],
+    "runtime": {
+      "FreeCAD": [
+        "1",
+        "1",
+        "4",
+        "20260928 (Git shallow)",
+        "Unknown",
+        "2026/09/28 13:46:34",
+        "(HEAD detached at 4fd3bf320)",
+        "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+      ],
+      "Qt": "6.8.3"
+    }
+  },
+  "installed_read_only_check": {
+    "addon": "0.36.1",
+    "read_only": true,
+    "document_preserved_during_verification": true,
+    "unchanged_since_backup": true,
+    "balloons": [
+      {
+        "balloon": "Balloon",
+        "hits": [
+          {
+            "name": "Profile_60x3_0_014_Mt_Mt",
+            "revision": "f96eb238-2893-4a03-ac84-38d193dd1cdb"
+          }
+        ],
+        "candidates": [
+          {
+            "component": "Profile_60x3_0_014_Mt_Mt",
+            "item_number": "P000024",
+            "position": 1
+          }
+        ]
+      }
+    ]
+  },
+  "installation": {
+    "addon": "0.36.1",
+    "backend": "0.8.0",
+    "schema": 23,
+    "profiles_match_archive": true,
+    "archive_sha256": "286483aca006ab4b80fe37e57996a6e64f079e0252167743dbae2c745b1f37fe"
+  },
+  "preservation": {
+    "original_file_saved": false,
+    "unsaved_drawing_backup": true,
+    "document_states_preserved": true,
+    "balloon_bindings_and_table_unchanged": true,
+    "authenticated_session_preserved": true,
+    "production_http_mutations": false
+  },
+  "compatibility": "Stored bindings and published CAD/PDF bytes are untouched. Old frame attachments containing authoring inputs require explicit relinking when their captured component set differs."
+}

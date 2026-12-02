@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.36.1 — Frame balloon picking
+
+- Exclude consumed FrameForge profiles, intermediate trims/cutouts and authoring sketches from automatic balloon picking and attachment evidence.
+- Preserve hidden finished members, repeated occurrences and rejection of unregistered physical geometry.
+- Backend 0.8.0 and schema 23 are unchanged.
+
 ## 0.36.0 — Identical finished frame members
 
 - Automatically group new congruent finished members before P-numbering, with quantity, occurrence evidence and Keep separate review.

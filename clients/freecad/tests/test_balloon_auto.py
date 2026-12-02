@@ -210,3 +210,52 @@ def test_frameforge_pid_balloon_is_not_adopted_by_automatic_workflow():
     balloon = NS(TargetName="Beam", Text="PID-1")
     assert list(auto.workflow(balloon)) == []
     assert balloon.Text == "PID-1" and balloon.TargetName == "Beam"
+
+
+def test_frame_picker_uses_finished_members_and_keeps_unmanaged_obstructions(monkeypatch):
+    from freecad.forgepdm import frameforge
+
+    document = NS(Name="Frame", Objects=[])
+    shape = NS(isNull=lambda: False)
+    shape.copy = lambda: shape
+
+    def obj(name, visible=True, children=()):
+        return NS(
+            Name=name, Document=document, Shape=shape, Group=list(children), Visibility=visible
+        )
+
+    base, trim, skeleton = obj("Base", False), obj("Trim", False), obj("Skeleton")
+    final, repeated = obj("Finished", False), obj("Repeated")
+    obstruction = obj("UnregisteredPart", False)
+    assembly = obj("Assembly", children=[base, trim, final, repeated, skeleton, obstruction])
+    view = NS(Source=[assembly, final], XSource=[trim])
+    inspections = []
+
+    def inspect(doc):
+        inspections.append(doc)
+        return dict(
+            authoring=["Base", "Trim", "Finished", "Skeleton"],
+            members=[dict(feature_name="Finished"), dict(feature_name="Finished")],
+        )
+
+    monkeypatch.setattr(frameforge, "inspect", inspect)
+    monkeypatch.setattr(
+        geometry, "revision", lambda o: "pinned-P" if o in (final, repeated) else None
+    )
+    rows = geometry.components(view)
+    assert [o.Name for o, _, _ in rows] == ["Finished", "Repeated", "UnregisteredPart"]
+    assert [rid for _, rid, _ in rows] == ["pinned-P", "pinned-P", None]
+    assert inspections == [document]
+    assert not final.Visibility  # Visibility does not determine membership.
+
+
+def test_ordinary_drawing_geometry_is_not_filtered_by_frame_rules(monkeypatch):
+    from freecad.forgepdm import frameforge
+
+    document = NS(Name="Ordinary")
+    shape = NS(isNull=lambda: False)
+    shape.copy = lambda: shape
+    component = NS(Name="Component", Document=document, Shape=shape)
+    monkeypatch.setattr(frameforge, "inspect", lambda _: dict(authoring=[], members=[]))
+    monkeypatch.setattr(geometry, "revision", lambda _: "part-A")
+    assert geometry.components(NS(Source=[component], XSource=[])) == [(component, "part-A", shape)]

@@ -6,7 +6,7 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.36.0**
+- Addon: **0.36.1**
 - Backend package: **0.8.0**
 - Database schema: **23**
 
@@ -65,6 +65,34 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## Frame balloon picking — 2026-12-02
+
+Addon **0.36.1** excludes consumed FrameForge profiles, intermediate trims/cutouts
+and authoring sketches from automatic balloon picking and attachment evidence.
+Previously, an arrow touching a published finished member also hit its hidden
+modeling inputs and was rejected as unregistered geometry. The picker now uses the
+same final-member scope as BOM/preview capture. Hidden finished members and repeated
+links remain candidates; genuine unregistered physical obstructions still block
+linking. Backend **0.8.0**, schema **23**, pins and historical publications are unchanged.
+
+Validation: **819 addon tests** pass (nine optional Qt modules skipped), with
+**nine isolated native checks** covering actual trim/cutout chains, consumed
+skeletons, hidden final members, repeated links, ordinary/isometric projection
+views, geometric attachment validation, PDF export and retained unmanaged-obstruction
+rejection. Five repository documentation tests, links/anchors, lint/format and
+addon manifest/archive checks pass.
+
+Addon 0.36.1 is installed in both profiles and loaded in the running GUI. A read-only
+check on the reported drawing now resolves the existing arrow to P000024, Direct
+BOM Position 1. Its unsaved drawing, saved file bytes, geometry, labels, placements,
+object states, frozen table, balloon bindings and authenticated session are retained.
+The current unsaved document and prior addon profiles are backed up under
+`var/backups/before-frame-balloon-picking-2026-12-02`. No production relink, save,
+upload or check-in was performed. Old frame attachments that captured authoring
+inputs may need an explicit relink; their saved baseline is never rewritten by
+inspection. See [evidence](docs/validation/frame-balloon-picking-2026-12-02.json) and
+the [drawing workflow](docs/user/drawings.md#automatic-balloons-from-connected-geometry).
 
 ## Identical finished frame members — 2026-12-01
 
