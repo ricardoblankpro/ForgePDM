@@ -42,10 +42,13 @@ def save_workspace(root, server_url=None, actor_id=None):
 
 
 def description_language(server, actor):
-    return _workspace_parameters(server, actor).GetString("DescriptionLanguage", "") or None
+    value = _workspace_parameters(server, actor).GetString("DescriptionLanguage", "")
+    return value if value in ("en", "pt-BR") else None
 
 
 def save_description_language(server, actor, language):
+    if language not in (None, "en", "pt-BR"):
+        raise ValueError("Invalid description language")
     _workspace_parameters(server, actor).SetString("DescriptionLanguage", language or "")
 
 
@@ -65,3 +68,42 @@ def save_bom_number_format(value):
     parameters = _parameters()
     parameters.SetInt("BOMDecimalPlaces", value["decimals"])
     parameters.SetBool("BOMTrailingZeros", value["trailing_zeros"])
+
+
+def default_report_view():
+    value = _parameters().GetString("DefaultBOMReportView", "indented")
+    return value if value in ("direct", "indented", "flattened") else "indented"
+
+
+def save_report_view(value):
+    if value not in ("direct", "indented", "flattened"):
+        raise ValueError("Invalid BOM report view")
+    _parameters().SetString("DefaultBOMReportView", value)
+
+
+def automatic_pdf_default():
+    return _parameters().GetBool("AutomaticDrawingPDFsDefault", True)
+
+
+def drawing_presets():
+    import json
+    from .drawing_bom import layout
+
+    raw = json.loads(_parameters().GetString("DrawingBOMLayouts", "{}") or "{}")
+    if not isinstance(raw, dict) or len(raw) > 30:
+        raise ValueError("Invalid saved layouts")
+    return {name: layout(value) for name, value in raw.items()}
+
+
+def default_drawing_layout():
+    from .drawing_bom import default_layout
+
+    name = _parameters().GetString("DefaultDrawingBOMLayout", "")
+    if name:
+        try:
+            return drawing_presets()[name], ""
+        except (ValueError, KeyError, TypeError):
+            return default_layout(
+                bom_number_format()
+            ), "Preferred drawing BOM preset is missing or invalid; using the built-in layout."
+    return default_layout(bom_number_format()), ""

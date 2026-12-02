@@ -258,7 +258,7 @@ def test_preference_page_save_cancel_and_preview(case, monkeypatch):
     gui = SimpleNamespace(addPreferencePage=lambda *args: calls.append(args))
     register(gui)
     register(gui)
-    assert len(calls) == 2 and all(call[1] == "ForgePDM" for call in calls)
+    assert len(calls) == 4 and all(call[1] == "ForgePDM" for call in calls)
     page.form.deleteLater()
 
 
@@ -273,3 +273,30 @@ def test_preview_preference_defaults_on_and_saves_only_on_accept(case):
     page.saveSettings()
     assert values["Generate3DPreviews"] is False
     page.form.deleteLater()
+
+
+def test_preferred_layout_only_initializes_new_tables(case):
+    _, original, values = case
+    from freecad.forgepdm import drawing_bom as model
+
+    custom = model.default_layout()
+    custom["sort_order"] = "descending"
+    values["DrawingBOMLayouts"] = json.dumps({"Workshop": custom})
+    values["DefaultDrawingBOMLayout"] = "Workshop"
+    page = original.page.currentData()
+    dialog = ui.DrawingBOMDialog(None, original.source_report, [page])
+    assert dialog.sort_order.currentData() == "descending"
+    saved = model.default_layout()
+    target = SimpleNamespace(
+        Label="Existing",
+        PDMTableData=json.dumps(
+            dict(format=8, layout=saved, notes={}, report=original.source_report)
+        ),
+        X=100,
+        Y=40,
+    )
+    page.Views = [target]
+    dialog.page_changed()
+    dialog.target.setCurrentIndex(1)
+    assert dialog.sort_order.currentData() == "ascending"
+    dialog.deleteLater()

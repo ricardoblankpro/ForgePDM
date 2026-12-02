@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.37.0 — Workbench preferences
+
+- Centralize account language/workspace and default connection settings.
+- Select default drawing presets and report views without rewriting existing tables.
+- Default PDF publication on for newly registered documents, retaining per-document overrides and legacy behavior.
+
 ## 0.36.1 — Frame balloon picking
 
 - Exclude consumed FrameForge profiles, intermediate trims/cutouts and authoring sketches from automatic balloon picking and attachment evidence.

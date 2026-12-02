@@ -74,6 +74,14 @@ class DrawingBOMDialog(QtWidgets.QDialog):
                 self.presets.addItem(name, model.layout(value))
         except (ValueError, TypeError, KeyError) as error:
             self.preset_error = "Saved layouts need inspection: " + str(error)
+        preferred, warning = settings.default_drawing_layout()
+        self.default_layout = preferred
+        if warning:
+            self.preset_error = warning
+        name = settings._parameters().GetString("DefaultDrawingBOMLayout", "")
+        index = self.presets.findText(name)
+        if index >= 0 and not warning:
+            self.presets.setCurrentIndex(index)
         preset_row = QtWidgets.QHBoxLayout()
         preset_row.addWidget(self.presets, 1)
         load = QtWidgets.QPushButton("Load layout")
@@ -150,7 +158,7 @@ class DrawingBOMDialog(QtWidgets.QDialog):
         self.view.currentIndexChanged.connect(self.view_changed)
         self.sort_by.currentIndexChanged.connect(self.sort_changed)
         self.sort_order.currentIndexChanged.connect(self.sort_changed)
-        load.clicked.connect(lambda: self.load_layout(self.presets.currentData()))
+        load.clicked.connect(self.load_preset)
         save.clicked.connect(self.save_layout)
         if preferred:
             for i, page in enumerate(pages):
@@ -161,6 +169,10 @@ class DrawingBOMDialog(QtWidgets.QDialog):
             for i in range(self.target.count()):
                 if self.target.itemData(i) is preferred:
                     self.target.setCurrentIndex(i)
+
+    def load_preset(self):
+        self.default_layout = self.presets.currentData()
+        self.load_layout(self.default_layout)
 
     def page_changed(self, *_):
         self.target.blockSignals(True)
@@ -179,7 +191,7 @@ class DrawingBOMDialog(QtWidgets.QDialog):
         try:
             data = model.read_table(obj) if obj else None
             self.notes = copy.deepcopy(data["notes"]) if data else {}
-            self.load_layout(data["layout"] if data else self.presets.currentData())
+            self.load_layout(data["layout"] if data else self.default_layout)
             self.x.setValue(
                 float(obj.X) if obj else float(self.page.currentData().Template.Width) / 2
             )

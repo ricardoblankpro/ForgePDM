@@ -1058,6 +1058,9 @@ class UploadCommand(Command):
                 RevisionLabel="A",
                 ServerUrl=client.base_url,
             )
+            from . import automatic_drawings
+
+            automatic_drawings.initialize_new(document)
             _save_document(document)
         if frame_workflow.is_frame(document):
             return (

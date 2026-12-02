@@ -21,6 +21,12 @@ class Session:
     def set_client(cls, client, user):
         cls.client = client
         cls.user = user
+        from . import settings
+
+        try:
+            client.description_language = settings.description_language(client.base_url, user["id"])
+        except (ImportError, AttributeError, KeyError):
+            pass  # Non-FreeCAD contract fixtures have no parameter store.
         _notify_status()
 
     @classmethod

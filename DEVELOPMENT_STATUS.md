@@ -6,7 +6,7 @@ This is the current handoff. Start with [README](README.md) and
 
 ## Delivery
 
-- Addon: **0.36.1**
+- Addon: **0.37.0**
 - Backend package: **0.8.0**
 - Database schema: **23**
 
@@ -65,6 +65,35 @@ An installable Addon Manager distribution source/publication is still separate.
 - Online SQLite/blob backups, full hash/FK/schema verification, new-directory
   restore, isolated drills and hourly/daily Linux user timers. Status exposes
   missing/failed/interrupted/stale runs. Known older schema backups remain readable.
+
+## Workbench preferences — 2026-12-02
+
+Addon **0.37.0** adds Connection & account and Publication preference pages,
+and extends BOM formatting with default report view and drawing preset selection.
+Connection changes apply at the next login. Workspace/language remain scoped by
+server and authenticated account; account switches reject stale preference saves.
+Language loads before session notifications and refreshes idle display consumers.
+New report dialogs default to Indented; new drawing tables use the selected saved
+preset, falling back visibly to built-in Direct when unavailable. Existing tables
+retain their layout/language until explicitly updated.
+
+Automatic PDF publication defaults on only when registering a new native CAD item.
+Existing documents, retrieval and revision copies retain their prior choice; global
+changes never retrofit the document property. Backend 0.8.0/schema 23 are unchanged.
+Validation: **824 addon tests** pass (ten optional Qt modules skipped), **45 real Qt**
+tests and five repository documentation tests pass. Native FreeCAD 1.1.4 checks
+exercise preference/account isolation, PDF choice preservation across saved/revision
+copies, real PDF export, and actual new-item Upload registration with PDF defaults
+both enabled and disabled. Disposable-server publication regression also covers
+Upload/Check In, frozen lost-response recovery, PDF failure rollback and assembly
+graph publication. See [evidence](docs/validation/workbench-preferences-2026-12-02.json).
+Both installed profiles match the validated addon archive. The running GUI reports
+0.37.0 and exposes Connection & account, BOM formatting and Publication pages. The
+current unsaved drawing, native geometry, placements, labels, frozen table/balloon
+metadata, original file bytes and authenticated session were verified unchanged.
+Backups of the unsaved/saved document and prior addon profiles are retained under
+`var/backups/before-workbench-preferences-2026-12-02`. No production CAD publication,
+relink, save, check-in, workspace migration or preference reset was performed.
 
 ## Frame balloon picking — 2026-12-02
 

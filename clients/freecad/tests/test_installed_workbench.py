@@ -86,7 +86,7 @@ assert set(visible) == set(expected) - {'ForgePDM_ReplaceRevision',
     'ForgePDM_ReplaceComponent', 'ForgePDM_UpdateSelectedComponents'}
 assert wb.GetClassName() == 'Gui::PythonWorkbench'
 assert len(language_paths) == 1 and Path(language_paths[0]).is_dir()
-assert len(preference_pages) == 2 and all(group == 'ForgePDM' for _, group in preference_pages)
+assert len(preference_pages) == 4 and all(group == 'ForgePDM' for _, group in preference_pages)
 assert len(observers) == 2
 icons = []
 for command in registered.values():

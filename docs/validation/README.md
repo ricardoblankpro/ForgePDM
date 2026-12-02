@@ -209,3 +209,5 @@ BOM identity, save/reopen, exact references and visually checked PDF output.
 - [Native congruence, grouped publication, recovery and local installation](frame-member-grouping-2026-12-01.json)
 
 - [Frame balloon authoring-geometry exclusion, native picking and installed preservation](frame-balloon-picking-2026-12-02.json)
+
+- [Workbench preferences, native registration and publication regression](workbench-preferences-2026-12-02.json)

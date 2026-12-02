@@ -366,3 +366,14 @@ Automatic Drawing PDFs and publish the members; review the EBOM and update the
 drawing table, then enable PDFs and publish again. Stock purchasing, nesting and
 cut optimization remain outside this integration. Native acceptance currently
 covers Linux FreeCAD 1.1.4 and FrameForge 0.2.1.
+
+## Workbench preferences
+
+Open **Edit → Preferences → ForgePDM**:
+
+- **Connection & account:** server URL, remembered username and timeout apply at the next login. Sign in to edit this account/server's workspace folder and description language (Original, English or Portuguese). Workspace changes do not move existing files. Language is loaded at login without opening the browser; browser language selection edits the same saved choice. Reopen Preferences if the account changes while it is open.
+- **BOM formatting:** select the starting report view (initially Indented), a saved drawing BOM preset (initially built-in Direct), and number formatting. These defaults apply to newly opened reports/new tables. Existing drawing tables keep their stored layout, number format and language. Missing/invalid preferred presets fall back visibly to built-in Direct; use Drawing BOM to save layouts.
+- **Publication:** automatic drawing PDFs default on for newly registered native documents. The document's **Automatic Drawing PDFs** command overrides this choice. Existing documents and revision copies retain their previous setting; checkout does not generate PDFs. PDF validation and atomic publication still apply.
+- **3D previews:** retain the existing optional web-preview generation setting.
+
+Preferences are local to this FreeCAD installation. Passwords and bearer tokens are never stored in them. Language selects descriptions, not interface translation; missing translations retain the original text. Saved drawing tables change language only through an explicit update.

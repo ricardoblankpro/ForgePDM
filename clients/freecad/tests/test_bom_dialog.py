@@ -19,7 +19,10 @@ from freecad.forgepdm.ui import QtWidgets  # noqa: E402
 
 
 @pytest.fixture
-def case():
+def case(monkeypatch):
+    from freecad.forgepdm import settings
+
+    monkeypatch.setattr(settings, "default_report_view", lambda: "indented")
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     key = str(uuid4())
     main_thread = get_ident()

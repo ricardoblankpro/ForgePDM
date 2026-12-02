@@ -243,7 +243,19 @@ class OpenDialog(QtWidgets.QDialog):
             settings.save_description_language(
                 self.client.base_url, self.actor_id, self.client.description_language
             )
+        self.refresh_language()
+
+    def refresh_language(self):
+        selected = dict(self.item) if self.item else None
+        if selected and self.revision.currentData():
+            selected["preferred_revision"] = self.revision.currentData()
+            if self.snapshot.currentData():
+                dataset, record = self.snapshot.currentData()
+                selected.update(preferred_dataset_id=dataset["id"], preferred_file_id=record["id"])
+        self._language_selection = selected
+        offset = self.offset
         self.changed()
+        self.offset = offset
 
     def edit_translations(self):
         from .localization_ui import edit
@@ -265,9 +277,14 @@ class OpenDialog(QtWidgets.QDialog):
 
     def start(self, label, function, args, kwargs, valid, loaded):
         local_valid = valid
+        language = getattr(self.client, "description_language", None)
 
         def valid():
-            return local_valid() and self.session_valid()
+            return (
+                local_valid()
+                and self.session_valid()
+                and language == getattr(self.client, "description_language", None)
+            )
 
         def run():
             result = yield Request(label, function, args, kwargs)
@@ -279,6 +296,20 @@ class OpenDialog(QtWidgets.QDialog):
         job.start()
 
     def poll(self):
+        from .session import Session
+
+        language = getattr(self.client, "description_language", None)
+        if (
+            not Session.busy
+            and self.open_job is None
+            and language != self.description_language.currentData()
+        ):
+            self.description_language.blockSignals(True)
+            self.description_language.setCurrentIndex(
+                max(0, self.description_language.findData(language))
+            )
+            self.description_language.blockSignals(False)
+            self.refresh_language()
         for job, valid in self.jobs[:]:
             if not valid():
                 job.cancel()
@@ -416,7 +447,32 @@ class OpenDialog(QtWidgets.QDialog):
         )
         if page.get("truncated"):
             self.page_label.setText(self.page_label.text() + " · first 1000 checkouts")
-        if page["items"]:
+        remembered = getattr(self, "_language_selection", None)
+        self._language_selection = None
+        if remembered:
+            for i in range(self.results.topLevelItemCount()):
+                row = self.results.topLevelItem(i)
+                record = row.data(0, QtCore.Qt.UserRole)
+                if record["id"] == remembered["id"]:
+                    record.update(
+                        {
+                            k: remembered[k]
+                            for k in (
+                                "preferred_revision",
+                                "preferred_dataset_id",
+                                "preferred_file_id",
+                            )
+                            if k in remembered
+                        }
+                    )
+                    row.setData(0, QtCore.Qt.UserRole, record)
+                    self.results.setCurrentItem(row)
+                    break
+            else:
+                self.status.setText(
+                    "The selected item is absent from these language-filtered results. Choose an item explicitly."
+                )
+        elif page["items"]:
             self.results.setCurrentItem(self.results.topLevelItem(0))
         else:
             self.open_when_ready = False

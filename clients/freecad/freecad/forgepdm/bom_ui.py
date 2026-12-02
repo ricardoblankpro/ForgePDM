@@ -29,7 +29,10 @@ class BOMDialog(QtWidgets.QDialog):
             ("flattened", "Flattened"),
         ]:
             self.view.addItem(label, key)
-        self.view.setCurrentIndex(1)
+        from . import settings
+
+        self.view.setCurrentIndex(self.view.findData(settings.default_report_view()))
+        self.description_language = getattr(client, "description_language", None)
         self.view.currentIndexChanged.connect(self.render_view)
         layout.addWidget(self.view)
         self.mass = QtWidgets.QLabel("Loading published mass…")
@@ -107,6 +110,17 @@ class BOMDialog(QtWidgets.QDialog):
         self.job.start()
 
     def poll(self):
+        language = getattr(self.client, "description_language", None)
+        from .session import Session
+
+        if (
+            language != self.description_language
+            and not self.job
+            and self.plan is None
+            and not Session.busy
+        ):
+            self.description_language = language
+            self.reload()
         if self.job:
             self.job.poll()
             if self.job.done:
@@ -147,6 +161,8 @@ class BOMDialog(QtWidgets.QDialog):
         self.start(self.load_workflow(), self.loaded)
 
     def loaded(self, result):
+        if getattr(self.client, "description_language", None) != self.description_language:
+            return
         self.report = result
         self.lines = result["views"]["indented"]
         self.mass.setText(summary(result["mass"]))

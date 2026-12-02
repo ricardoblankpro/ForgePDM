@@ -128,3 +128,14 @@ def freeze_bundle(saved, drawings, references, checkpoint):
         )
     finally:
         pdf_archive.unlink(missing_ok=True)
+
+
+def initialize_new(document):
+    """Only new-item registration calls this; never retrieval or revision copies."""
+    from . import settings
+
+    metadata = document.getObject("ForgePDM_Metadata")
+    if metadata is not None and not hasattr(metadata, PROPERTY):
+        metadata.addProperty("App::PropertyBool", PROPERTY, "ForgePDM")
+        setattr(metadata, PROPERTY, settings.automatic_pdf_default())
+        metadata.setEditorMode(PROPERTY, 1)
