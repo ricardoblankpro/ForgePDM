@@ -349,7 +349,46 @@ def test_native_assembly_accepts_only_members_validated_by_frame_adapter(
         assert [row["object_name"] for row in captured] == ["FrameMember", "First", "Second"]
 
 
-def test_validated_frame_skeleton_is_ignored_but_unrelated_sketch_is_not(monkeypatch):
+@pytest.mark.parametrize("builtin", [False, True])
+@pytest.mark.parametrize("visible", [False, True])
+def test_native_sketches_are_ignored_without_a_frameforge_consumer(builtin, visible):
+    if builtin:
+        root, assembly, _, _ = builtin_document()
+    else:
+        root, *_ = documents()
+        assembly = None
+    expected = cad.capture_bom(root)
+    sketch = NS(
+        Name="ConstructionSketch",
+        TypeId="Sketcher::SketchObject",
+        Document=root,
+        ViewObject=NS(Visibility=visible),
+    )
+    root.Objects.append(sketch)
+    if assembly:
+        assembly.Group.append(sketch)
+    for incomplete in (False, True):
+        assert cad.capture_bom(root, allow_incomplete=incomplete) == expected
+    assert sketch in root.Objects
+    assert sketch.ViewObject.Visibility is visible
+
+
+@pytest.mark.parametrize("builtin", [False, True])
+def test_sketch_python_proxies_still_require_a_dedicated_adapter(builtin):
+    if builtin:
+        root, assembly, _, _ = builtin_document()
+    else:
+        root, *_ = documents()
+        assembly = None
+    sketch = NS(Name="CustomSketch", TypeId="Sketcher::SketchObject", Proxy=object())
+    root.Objects.append(sketch)
+    if assembly:
+        assembly.Group.append(sketch)
+    with pytest.raises(WorkspaceError, match="CustomSketch"):
+        cad.capture_bom(root)
+
+
+def test_frame_helpers_and_unrelated_native_sketches_are_ignored(monkeypatch):
     from freecad.forgepdm import frameforge
 
     root, assembly, _, _ = builtin_document()
@@ -361,5 +400,4 @@ def test_validated_frame_skeleton_is_ignored_but_unrelated_sketch_is_not(monkeyp
     other = NS(Name="UnrelatedSketch", TypeId="Sketcher::SketchObject", Document=root)
     assembly.Group.append(other)
     root.Objects.append(other)
-    with pytest.raises(WorkspaceError, match="Unsupported Assembly member 'UnrelatedSketch'"):
-        cad.capture_bom(root)
+    assert [r["object_name"] for r in cad.capture_bom(root)] == ["First", "Second"]

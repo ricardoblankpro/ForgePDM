@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-04",
+  "addon_version": "0.37.1",
+  "backend_version": "0.8.0",
+  "database_schema": 23,
+  "problem": "Native Assembly BOM validation rejected sketch members; custom section face sources and indirect sketch attachments were missing from the FrameForge authoring closure.",
+  "behavior": [
+    "Ordinary native Sketcher::SketchObject construction geometry is excluded from BOM lines regardless of visibility or FrameForge consumption.",
+    "FrameForge native Part::Face Sources and sketch AttachmentSupport/legacy Support chains are traversed as authoring helpers.",
+    "Unsupported physical members and custom Python helper proxies still require adapters; consumed helper cycles and unpinned external dependencies are rejected.",
+    "Exact published member revision/dataset/file pins, geometry validation, grouping, review and explicit BOM application are unchanged."
+  ],
+  "automated_tests": {
+    "base_python_3_11": {
+      "passed": 839,
+      "optional_qt_modules_skipped": 10
+    },
+    "freecad_26_3_bundled_python_3_13_qt_6_11": {
+      "passed": 909,
+      "system_timezone_database_supplied": true,
+      "repository_module_path_asserted": true
+    },
+    "new_regression_cases": 15,
+    "regressions": [
+      "Visible/hidden unused native sketches with and without the native Assembly container",
+      "Custom sketch proxies remain rejected",
+      "Native custom-face Sources and chained sketch attachments",
+      "Unrelated physical geometry remains rejected",
+      "External source and ExternalGeometry references remain rejected",
+      "Custom native face/sketch proxies remain rejected",
+      "Cycles are rejected; shared sources and legacy Support remain supported",
+      "Read-only capture preserves original fake document state"
+    ],
+    "lint": "pass",
+    "documentation_links_and_metadata": "pass",
+    "addon_manifest_and_archive": "pass",
+    "git_diff_check": "pass"
+  },
+  "native_acceptance": {
+    "scope": "Read-only inspection of an already published, open custom-section FrameForge frame using its existing authenticated client.",
+    "installed_runtime_version": "0.37.1",
+    "strict_capture_occurrences": 3,
+    "uploaded_reference_manifest_validation": "pass",
+    "review_proposal_quantities": [
+      2,
+      1
+    ],
+    "published_bom_lines_before_review": 0,
+    "published_bom_applied": false,
+    "bom_dialog_open_during_final_validation": false,
+    "preserved": [
+      "Open document set and active document",
+      "Native geometry hashes, placements, labels, visibility, group membership and object states",
+      "Saved file bytes and ForgePDM metadata",
+      "Touched/modified flags and in-memory login session"
+    ],
+    "model_save_recompute_or_relink_performed": false,
+    "gui_restart_required": false
+  },
+  "installation": {
+    "local_profiles_updated": 3,
+    "packaged_files_verified_per_profile": 123,
+    "backup_taken": true,
+    "runtime_modules_reloaded": [
+      "freecad.forgepdm",
+      "freecad.forgepdm.cad",
+      "freecad.forgepdm.frameforge"
+    ]
+  },
+  "limitations": [
+    "Custom Python sketch proxies still require a dedicated adapter.",
+    "Native acceptance covers the recorded Linux FreeCAD 26.3 / FrameForge 0.2.1 setup; other runtimes need separate native acceptance.",
+    "BOM review preparation is read-only; applying the proposed replacement remains an explicit user action."
+  ]
+}

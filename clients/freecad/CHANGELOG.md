@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.37.1 — Custom-section frame BOMs
+
+- Ignore ordinary native sketches in assembly BOMs, including sketches with no FrameForge consumer.
+- Follow native section-face sources and sketch attachment chains when excluding consumed FrameForge authoring helpers from BOMs and balloon candidates.
+- Preserve rejection of unsupported physical geometry, custom helper proxies, cycles and unpinned external dependencies. Exact member snapshot validation remains unchanged.
+- Backend 0.8.0 and schema 23 are unchanged.
+
 ## 0.37.0 — Workbench preferences
 
 - Centralize account language/workspace and default connection settings.

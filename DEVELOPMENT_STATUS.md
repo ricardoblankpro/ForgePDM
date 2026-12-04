@@ -8,7 +8,7 @@ documents, sessions, checkouts or installed versions.
 
 ## Delivery
 
-- Addon: **0.37.0**
+- Addon: **0.37.1**
 - Backend package: **0.8.0**
 - Database schema: **23**
 
@@ -50,6 +50,21 @@ the monorepo root is not an installable Addon Manager source.
   a current production state from an older validation report.
 
 ## Latest verification
+
+Addon **0.37.1** excludes ordinary native sketches from BOM lines, including unused
+sketches in the native Assembly container. The FrameForge adapter follows native
+section-face sources and sketch attachment chains, while retaining physical-object,
+custom-proxy, cycle, external-dependency and exact-snapshot guards. See the
+[BOM rule](docs/user/bom.md#review-changes-from-cad) and
+[dated evidence](docs/validation/sketch-bom-2026-12-04.json).
+
+Fifteen new regressions bring the base addon suite to **839 passed** (ten optional
+Qt modules skipped) and the FreeCAD 26.3 bundled Python/Qt suite to **909 passed**.
+Lint, documentation and manifest/archive checks pass. Version 0.37.1 is installed
+in all three local profiles and reloaded in the active session. Strict native
+capture and uploaded-manifest validation prepare three finished occurrences as
+two lines with quantities 2 and 1. The published BOM remains unchanged; open CAD,
+saved bytes, metadata, geometry, flags and the login session are preserved.
 
 The [2026-12-04 compatibility audit](docs/validation/freecad-26.3-compatibility-2026-12-04.json)
 records Linux FreeCAD **26.3.0**, Python **3.13.18**, Qt **6.11.3**,

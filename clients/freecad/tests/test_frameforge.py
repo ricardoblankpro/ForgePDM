@@ -195,6 +195,118 @@ def test_consumed_native_skeleton_sketch_is_authoring_not_a_bom_member(custom_pr
         assert [m["object_name"] for m in report["members"]] == ["Beam"]
 
 
+@pytest.fixture
+def custom_face_frame():
+    doc = NS(Objects=[])
+    doc.getObject = lambda name: next((o for o in doc.Objects if o.Name == name), None)
+
+    def helper(name, type_id, **links):
+        obj = NS(
+            Name=name,
+            TypeId=type_id,
+            Document=doc,
+            Proxy=None,
+            PropertiesList=list(links),
+            getTypeIdOfProperty=lambda _: "App::PropertyLinkSubList",
+            **links,
+        )
+        doc.Objects.append(obj)
+        return obj
+
+    skeleton = helper("Skeleton", "Sketcher::SketchObject")
+    plane = helper(
+        "AttachmentPlane", "Sketcher::SketchObject", AttachmentSupport=[(skeleton, [""])]
+    )
+    section = helper("Section", "Sketcher::SketchObject", AttachmentSupport=[(plane, [""])])
+    face = helper("SectionFace", "Part::Face", Sources=[section])
+    beam = feature(
+        doc,
+        "Beam",
+        Target=(skeleton, ["Edge1"]),
+        CustomProfile=face,
+        PropertiesList=["Target", "CustomProfile"],
+        getTypeIdOfProperty=lambda _: "App::PropertyLinkSub",
+    )
+    assembly = NS(
+        Name="Assembly", TypeId="Assembly::AssemblyObject", Proxy=None, Group=list(doc.Objects)
+    )
+    doc.Objects.insert(0, assembly)
+    return doc, assembly, skeleton, plane, section, face, beam
+
+
+def test_native_face_sources_and_attachment_sketches_are_authoring(custom_face_frame):
+    from freecad.forgepdm import cad
+
+    doc, assembly, skeleton, plane, section, face, beam = custom_face_frame
+    before = [(obj, vars(obj).copy()) for obj in doc.Objects]
+    assert ff.inspect(doc)["authoring"] == [
+        "AttachmentPlane",
+        "Beam",
+        "Section",
+        "SectionFace",
+        "Skeleton",
+    ]
+    assert cad.capture_bom(doc, allow_incomplete=True) == []
+    assert all(vars(obj) == values for obj, values in before)
+
+
+def test_face_helper_walk_does_not_hide_unrelated_physical_members(custom_face_frame):
+    from freecad.forgepdm import cad
+
+    doc, assembly, *_ = custom_face_frame
+    other = NS(Name="Unrelated", TypeId="Part::Feature", Document=doc)
+    doc.Objects.append(other)
+    assembly.Group.append(other)
+    assert "Unrelated" not in ff.inspect(doc)["authoring"]
+    with pytest.raises(ff.WorkspaceError, match="Unsupported Assembly member 'Unrelated'"):
+        cad.capture_bom(doc, allow_incomplete=True)
+
+
+@pytest.mark.parametrize("index", [3, 4, 5])
+def test_custom_proxies_in_native_face_helper_chain_require_an_adapter(custom_face_frame, index):
+    custom_face_frame[index].Proxy = object()
+    with pytest.raises(ff.WorkspaceError, match="Custom FrameForge"):
+        ff.inspect(custom_face_frame[0])
+
+
+@pytest.mark.parametrize("property_name", ["Sources", "ExternalGeometry"])
+def test_external_links_below_native_face_do_not_become_unpinned_dependencies(
+    custom_face_frame, property_name
+):
+    doc, _, _, _, section, face, _ = custom_face_frame
+    external = NS(Name="External", TypeId="Sketcher::SketchObject", Document=NS())
+    obj = face if property_name == "Sources" else section
+    setattr(obj, property_name, [(external, ["Edge1"])])
+    if property_name not in obj.PropertiesList:
+        obj.PropertiesList.append(property_name)
+    with pytest.raises(ff.WorkspaceError, match="External FrameForge"):
+        ff.inspect(doc)
+
+
+def test_cycle_in_native_authoring_helpers_is_rejected(custom_face_frame):
+    doc, _, skeleton, _, _, face, _ = custom_face_frame
+    skeleton.AttachmentSupport = [(face, [""])]
+    skeleton.PropertiesList = ["AttachmentSupport"]
+    with pytest.raises(ff.WorkspaceError, match="authoring dependency cycle"):
+        ff.inspect(doc)
+
+
+def test_shared_helper_and_legacy_support_do_not_look_like_a_cycle(custom_face_frame):
+    doc, _, skeleton, plane, section, face, beam = custom_face_frame
+    plane.Support = plane.AttachmentSupport
+    del plane.AttachmentSupport
+    plane.PropertiesList = ["Support"]
+    face.Sources = [section, section]
+    report = ff.inspect(doc)
+    assert set(report["authoring"]) == {
+        "Skeleton",
+        "AttachmentPlane",
+        "Section",
+        "SectionFace",
+        "Beam",
+    }
+
+
 @pytest.mark.parametrize("scale", [2, -1])
 def test_scaled_or_reflected_links_cannot_claim_rigid_occurrence_evidence(scale):
     doc = NS(Objects=[])

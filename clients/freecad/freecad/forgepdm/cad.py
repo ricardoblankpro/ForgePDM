@@ -261,6 +261,13 @@ def _builtin_bom_context(document, allow_incomplete=False, *, adapted_names=()):
     ignored = {assembly.Name, *adapted_names}
     members = list(assembly.Group)
     ignored.update(obj.Name for obj in members if obj.TypeId.startswith("TechDraw::"))
+    # Native sketches describe construction geometry, regardless of whether a
+    # supported modeling adapter consumes them or they are currently visible.
+    ignored.update(
+        obj.Name
+        for obj in members
+        if obj.TypeId == "Sketcher::SketchObject" and getattr(obj, "Proxy", None) is None
+    )
     for group in members:
         if group.TypeId != "Assembly::JointGroup":
             continue

@@ -26,9 +26,12 @@ are separate identifiers.
    occurrences, section, nominal/finished length, cuts, material text and estimated
    mass without changing or saving the document.
 4. Check the final members and lengths before publication. Hidden finished members
-   count; consumed profiles, intermediate trims/cutouts and directly consumed
-   skeleton/cutout sketches are authoring inputs. Broken chains, missing proxies,
-   unsupported versions and direct external subelement dependencies require review.
+   count; consumed profiles, intermediate trims/cutouts, skeleton/cutout sketches
+   and native section faces are authoring inputs. Addon **0.37.1+** also follows
+   face sources and sketch attachment chains, so their consumed helper sketches
+   do not enter the BOM. Ordinary native sketches are always excluded from BOM
+   lines, even without a FrameForge consumer. Unsupported solids, custom helper proxies, broken
+   chains, unsupported versions and external dependencies require review.
 
 The pilot's [local FrameForge issue-137 length fix](../validation/frameforge-length-patch-2026-11-30.json)
 can be replaced by a FrameForge update. Recompute and check round-section lengths

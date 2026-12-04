@@ -64,6 +64,61 @@ def occurrence_placement(obj):
     return occurrence_placement(parent).multiply(obj.Placement) if parent else obj.Placement
 
 
+def _local_links(document, obj):
+    """Yield declared object links, rejecting implicit external dependencies."""
+    for name in getattr(obj, "PropertiesList", ()):
+        if "Link" not in obj.getTypeIdOfProperty(name):
+            continue
+        pending = [getattr(obj, name)]
+        while pending:
+            value = pending.pop()
+            if isinstance(value, (tuple, list)):
+                pending.extend(value)
+            elif hasattr(value, "Document"):
+                if value.Document is not document:
+                    raise WorkspaceError(
+                        "External FrameForge dependency {}.{} requires a managed whole-object link".format(
+                            obj.Name, name
+                        )
+                    )
+                yield name, value
+
+
+def _authoring_helpers(document, roots):
+    """Follow native face sources and sketch attachments, never arbitrary solids."""
+    supported = {
+        "Part::Face": {"Sources"},
+        "Sketcher::SketchObject": {"AttachmentSupport", "Support"},
+    }
+    complete, active = set(), set()
+    pending = [(obj, False) for obj in roots]
+    while pending:
+        obj, leaving = pending.pop()
+        if leaving:
+            active.remove(obj.Name)
+            complete.add(obj.Name)
+            continue
+        if obj.TypeId not in supported or obj.Name in complete:
+            continue
+        if obj.Name in active:
+            raise WorkspaceError("FrameForge authoring dependency cycle: " + obj.Name)
+        if getattr(obj, "Proxy", None) is not None:
+            helper = "sketch" if obj.TypeId == "Sketcher::SketchObject" else "face"
+            raise WorkspaceError(
+                "Custom FrameForge {} proxies require a dedicated adapter: {}".format(
+                    helper, obj.Name
+                )
+            )
+        active.add(obj.Name)
+        pending.append((obj, True))
+        # Inspect every declared link for external references, while following
+        # only the native properties that establish consumed authoring geometry.
+        for name, target in _local_links(document, obj):
+            if name in supported[obj.TypeId]:
+                pending.append((target, False))
+    return complete
+
+
 def inspect(document):
     """Return final physical occurrences, separately from their authoring closure.
 
@@ -83,7 +138,7 @@ def inspect(document):
     features = {obj.Name: obj for obj in document.Objects if kind(obj)}
     if not features:
         return {"format": 1, "adapter": VERSION, "members": [], "authoring": []}
-    authoring_sketches = set()
+    helper_roots = []
     for obj in features.values():
         feature = kind(obj)
         if feature != "construction" and getattr(obj, "FrameforgeVersion", None) != VERSION:
@@ -96,30 +151,8 @@ def inspect(document):
             raise WorkspaceError("FrameForge object has a geometry error: " + obj.Name)
         # Local modeling dependencies are retained. Arbitrary external subelement
         # references must not become implicit, unpinned PDM dependencies.
-        for name in getattr(obj, "PropertiesList", ()):
-            if "Link" not in obj.getTypeIdOfProperty(name):
-                continue
-            pending = [getattr(obj, name)]
-            while pending:
-                value = pending.pop()
-                if isinstance(value, (tuple, list)):
-                    pending.extend(value)
-                elif hasattr(value, "Document") and value.Document is not document:
-                    raise WorkspaceError(
-                        "External FrameForge dependency {}.{} requires a managed whole-object link".format(
-                            obj.Name, name
-                        )
-                    )
-                elif (
-                    getattr(value, "TypeId", None) == "Sketcher::SketchObject"
-                    and value.Document is document
-                ):
-                    if getattr(value, "Proxy", None) is not None:
-                        raise WorkspaceError(
-                            "Custom FrameForge sketch proxies require a dedicated adapter: "
-                            + value.Name
-                        )
-                    authoring_sketches.add(value.Name)
+        helper_roots.extend(target for _, target in _local_links(document, obj))
+    authoring_helpers = _authoring_helpers(document, helper_roots)
     consumed = set()
     roots = {}
     for obj in features.values():
@@ -213,7 +246,7 @@ def inspect(document):
         "members": sorted(members, key=lambda row: row["object_name"]),
         "authoring": sorted(
             set(features)
-            | authoring_sketches
+            | authoring_helpers
             | {
                 obj.CustomProfile.Name
                 for obj in features.values()

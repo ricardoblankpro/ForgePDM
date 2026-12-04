@@ -47,6 +47,13 @@ retain Decimal precision; display rounding does not change calculations.
    and custom/split-position changes require confirmation.
 4. The viewer refreshes after Apply. Closing without applying preserves the BOM.
 
+Ordinary native sketches are construction geometry and never become BOM lines,
+including visible or unused sketches inside the native Assembly container (addon
+**0.37.1+**). Custom Python sketch proxies still require a dedicated adapter.
+FrameForge section faces and other consumed modeling helpers are handled by the
+[frame adapter](frameforge.md#prepare-the-frame); unsupported physical objects
+still require review.
+
 Synchronization replaces the direct engineering BOM, regardless of the selected
 report view. It is independent of native Upload/Check In. Revision pins, saved
 snapshot evidence, document/session state, checkout and optimistic server tokens
