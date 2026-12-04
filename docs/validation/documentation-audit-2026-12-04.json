@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-04",
+  "scope": "Documentation audit, historical report relocation, canonical guide corrections and offline manual packaging. No business rules, API routes, schema, credentials or engineering data are changed.",
+  "addon": "0.37.0",
+  "backend": "0.8.0",
+  "schema": 23,
+  "status": "complete",
+  "source_reviews": [
+    "Command labels and menu groups in commands.py/workbench.py",
+    "Preferences and new-document PDF initialization",
+    "Drawing table format/number formatting contracts",
+    "Frame publication capabilities, preflight, grouping and checkout enrollment",
+    "Revision descriptions, metadata/model previews and S insertion boundary",
+    "CLI/environment settings and backup/restore tooling",
+    "Installed FrameForge 0.2.1 custom section command and native Part::Face behavior"
+  ],
+  "changes": [
+    "Condensed the current handoff; retained delivery reports with rebased links in docs/history.",
+    "Added a dedicated FrameForge guide and hollow-section face recipe; retained the previous FreeCAD guide heading as a navigation pointer.",
+    "Added a task/action table and corrected current command names, preferences, automatic-PDF defaults and table-format descriptions.",
+    "Updated domain/architecture/roadmap/API references without changing domain behavior.",
+    "Consolidated runtime guidance and expanded troubleshooting, including the recorded native 26.3 PDF issue.",
+    "Packaged all canonical operations guides, including backup/restore, with the offline user manual."
+  ],
+  "validation": {
+    "backend": {
+      "passed": 640,
+      "failed": 0
+    },
+    "addon_base": {
+      "passed": 824,
+      "optional_qt_modules_skipped": 10
+    },
+    "addon_with_pyside6_6_8_3": {
+      "passed": 894,
+      "failed": 0
+    },
+    "node": {
+      "passed": 23,
+      "failed": 0
+    },
+    "source_docs_links_anchors_versions_and_native_paths": "passed",
+    "repository_documentation_tests": "5 passed within backend suite",
+    "addon_manifest_and_archive": "passed",
+    "archive_local_links": "passed within addon packaging tests",
+    "backend_and_addon_lint_and_format": "passed",
+    "cli_help_matches_operations_guide": true
+  },
+  "installation": {
+    "archive_sha256": "0c1bf52873844345b7f85fdf18ca6496c54f69753a43b81e0826fa83a44f9bed",
+    "profiles": [
+      {
+        "profile": "unversioned",
+        "addon": "0.37.0",
+        "manual_files": 15,
+        "manual_matches_archive": true,
+        "runtime_files_unchanged": 104,
+        "runtime_matches_archive": true
+      },
+      {
+        "profile": "v1-1",
+        "addon": "0.37.0",
+        "manual_files": 15,
+        "manual_matches_archive": true,
+        "runtime_files_unchanged": 104,
+        "runtime_matches_archive": true
+      },
+      {
+        "profile": "v26-3",
+        "addon": "0.37.0",
+        "manual_files": 15,
+        "manual_matches_archive": true,
+        "runtime_files_unchanged": 104,
+        "runtime_matches_archive": true
+      }
+    ],
+    "backup_created": true,
+    "gui_restarted": false,
+    "cad_api_calls": false,
+    "engineering_documents_saved": false,
+    "scope": "Only README.md and generated Documentation files were refreshed. No runtime code, preferences, workspaces, CAD documents or sessions were changed by installation."
+  },
+  "preservation": {
+    "protected_existing_files": 208,
+    "all_unchanged": true,
+    "archived_report_text_preserved": true,
+    "original_handoff_lines": 1150,
+    "current_handoff_lines": 113,
+    "original_archive_and_installed_manuals_backed_up": true
+  },
+  "scope_limits": [
+    "This is a local documentation/manual update; no commit, push, Addon Index publication or deployment was performed.",
+    "No new broad native CAD acceptance is claimed; the earlier 26.3 report remains the owner of its dated results and caveats.",
+    "Historical reports, decisions and supported compatibility formats are retained."
+  ]
+}

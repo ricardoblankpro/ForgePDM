@@ -15,8 +15,9 @@ uv build
 The addon command prints its exact versioned ZIP path and includes only client
 code/resources, metadata and generated current documentation. Backend code,
 prototype references, tests, development tools, caches and runtime data are
-excluded. User guides have one source under `docs/user`; packaging maps them
-under `Documentation/user` and fixes local links. Unshipped developer references
+excluded. User and operations guides have one source under `docs/user` and
+`docs/operations`; packaging maps both directories under `Documentation/` and
+fixes local links, including offline backup/restore instructions. Unshipped developer references
 link to the source repository. Inspect extracted contents and test installation
 in a fresh profile; retain deterministic hashes with release evidence.
 

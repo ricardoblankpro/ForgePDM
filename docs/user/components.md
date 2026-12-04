@@ -33,7 +33,8 @@ claim of conformity. See the [controlled vocabulary research](../development/ref
 for sources and applicability limits.
 
 Changing purchasing attributes requires explicit reassociation using **Change
-Selected Fastener Association…**. Geometry changes invalidate incompatible
+Standard Part Association…** in the ForgePDM Components menu or tree context menu.
+Geometry changes invalidate incompatible
 associations. Copied occurrences receive fresh identities. Existing specifications
 and historical assemblies are not merged or remapped automatically.
 
@@ -43,6 +44,10 @@ Register an S item and upload its native model through the existing managed CAD
 workflow. Insert a managed whole-object link using FreeCAD's native assembly
 commands. Reusing the same S model preserves one identity across projects while
 occurrences retain exact revision/dataset/file pins.
+
+The ForgePDM browser's **Insert into Assembly** action currently accepts P/A
+items. Open an S model from the browser, then use the native whole-object link
+workflow above; Fasteners occurrences use their own association workflow.
 
 Catalog identity does not require CAD: metadata-only S items can be checked in
 and released under normal lifecycle rules. Their presence in an assembly still

@@ -151,8 +151,10 @@ def test_archive_contains_canonical_guides_with_local_links(addon_tools, tmp_pat
     with ZipFile(archive_path) as archive:
         names = set(archive.namelist())
         assert "Documentation/user/bom.md" in names
+        assert "Documentation/user/frameforge.md" in names
         assert "Documentation/user/examples/supplier-reference-mass.csv" in names
         assert "Documentation/operations/server.md" in names
+        assert "Documentation/operations/backups.md" in names
         assert not any(name.startswith("Documentation/history/") for name in names)
         for name in names:
             if not name.endswith(".md"):

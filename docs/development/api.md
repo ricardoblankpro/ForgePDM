@@ -59,7 +59,7 @@ need service/API tests and explicit compatibility notes.
 
 ## Thumbnail derivatives
 
-`POST /api/v1/files/{source_file_id}/thumbnail` attaches one immutable
+`POST /files/{source_file_id}/thumbnail` attaches one immutable
 `isometric-v1` PNG to an exact native CAD file. JSON fields are
 `source_content_hash`, `render_profile` and `png_base64` (at most 1 MiB decoded).
 Only the enabled uploader or an administrator with current editor access can
@@ -68,7 +68,7 @@ CAD writes retain all existing checkout/lifecycle rules. Identical image/source
 intent replays successfully; replacement conflicts. PNG decoding/re-encoding is
 bounded to 512px per side, one frame and limited text metadata.
 
-`GET /api/v1/files/{source_file_id}/thumbnail` inherits the source revision's read
+`GET /files/{source_file_id}/thumbnail` inherits the source revision's read
 permission and returns PNG bytes, source/hash identity headers and private/no-store
 policy. Missing or inaccessible images return 404. The image `files` row is not
 an independently downloadable dataset. See
@@ -101,12 +101,12 @@ See [review and snapshot semantics](../user/localization.md) and
 
 ## Managed session publication and cancellation
 
-`POST /api/v1/revisions/{id}/save-native-with-references` accepts the existing
+`POST /revisions/{id}/save-native-with-references` accepts the existing
 atomic native check-in multipart contract but retains the exact checkout. The
 save/check-in distinction participates in operation intent fingerprints; replay
 cannot change it. Existing check-in routes retain their release behavior.
 
-`POST /api/v1/revisions/{id}/checkout/cancel` accepts `operation_id`,
+`POST /revisions/{id}/checkout/cancel` accepts `operation_id`,
 `expected_checkout_id`, `expected_checkout_version`, and nullable `dataset_id` /
 `file_id` for the reviewed latest native snapshot. It atomically checks current
 edit access, owned live lease, exact version and current snapshot before recording
@@ -114,7 +114,7 @@ cancellation and releasing checkout. Both snapshot fields must match the latest
 native upload, or both be null when none exists. Changed intent or stale state
 returns 409. Uploaded files and revision history are retained.
 
-`GET /api/v1/revisions/{id}/checkout/cancel-operations/{operation_id}` returns the
+`GET /revisions/{id}/checkout/cancel-operations/{operation_id}` returns the
 original actor-scoped result, or null for an unknown operation. Replaying a
 completed cancellation returns its original result without affecting newer leases.
 The client must retain local recovery data until restoration is complete.
@@ -122,9 +122,9 @@ The client must retain local recovery data until restoration is complete.
 
 ## Atomic native CAD and drawing PDFs
 
-Backend 0.4.0 adds authenticated `GET /api/v1/capabilities/native-drawings`
+Backend 0.4.0 adds authenticated `GET /capabilities/native-drawings`
 (`format: 1`, `atomic_native_drawings: true`) and multipart
-`POST /api/v1/revisions/{id}/save-native-with-drawings` /
+`POST /revisions/{id}/save-native-with-drawings` /
 `checkin-native-with-drawings`. Supply the existing operation UUID, expected
 checkout UUID/version, native SHA-256/byte size, optional change note and
 `references_json`, plus `drawing_pages_json` using the existing ordered drawing
@@ -186,6 +186,19 @@ Member records include persistent member/occurrence identities and placements,
 geometry hash/size/volume/fabrication, explicit P target/action, checkout and description
 tokens where applicable, and explicit M revision/token and snapshot-preservation choice.
 
+Backend 0.7.0 adds `atomic_member_checkouts: true` and intent version 2.
+`POST /revisions/{id}/frame-publication-preflight` accepts `revision_ids` (at most
+1000) and reads the authorized targets' lifecycle, latest native dataset,
+description token and current checkout; it never acquires a lease. Intent 2 can
+authorize `acquire_checkout` for reviewed available member revisions. Acquisition
+and member publication share the metadata transaction and roll back on failure.
+Version-2/3 receipts record exact retained leases in `held_checkouts`; subsequent
+Check In validates and releases enrolled leases, including unchanged members.
+Renewed/replaced leases require reconciliation. Unrelated leases are preserved;
+legacy intent 1 does not infer enrollment from common ownership. Frozen legacy
+fingerprints and replay remain supported. See
+[ADR-039](../decisions/ADR-039-consolidated-frame-publication.md).
+
 Backend 0.8.0 adds `rigid_member_grouping: true`, `intent_versions: [1,2,3]` and
 `manifest_versions: [1,2]`. New clients require that capability before new grouping;
 frozen legacy operations keep their original models, normalization and fingerprints.
@@ -236,6 +249,31 @@ when no usable master membership exists. Existing mapped member uploads do not
 require item-creation access. Legacy explicit project IDs remain accepted only
 when they belong to the master, with creation authorization checked for new parts.
 
+## Drawing table formats
+
+These are saved native table formats, not backend/schema versions. Current new
+tables use format 8 with the shared numeric format. Readers preserve older data;
+an older addon may display the embedded SVG while refusing an edit it cannot
+round-trip safely.
+
+| Format | Added saved contract |
+|---|---|
+| 1 | Original Direct report/layout/notes |
+| 2 | Non-direct Indented/Flattened reports |
+| 3 | Description language and translation provenance |
+| 4 | Explicit table sort settings |
+| 5 | Links between native balloons and frozen Direct BOM entries |
+| 6 | Automatic arrow attachments with legacy geometry evidence |
+| 7 | Stable `occt-brep-q12-v1` geometry evidence and protected automatic links |
+| 8 | Decimal/trailing-zero number formatting, retaining applicable prior features |
+
+The format describes required saved capabilities, not an instruction to migrate
+all historical tables. Formats 1–8 stay readable; opening, recomputing, changing
+language/preferences and publishing an old frozen intent do not retrofit them.
+Use [Drawing BOM](../user/drawings.md#insert-or-update-a-bom-table) for an authorized
+explicit update. Preserve exact row identities, notes, source/language evidence,
+balloon bindings and rejection of unsupported edits.
+
 ## Fasteners 0.6.03 geometry additions
 
 Backend 0.5.2 adds `geometry_parameters` to `/standard-parts/capabilities`.
@@ -250,10 +288,10 @@ specifications; old servers remain usable for legacy parameter sets.
 
 ## Model preview derivatives
 
-`GET /api/v1/capabilities/model-previews` advertises `triangles-v1` and the maximum
+`GET /capabilities/model-previews` advertises `triangles-v1` and the maximum
 GLB size. Authentication is required.
 
-`POST /api/v1/files/{file_id}/model-preview` accepts multipart fields
+`POST /files/{file_id}/model-preview` accepts multipart fields
 `source_content_hash`, `manifest` (JSON occurrence records with `path`, `label`,
 `revision_id`), and `glb` (binary file). The enabled source uploader or administrator
 must retain revision management permission. Source hash and managed dependency
@@ -261,7 +299,7 @@ identities are checked. Identical attachments return the existing metadata;
 different evidence for an existing association returns 409. Invalid/bounded-profile
 violations return 422; requests exceeding the total body bound return 413.
 
-`GET /api/v1/files/{file_id}/model-preview` returns immutable source/GLB hashes,
+`GET /files/{file_id}/model-preview` returns immutable source/GLB hashes,
 byte size, export profile and authorized occurrence information. The `/content`
 suffix returns `model/gltf-binary`, private/no-store, with source and content hashes
 in headers. Missing or inaccessible previews return 404. Access to the source's

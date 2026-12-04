@@ -1,7 +1,7 @@
 # Automated backups and verified restore
 
 Online SQLite/blob backups, integrity verification, new-directory restoration and
-isolated restore drills are available since backend 0.1.1. See the
+isolated restore drills are available through the backend CLI. See the
 [current handoff](../../DEVELOPMENT_STATUS.md#delivery) for installed versions.
 The implementation targets local SQLite/immutable-file storage; it is not a
 PostgreSQL backup adapter. Linux user timers provide scheduling; the backup CLI

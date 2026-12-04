@@ -19,7 +19,9 @@ The title is editable up to 300 characters. Optional `{item_number}` and
 title blank to hide it. No footer is generated. Existing saved tables keep
 previous contents until explicitly updated.
 
-**Sort by** defaults to **Item number**, ascending, for new tables. Choose
+The built-in Direct layout starts with **Sort by → Item number**, ascending.
+A preferred saved layout supplies its own view/sort/settings for new tables;
+choose it in [Workbench preferences](freecad.md#workbench-preferences). Choose
 BOM position, Description / Material, Quantity / root, Unit mass or Mass / root,
 and ascending/descending order. Quantities and masses sort numerically; unknown
 values stay last. Text sorting ignores case/accents and compares embedded numbers
@@ -79,19 +81,14 @@ revision + stored position; indented notes follow the complete ancestor/position
 path; flattened notes follow the exact component revision across renumbering.
 Notes do not leak between views. Orphaned entries remain saved for recovery.
 
-The table is a native embedded SVG symbol with frozen report data. Reopen,
-recompute and retrieval do not fetch new server values. Localized tables use format 3 and freeze language and translation provenance;
-see [description languages](localization.md). Direct/legacy tables use
-format 1; non-direct tables use format 2 so older addons refuse their update.
-Explicitly sorted tables use format 4 and retain the same frozen language and
-provenance when present. Older addons can display their embedded SVG but reject
-updates they cannot preserve. Linked tables use format 5 so older addons refuse
-updates that cannot maintain balloon links. Legacy automatic attachments use format 6;
-stable attachments use format 7, or retain format 8 when numeric formatting is
-saved. Tables with the shared numeric format use format 8; older clients refuse
-edits that would lose that setting. Formats 1–8 remain viewable offline
-without ForgePDM. Active CAD edit mode, changed
-permissions/lease or stale report evidence rejects insertion/update.
+The table is a native embedded SVG symbol with frozen report, layout, language,
+notes and number formatting. Reopening, recomputing and retrieval do not fetch
+new server values. Current new tables use format 8; formats 1–7 remain readable.
+Older addons can display the SVG but reject edits they cannot preserve. See
+[saved formats](../development/api.md#drawing-table-formats) and
+[description languages](localization.md). Embedded SVGs remain viewable offline
+without ForgePDM. Active CAD edit mode, changed permissions/lease or stale report
+evidence rejects insertion/update.
 
 ## Automatic balloons from connected geometry
 
@@ -230,6 +227,12 @@ unrelated external file properties remain unsupported.
 
 ## Publish PDFs automatically with CAD
 
+New native CAD registrations inherit **Edit → Preferences → ForgePDM → Publication →
+Publish drawing PDFs by default for newly registered documents** (initially on).
+Existing documents without the saved option remain off, and revision copies retain
+their prior choice. Changing this global preference never retrofits existing models;
+checkout alone does not generate PDFs.
+
 On a managed Working document with your checkout, choose **ForgePDM → BOM and
 publishing → Automatic Drawing PDFs…** and enable **Publish all TechDraw pages
 with Upload / Check In**. This option is saved in the document and is off when
@@ -280,6 +283,9 @@ PDF preview/download and warns when a newer native snapshot exists. Later
 uploads do not rewrite previous PDFs. Released revisions keep their original
 publications; a new revision has a separate list. Explicitly update the intended
 BOM table before publishing: no automatic stale-table gate is implemented.
+
+For direct native TechDraw export on FreeCAD 26.3, see the
+[drawing-tab workaround](troubleshooting.md#freecad-263-drawing-export).
 
 After a timeout, retry publication to recover the original frozen bundle rather
 than rendering newer local edits into an old operation. Keep journals with

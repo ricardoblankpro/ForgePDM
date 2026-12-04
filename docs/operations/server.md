@@ -31,8 +31,7 @@ uv run forgepdm grant-project PROJECT_UUID ALICE_UUID --role editor
 Bootstrap once; do not recreate users/projects on every startup. The local CLI
 also provides `set-password USERNAME` (revokes active sessions) and
 `set-role USERNAME admin`. Passwords currently accept at least four characters,
-including numeric passwords. Preserve that established policy unless changing it
-through an explicitly reviewed domain/security change.
+including numeric passwords.
 
 `/health` checks service availability and `/docs` exposes the API schema.
 `tools/open-web-gui.sh` is an optional Linux convenience launcher for an existing

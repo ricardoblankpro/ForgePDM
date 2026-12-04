@@ -31,13 +31,43 @@ Use an isolated uv environment outside FreeCAD and invoke pytest through that
 Python, so the added binding is visible:
 
 ```sh
-uv run --project clients/freecad --extra dev --locked --with PySide6==6.8.3 python -m pytest clients/freecad/tests/test_bom_dialog.py clients/freecad/tests/test_drawing_bom_ui.py clients/freecad/tests/test_browser_panel.py clients/freecad/tests/test_open_dialog.py clients/freecad/tests/test_localization_ui.py -q
+QT_QPA_PLATFORM=offscreen uv run --project clients/freecad --extra dev --locked --with PySide6==6.8.3 python -m pytest clients/freecad/tests -q
 ```
 
-The base suite skips those modules without PySide6. Do not install the test
-binding in FreeCAD's interpreter. Installed FreeCAD acceptance remains separate.
-Include `clients/freecad/tests/test_drawing_balloons_ui.py` for the explicit
-balloon adoption and reconciliation dialog.
+The full command includes the optional browser, BOM, balloon, frame, preference
+and native-tree hover Qt modules. The base suite skips these without PySide6;
+the current CI Qt job selects a smaller subset. Do not install the test binding
+in FreeCAD's interpreter. Real Qt assertions still do not establish native CAD
+acceptance.
+
+## FreeCAD 26.3 runtime checks
+
+The [2026-12-04 audit](../validation/freecad-26.3-compatibility-2026-12-04.json)
+also runs the addon suite with the Linux x86_64 AppImage's Python 3.13/Qt 6.11.
+For that specific runtime, keep test-only dependencies outside the installation.
+Set `FORGEPDM_FREECAD_APPIMAGE` to the executable AppImage path, then from the
+repository root:
+
+```sh
+FORGEPDM_QA_CASE=$(mktemp -d /tmp/forgepdm-runtime-qa-XXXXXX)
+uv pip install --target "$FORGEPDM_QA_CASE/deps" \
+  --python-version 3.13 --python-platform x86_64-manylinux_2_28 \
+  --only-binary :all: 'pytest>=8,<9' 'lxml>=5,<7'
+PYTHONPATH="$FORGEPDM_QA_CASE/deps:$PWD/clients/freecad" \
+  PYTHONTZPATH=/usr/share/zoneinfo FREECAD_QT_QPA_PLATFORM=offscreen \
+  "$FORGEPDM_FREECAD_APPIMAGE" python -m pytest clients/freecad/tests -q
+```
+
+The system timezone path supplies the named zone needed by the DST test; the
+AppImage default search path has no usable named-zone database. ForgePDM runtime
+local timestamps use `datetime.astimezone`, not named `ZoneInfo` lookups.
+
+The native `freecad_26_3_pdf_probe.py` deliberately exercises a reproducible crash
+when a new TechDraw page has never been displayed. Run it only in a disposable
+process/profile, with and without `show_page=True`, and record process exit codes.
+Showing the page before direct native PDF export avoids that crash. Normal
+saved-snapshot publication acceptance is separate. Frame fixtures must also use
+the normal GUI save helper when raw `Document.save()` leaves native joints touched.
 
 ## Browser fixtures
 

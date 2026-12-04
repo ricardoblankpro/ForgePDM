@@ -148,10 +148,16 @@ def documentation_files(documentation_root):
     """Only current user/operations docs belong in the installed client."""
     documentation_root = Path(documentation_root)
     user = documentation_root / "user"
-    server = documentation_root / "operations/server.md"
+    operations = documentation_root / "operations"
+    server = operations / "server.md"
     if not user.is_dir() or not server.is_file():
         raise ValueError("Canonical user/operations documentation is missing")
-    files = [server] + sorted(path for path in user.rglob("*") if path.suffix in (".md", ".csv"))
+    files = sorted(
+        path
+        for directory in (user, operations)
+        for path in directory.rglob("*")
+        if path.suffix in (".md", ".csv")
+    )
     for path in files:
         _installed_file(documentation_root, path.relative_to(documentation_root).as_posix())
     return files

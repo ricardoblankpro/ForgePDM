@@ -1,0 +1,383 @@
+{
+  "date": "2026-12-04",
+  "assessment": "ForgePDM 0.37.0 passes the exercised Linux FreeCAD 26.3 workflows, with a reproducible upstream native PDF export regression.",
+  "addon": "0.37.0",
+  "backend": "0.8.0",
+  "schema": 23,
+  "runtime": {
+    "FreeCAD": "26.3.0",
+    "FreeCAD_commit": "bdfd04f951df2520c80ef7229a83e37b1d89d4a2",
+    "Python": "3.13.18",
+    "Qt": "6.11.3",
+    "OpenCASCADE": "8.0.2",
+    "FrameForge": "0.2.1",
+    "OS": "Linux x86_64"
+  },
+  "scope": "Separate temporary profiles and X display, disposable native CAD and loopback HTTP database/storage. No production CAD opened/saved/published and no production server mutations.",
+  "automated_tests": {
+    "base_python311": {
+      "passed": 824,
+      "optional_qt_modules_skipped": 10
+    },
+    "bundled_python313_and_qt611": {
+      "passed": 894,
+      "failed": 0,
+      "skipped": 0,
+      "test_dependencies": "pytest 8.4.2 and lxml 6.2.1 in an external temporary directory; Qt comes from the AppImage.",
+      "timezone_environment": "PYTHONTZPATH=/usr/share/zoneinfo",
+      "timezone_note": "The AppImage default zoneinfo search path cannot resolve America/New_York and has no tzdata package. Without the system path, only the ZoneInfo-based DST test fails (893 pass). ForgePDM runtime uses datetime.astimezone with the local system timezone, not named ZoneInfo lookups."
+    }
+  },
+  "test_fixture_correction": "The existing Qt hover fake FreeCAD module lacked ActiveDocument. Added its fixture document; all six hover tests then pass on both Qt 6.8.3 and the bundled Qt 6.11.3. No product code was changed.",
+  "native_workflows": [
+    {
+      "name": "atomic_native_and_assembly_checkin",
+      "passed": true,
+      "harness_adaptations": [],
+      "checks": [
+        "lost response is surfaced without losing recovery journal",
+        "server completed one dataset despite lost response",
+        "successful server transaction released checkout",
+        "local pending journal contains original lease and snapshot",
+        "retry recovers committed result without uploading again",
+        "unsaved local edits survive recovery",
+        "user is told local edits were not included",
+        "recovered ledger is bound to exact committed bytes",
+        "recovery journal is acknowledged",
+        "new checkout and explicit check-in create a distinct operation",
+        "current document saves cleanly after normal atomic check-in",
+        "repeated completed check-in does not duplicate datasets",
+        "interrupted pre-commit transfer leaves checkout held and no dataset",
+        "renewed lease rejects original pending operation without new data",
+        "explicit restart archives old snapshot and commits current bytes",
+        "rejected old operation has no server completion record",
+        "only accepted operations produced native datasets",
+        "accepted snapshot bytes match current saved file",
+        "final checkout released and document clean",
+        "completed old operation remains queryable",
+        "all HTTP and file transfer operations stayed on workers",
+        "journal contains no password or bearer token",
+        "subassembly atomic check-in retains exact part dataset pin",
+        "assembly lost response leaves recoverable operation",
+        "repeated subassembly occurrences retain exact original pins",
+        "assembly retry publishes no duplicate and preserves unsaved edits",
+        "server assembly manifest and recovered ledger match recorded pins",
+        "assembly check-in releases only the parent lease"
+      ]
+    },
+    {
+      "name": "snapshot_previews_and_native_browser",
+      "passed": true,
+      "harness_adaptations": [],
+      "checks": [
+        "camera, saved bytes, dirty state, visibility and subelement selection preserved",
+        "animation setting preserved",
+        "different starting views produce the same isometric pixels",
+        "preview is exactly 384 by 384",
+        "preview source hash is the exact saved file",
+        "perspective camera type and full camera state are restored",
+        "capturing another document preserves the active document and camera",
+        "newer unsaved geometry is never represented as a saved snapshot",
+        "unsaved linked-component geometry also prevents a misleading parent preview",
+        "native browser loads an authorized preview without opening CAD",
+        "native browser offers historical snapshots",
+        "changing snapshot refreshes preview while keeping Open available",
+        "clearing the browser removes protected image pixels"
+      ]
+    },
+    {
+      "name": "automatic_cad_pdf_and_graph_publication",
+      "passed": true,
+      "harness_adaptations": [
+        "Removed the harness redundant workbench registration; startup had already registered ForgePDM."
+      ],
+      "checks": [
+        "real options dialog enables the remembered native Boolean",
+        "ordinary registered Upload publishes both TechDraw pages",
+        "Upload retains owned checkout and clean saved source",
+        "automatic option is persisted in actual FCStd bytes",
+        "Check In stores a second complete PDF set then releases checkout",
+        "older PDF publications retain their original source file",
+        "lost Upload response recovers without native/PDF duplication",
+        "newer unsaved geometry is preserved by Upload recovery",
+        "recovery acknowledges the original frozen source intent",
+        "PDF renderer failure publishes no CAD/PDF metadata and retains checkout",
+        "retry after renderer correction publishes the new geometry cleanly",
+        "latest PDFs point at the exact final native dataset/file/hash",
+        "automatic normal workflows emitted no preview/local-edit warnings",
+        "disabling the option restores CAD-only Check In",
+        "external component PDF rendering retains exact uploaded child pins",
+        "assembly source remains clean and owned copies are closed",
+        "graph Upload publishes automatic PDFs and retains root checkout",
+        "graph Check In commits its PDFs before releasing root checkout"
+      ]
+    },
+    {
+      "name": "managed_assembly_generations",
+      "passed": true,
+      "harness_adaptations": []
+    },
+    {
+      "name": "checkout_working_copies",
+      "passed": true,
+      "harness_adaptations": [
+        "Harness copied beside the isolated addon to satisfy its source-path safety check."
+      ],
+      "checks": [
+        "checkout reuses exact open working copy and preserves unsaved edits, saved bytes and undo",
+        "native duplicate-label tree roots resolve separately",
+        "cancel from snapshot reaches working-copy review without release or save",
+        "Open for Editing accepts stale FrameForge evidence while strict BOM capture still rejects it"
+      ]
+    },
+    {
+      "name": "identical_frame_member_grouping",
+      "passed": true,
+      "harness_adaptations": [],
+      "checks": [
+        "Initial mapping reviewed once; lost response recovered with frozen version-3 intent",
+        "Cancellation leaves native identities and server datasets unchanged",
+        "Unchanged Upload has no review or new member datasets",
+        "New rotated member joins an identical mapped part after material resolution",
+        "Keep separate persists through subsequent uploads",
+        "Multiple existing matches require explicit target selection",
+        "Automatic group splits; unchanged subset retains its original exact P-item pins",
+        "Unchanged Check In has no review, preserves pins and releases retained leases",
+        "Explicit EBOM captures grouped quantity three and physical mass; later publications leave it frozen",
+        "New master revision preserves grouping decisions and exact P-item pins",
+        "Historical grouped retrieval passes strict occurrence-specific BOM evidence checks",
+        "Rigid insertion preserves global positions of grouped members and repeated links under a rotated translated frame container"
+      ]
+    },
+    {
+      "name": "finished_frame_balloon_picking",
+      "passed": true,
+      "harness_adaptations": [
+        "Used the normal ForgePDM GUI save helper instead of the harness raw document save.",
+        "Displayed the fixture drawing before direct native PDF export."
+      ],
+      "checks": [
+        "Trim/cutout chain and consumed sketches excluded from Assembly-source picking",
+        "Finished members retain pinned P identities",
+        "Hidden finished members and repeated links retained",
+        "Real arrow on machined member resolves despite hidden overlapping inputs",
+        "Native BOM expression and geometric attachment validate",
+        "Isometric projection-group arrow resolves and validates the final member",
+        "Native page exports to PDF with the linked balloon",
+        "Hidden unregistered physical part still blocks automatic linking",
+        "Removing obstruction restores unchanged attachment evidence"
+      ]
+    },
+    {
+      "name": "linked_balloons_and_frozen_bom",
+      "passed": true,
+      "harness_adaptations": [],
+      "checks": [
+        "Native adoption dialog selects an exact sorted frozen entry; expression displays BOM Position and retains leader/style",
+        "Adoption, table format and native properties undo/redo atomically",
+        "Sort, translation, quantity and recreated EBOM UUIDs preserve the exact link and other tables",
+        "Failed table/balloon updates roll back their SVG, report and binding",
+        "Multiple balloons may reference one exact BOM entry",
+        "Native linked FCStd passes managed upload/reference integrity inspection",
+        "Native save/reopen/recompute retains frozen links offline and exports linked balloon text to PDF",
+        "Changed-revision entries become unresolved together with their table; undo/redo restores all linked numbers",
+        "Duplicate/split occurrences require explicit reconciliation; returning old rows never silently repairs a link",
+        "Deleted tables leave detectable orphan links; literal legacy balloons remain unadopted",
+        "ForgePDM PDF export accepts valid frozen links, rejects orphans before rendering and closes its isolated documents (fixture configuration opener)"
+      ]
+    },
+    {
+      "name": "automatic_balloon_adoption_and_review",
+      "passed": true,
+      "harness_adaptations": [
+        "Displayed the fixture drawing before direct native PDF export."
+      ],
+      "checks": [
+        "Orthographic/isometric rotated and scaled views identify the correct pinned occurrence",
+        "Solid interiors resolve without requiring an edge selection",
+        "Native creation/property events trigger authorized automatic adoption through the observer",
+        "Moving the arrow retargets the existing native balloon to the second BOM Position",
+        "Undo/redo suppress observer replay and preserve separate native/link transactions",
+        "Bubble-only movement does not retarget",
+        "Component geometry changes refresh automatic links through the native observer without a chooser",
+        "Pre-publication refresh repairs a unique automatic link and preserves manual links; inspection stays read-only",
+        "Ambiguous overlapping geometry stays unresolved with no automatic chooser or guessed target",
+        "An unresolved automatic link repairs itself once the arrow has a unique target",
+        "The reviewed graph publication copy can refresh before freezing its CAD/PDF intent",
+        "Opening Check BOM Balloons repairs unique ordinary/projection links before showing only ambiguous geometry",
+        "The actual Recheck button repairs stale unique links while retaining manual links, saved bytes and the ambiguous warning",
+        "An explicit part choice resolves the remaining ambiguous balloon without weakening PDF validation",
+        "Save/reopen retains attachment evidence and does not automatically adopt restored objects",
+        "Format-7 native drawing passes FCStd reference inspection and real PDF rendering",
+        "Changed attachments block PDF preflight; unsupported perspective is rejected",
+        "Actual TechDraw_Balloon command on a selected projected edge automatically links via native observer events",
+        "Overlapping projections retain both candidates instead of guessing depth"
+      ]
+    },
+    {
+      "name": "embedded_weld_symbols",
+      "passed": true,
+      "harness_adaptations": [],
+      "checks": [
+        "Native weld creates both tile objects",
+        "Native saved welding symbols pass CAD validation",
+        "Both native symbol SVGs are embedded",
+        "Original template and both symbol paths are unavailable",
+        "Workspace reconstruction retains every embedded asset byte",
+        "Both weld tiles reopen from embedded files without source SVGs",
+        "Weld leader, size text and all-around symbol survive",
+        "Managed restoration renders from embedded SVGs and leaves a clean document",
+        "before.pdf is a complete PDF",
+        "after.pdf is a complete PDF",
+        "Edited welding symbols can be saved and validated without source SVGs",
+        "Source CAD bytes were preserved"
+      ]
+    },
+    {
+      "name": "balloon_review_markers",
+      "passed": true,
+      "harness_adaptations": [],
+      "checks": [
+        "Object-aware diagnostics match PDF preflight and ignore the valid balloon",
+        "Both ordinary and projection-group bubbles have temporary page markers",
+        "Changed view scale has a specific diagnostic",
+        "Clicking an issue selects its exact native balloon",
+        "Inspection retains frozen metadata, expressions and saved CAD bytes",
+        "Closing the panel removes markers and its document observer",
+        "A repaired balloon disappears on observer-driven revalidation",
+        "Closing the fixture document clears the issue list and markers"
+      ]
+    },
+    {
+      "name": "preferences_and_pdf_defaults",
+      "passed": true,
+      "harness_adaptations": [
+        "Displayed the fixture drawing before direct native PDF export."
+      ],
+      "checks": [
+        "Real native legacy document stays disabled; new-item initialization defaults enabled",
+        "Saved/revision-copy PDF choice survives global changes; real PDF export succeeds",
+        "Explicit document disable survives new global defaults",
+        "Native account language persists independently; default server changes do not switch live connection or create workspace",
+        "Native preferences reject stale account saves",
+        "Saved preset resolution and visible missing-preset fallback use native parameter store"
+      ]
+    },
+    {
+      "name": "saved_closed_page_real_forgepdm_export",
+      "passed": true,
+      "harness_adaptations": [],
+      "checks": [
+        "Real ForgePDM export of a saved closed drawing page succeeds"
+      ]
+    },
+    {
+      "name": "freecad_1_1_4_saved_drawing",
+      "passed": true,
+      "harness_adaptations": [
+        "Opened the fixture dependency before its assembly, matching managed configuration reconstruction; raw partial loading omits the dependency metadata on both FreeCAD versions."
+      ],
+      "before_recompute": [],
+      "after_recompute": [],
+      "source_bytes_preserved": true
+    }
+  ],
+  "upstream_pdf_regression": {
+    "trigger": "TechDrawGui.exportPageAsPdf on a newly created page whose drawing tab has never been shown.",
+    "independent_of_forgepdm": true,
+    "reproducer": "clients/freecad/tools/validation/freecad_26_3_pdf_probe.py",
+    "runs": [
+      {
+        "freecad": [
+          "26",
+          "3",
+          "0",
+          "20261203 (Git shallow)",
+          "Unknown",
+          "2026/12/03 15:07:02",
+          "(HEAD detached at bdfd04f95)",
+          "bdfd04f951df2520c80ef7229a83e37b1d89d4a2"
+        ],
+        "show_page": false,
+        "stage": "before native PDF export",
+        "exit_code": -11
+      },
+      {
+        "freecad": [
+          "26",
+          "3",
+          "0",
+          "20261203 (Git shallow)",
+          "Unknown",
+          "2026/12/03 15:07:02",
+          "(HEAD detached at bdfd04f95)",
+          "bdfd04f951df2520c80ef7229a83e37b1d89d4a2"
+        ],
+        "show_page": true,
+        "stage": "export complete",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "freecad": [
+          "1",
+          "1",
+          "4",
+          "20260928 (Git shallow)",
+          "Unknown",
+          "2026/09/28 13:46:34",
+          "(HEAD detached at 4fd3bf320)",
+          "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+        ],
+        "show_page": false,
+        "stage": "export complete",
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "freecad": [
+          "1",
+          "1",
+          "4",
+          "20260928 (Git shallow)",
+          "Unknown",
+          "2026/09/28 13:46:34",
+          "(HEAD detached at 4fd3bf320)",
+          "4fd3bf320d9566a27e60069fc8387448aaa3a094"
+        ],
+        "show_page": true,
+        "stage": "export complete",
+        "passed": true,
+        "exit_code": 0
+      }
+    ],
+    "debugger_top_frames": [
+      "TechDrawGui::PagePrinter::printPdf",
+      "TechDrawGui::Module::exportPageAsPdf"
+    ],
+    "workaround": "Show page.ViewObject and update the GUI before direct native PDF export.",
+    "forgepdm_impact": "Ordinary automatic CAD/PDF and graph publication, and the actual exporter with a saved closed page, passed. Some direct-export validation harnesses crash until their page is displayed. No blanket guarantee for every drawing/page state.",
+    "upstream_fix_installed": false
+  },
+  "other_observations": {
+    "frame_dirty": "Raw frame fixture save leaves newly generated native JointGroup objects touched. The normal ForgePDM save helper clears this state and member staging succeeds, without weakening dirty-document guards.",
+    "profile_addon_warnings": [
+      "Telemetry: missing posthog dependency",
+      "Duplicate SheetMetal workbench registration"
+    ],
+    "pdf_visual_smoke": "Rasterized and inspected a published part page and an automatic-balloon/BOM page; projected solids, balloon numbers/leaders and BOM text are present."
+  },
+  "limitations": [
+    "Linux AppImage only; other platforms/runtimes not validated.",
+    "Legacy drawing check uses disposable 1.1.4 CAD with managed dependency metadata and unchanged stored geometry fingerprints, not the user engineering library.",
+    "No exhaustive FreeCAD workbench/addon compatibility certification.",
+    "No product patch, addon version change, schema change or installed FreeCAD rollback performed."
+  ],
+  "repository_checks": [
+    "Documentation links/anchors, delivery metadata and portable harness paths pass",
+    "Five repository documentation tests pass",
+    "Addon lint and formatting pass",
+    "Manifest and addon archive build pass",
+    "git diff --check passes"
+  ]
+}

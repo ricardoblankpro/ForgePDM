@@ -11,6 +11,7 @@ are presentation, never lookup keys for engineering identity.
 | Dataset | Named/typed revision attachment; multiple native/derived uploads can exist on one revision |
 | File | Immutable hash/size/type/original-name/storage-key metadata; bytes may deduplicate independently |
 | FileThumbnail | Immutable source-file → image-file association; exact source hash and render intent |
+| FileModelPreview | Immutable source-file → GLB-file association and represented managed occurrence evidence |
 | BOMLine | Parent assembly revision → exact component revision, positive Decimal quantity and stored position |
 | Project | Independent organization/access context; reused Items can belong to multiple projects |
 | User | Enabled account, global role and project/library memberships |
@@ -48,10 +49,20 @@ retrieval. See the [user workflow](../user/freecad.md#snapshot-previews).
 
 ## Descriptions and evidence
 
-P descriptions pin an M revision/text, A uses free text and M stores catalog
-text. Optional physical links freeze native UUID/name/density/attribution; part
+P descriptions are manual when no material is assigned, or pin an exact M
+revision/text when assigned. Clearing material clears that description and permits
+manual entry. A uses free text, M stores catalog text, generic S has manual
+purchasing text and structured Fasteners S text comes from its specification.
+Each revision has one canonical description, with reviewed translations tracked
+separately. Optional physical links freeze native UUID/name/density/attribution; part
 mass evidence belongs to exact native datasets. Later M changes do not rewrite
 assigned parts. Changed engineering assignments invalidate incompatible mass.
+
+A FrameForge A master retains parametric authoring geometry; member P datasets
+are exact finished-solid derivatives. Automatic identical-member grouping does
+not merge existing P-items, and each occurrence retains its own fabrication and
+rigid alignment evidence. Master/member publication is atomic; engineering BOM
+synchronization remains explicitly reviewed. See [frame contracts](api.md#atomic-frameforge-publication).
 
 S specifications encode exact geometry/material/class/finish. Saved mass is
 revision-bound supplier, CAD estimate or manual evidence, with source priority

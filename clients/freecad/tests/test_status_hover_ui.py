@@ -54,6 +54,7 @@ def case(addon_root, monkeypatch, tmp_path):
     )
     document.getObject = lambda name: metadata if name == "ForgePDM_Metadata" else None
     app.listDocuments = lambda: {document.Name: document}
+    app.ActiveDocument = document
     monkeypatch.setattr(module.cad, "document_modified", lambda doc: doc.dirty)
 
     class Tree(QtWidgets.QTreeWidget):

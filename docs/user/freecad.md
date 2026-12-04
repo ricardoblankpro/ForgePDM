@@ -3,6 +3,23 @@
 Use the ForgePDM Workbench to operate on managed documents. The server owns PDM
 identity, permissions, revision pins and lifecycle. Display labels are not IDs.
 
+## Choose the right action
+
+| What you want to do | Action |
+|---|---|
+| View an uploaded configuration | **Open from ForgePDM…**; select the revision and snapshot, then **Open** |
+| Edit an existing item | **Open for Editing…** from the browser; the uploaded configuration stays separate |
+| Register new native CAD or publish edits while continuing work | **Create / Upload…** (called Upload in this guide); checkout is retained |
+| Finish editing and release checkout | **Check In Current Revision** (Check In) |
+| Publish changed dependencies with an assembly | **Upload Assembly Graph…** or **Check In Assembly Graph…** |
+| Review saved child edits in a parent | **Manage Component…**; choose the saved local changes action |
+| Update engineering quantities | **BOM / Mass… → Update from CAD**, after CAD publication |
+| Abandon unpublished work | **Cancel Check Out…**; review the recovery copies and affected parents |
+
+For a first item: log in, set the workspace, save your model, use Create / Upload,
+then edit/save and Upload or Check In. For drawings, review the document's
+[automatic PDF setting](drawings.md#publish-pdfs-automatically-with-cad).
+
 ## Browse and choose a workspace
 
 **Open from ForgePDM…** opens a persistent dockable/floating browser. Search by
@@ -77,7 +94,7 @@ when an older server cannot accept a preview.
 
 ## Create, edit and publish CAD
 
-1. Save the FreeCAD document. **Create / Upload Current Document** registers a new
+1. Save the FreeCAD document. **Create / Upload…** registers a new
    P/A item in an editable project and prepares a managed working copy. An admin
    may create a projectless item. New items start at Working revision A with an
    eight-hour checkout owned by their creator.
@@ -94,12 +111,12 @@ when an older server cannot accept a preview.
    current document is preserved; preparing a separate working copy is deferred
    and reported there as well.
 4. Edit and save. **Upload** publishes a native snapshot and keeps the checkout.
-   **Check In** saves and atomically publishes the native file, dependency
+   **Check In Current Revision** saves and atomically publishes the native file, dependency
    manifest and evidence, then releases the checkout. When [automatic drawing
    PDFs](drawings.md#publish-pdfs-automatically-with-cad) are enabled, CAD and all
    pages are stored together before checkout is released. Check In does not prompt
    for a change note; an omitted note preserves the revision note.
-5. **Release** makes a checked-in Working revision immutable. An assembly's
+5. **Release Current Revision** makes a checked-in Working revision immutable. An assembly's
    direct components must already be Released. Upload/check-in does not
    synchronize the engineering BOM; use [BOM review](bom.md) separately.
 
@@ -248,124 +265,10 @@ use a filename as the document heading; managed opening reapplies PDM identity.
 
 ## FrameForge frames and fabricated members
 
-Requires FrameForge **0.2.1**, addon **0.36.0**, and backend **0.8.0** or later
-for automatic identical-member numbering.
-Install FrameForge separately. The native frame is the editable **A-item master**;
-finished manufactured members are **P-item geometric snapshots**. Keep skeletons,
-custom sections, trims and cutting dependencies in the master. Editing a retrieved
-P snapshot does not update its frame.
-
-**ForgePDM → Maintenance → Review FrameForge Members…** lists finished occurrences,
-PID, section, nominal/finished length, cuts, material text and estimated mass
-without modifying or saving the model. Hidden members count; intermediate modeling
-features and directly consumed native skeleton/cutout sketches do not. Unsupported versions, missing proxies, broken chains and direct
-external subelement dependencies stop the operation for review.
-
-Choose the project when first registering the A master. Later uploads/check-ins
-reuse its server-side project membership without asking again, including when new
-members are added. If the master is shared across projects, new parts inherit its
-earliest active project in which you can create items; projectless masters require
-administrator access. Existing mapped parts retain their own project assignments.
-
-Create or check out a managed A master, then use **Synchronize FrameForge Members**,
-**Upload**, or **Check In**. Unchanged members reuse their exact published snapshots automatically. Routine Upload/Check In opens a consolidated review only for member or membership changes and decisions; **Synchronize FrameForge Members** always opens it. Review each changed part mapping and description. Choose a new
-P-item, a mapped Working revision, an explicit successor of a Released revision,
-or an exact previously published member snapshot. Existing P revisions can also
-be selected. Reuse requires identical finished geometry, fabrication and material;
-it retains the selected snapshot without acquiring a member checkout. Changed
-existing revisions require owned live checkouts. The review authorizes acquiring available member checkouts inside the publication transaction; individual checkout prompts are removed. Another user’s checkout blocks an update and is displayed with its owner/expiry. New unnumbered members with equivalent finished solids automatically share one
-proposed P-item. Each review row shows its quantity, member occurrences and match
-reason. Select a grouped row and choose **Keep separate** to give its independent
-features separate identities; that override persists in the saved master. Repeated
-links remain occurrences of their source feature. Change material choices on the
-separated rows when only some occurrences need a different material.
-
-Grouping compares the final solids after machining, section specification, exact
-M revision and captured physical properties. Unassigned members may group together;
-assigned and unassigned members cannot. Rotation and translation are allowed;
-reflection and scaling are excluded. Topology, bidirectional solid comparison and
-boundary checks use a fixed **0.000001 mm** geometric tolerance. Reported fabrication
-lengths may differ by at most **0.001 mm**, after solid equivalence is established.
-Length, mass and display rounding never prove equivalence. Unsupported or uncertain
-comparisons keep members separate.
-
-New members may join an identical published P-item in this frame after materials
-are resolved. Several matching published P-items require choosing the target or
-Keep separate. Existing P-numbers never merge automatically; P000018/P000020 keep
-their existing identities. There is no cross-frame automatic catalog search.
-Material changes recalculate proposals before submission; changed group membership
-opens the review again. Cancellation before submission assigns no new identities.
-
-The review initially hides unchanged rows; enable **Show unchanged** to include them.
-Hover over the Change column for before/after fabrication evidence. Select rows to
-apply a compatible action or material choice in bulk; a bulk catalog-material
-choice prompts once for the group. Display precision never changes geometry checks.
-Placement-only edits reuse member snapshots; quantity changes and removals require
-review. Removed P-items remain in history. A newer server snapshot or description
-requires explicit mapping review before updating it.
-
-Version-2 and version-3 publications record retained member checkout tokens in their server
-receipt. A later Check In releases those enrolled leases even when the members
-are reused unchanged. Unrelated checkouts are preserved; a renewed/replaced retained
-lease requires reconciliation rather than silently releasing it. Legacy version-1
-publications have no such enrollment evidence, so unrelated/legacy leases are never
-inferred from ownership alone. New version-3 publications require backend 0.8.0; old
-frozen operations retain their original recovery contract. Definitively rejected
-version-2/version-3 publications with no server receipt archive their frozen intent for
-evidence and allow a fresh review on retry; ambiguous failures keep frozen replay.
-
-Persistent identities survive label/PID changes and supported trim/cutout chains.
-Automatic groups that diverge propose separate subsets. Members still equivalent
-to the pinned published part retain its P-number; differing subsets become new
-P-items. If every subset changed, choose which retains the existing identity.
-Manually grouped legacy members and copied identities retain explicit reconciliation:
-select the affected finished occurrences and synchronize to assign independent
-identities. Exact occurrence fabrication evidence and representative-to-occurrence
-rigid transforms are retained in version-2 manifests; exact geometry hashes and
-historical publications are preserved. Removed members disappear from the next frame manifest;
-previous parts and publications remain available. Review the EBOM removal separately.
-
-Select an exact M catalog material explicitly; generic FrameForge material text
-never infers a grade. Assigned P descriptions follow the existing material rule.
-**Keep mapped material** preserves its captured description/density; selecting the
-material again explicitly refreshes them. Finished mass uses final solid volume
-and captured density. FrameForge ApproxWeight remains a separate estimate. Shared
-BOM reports and optional drawing columns expose section, size, finished length,
-cuts and cutout evidence.
-
-Source, changed/new members, derivation evidence and configured drawing PDFs
-publish in one server transaction. Upload retains changed checkouts; Check In
-releases them after successful publication. Interrupted operations resume their
-frozen intent before new edits are considered. Current local changes survive
-recovery; keep the workspace and its recovery bundles backed up.
-
-**Synchronize Engineering BOM** remains an explicit reviewed step after publication.
-Member quantities and exact snapshots come from the published frame manifest.
-Old snapshots restore their own mappings. Frames insert into native assemblies as
-complete rigid units including repeated members; component updates use selected
-snapshot pins and preserve occurrence placement. Publish a changed frame master
-before synchronizing a containing assembly graph.
-
-Frame member tree rows show `P-number–revision|occurrence` and their managed
-description, including members inside Assembly/group containers and inserted rigid
-frames. Display follows the selected description language when a matching reviewed
-translation is available. After publication these are tree-only projections; they
-do not dirty or save the frame. An authorized tree-label refresh before a later
-publication persists the standard occurrence labels. FrameForge object names, PID,
-geometry and modeling references retain their meaning.
-
-The PDM status column shows each member's managed revision and status, and directs
-geometry editing to the master. A member checkout alone does not permit editing
-the master. FrameForge PID stays separate from EBOM Position. Existing FrameForge
-balloons retain their owner until **Link BOM Balloon** explicitly converts them;
-ForgePDM balloons then use the frozen BOM Position.
-
-Automatic PDFs retain the existing frozen-table/balloon validation. When mapping
-changes part/revision identities used by an existing drawing table, first disable
-Automatic Drawing PDFs and publish the members; review the EBOM and update the
-drawing table, then enable PDFs and publish again. Stock purchasing, nesting and
-cut optimization remain outside this integration. Native acceptance currently
-covers Linux FreeCAD 1.1.4 and FrameForge 0.2.1.
+Use the dedicated [FrameForge guide](frameforge.md) for frame preparation, hollow
+custom sections, A-master/P-member publication, identical-member grouping,
+materials, drawings and recovery. Keep parametric modeling in the A master;
+member P snapshots represent published finished geometry.
 
 ## Workbench preferences
 
@@ -374,6 +277,6 @@ Open **Edit → Preferences → ForgePDM**:
 - **Connection & account:** server URL, remembered username and timeout apply at the next login. Sign in to edit this account/server's workspace folder and description language (Original, English or Portuguese). Workspace changes do not move existing files. Language is loaded at login without opening the browser; browser language selection edits the same saved choice. Reopen Preferences if the account changes while it is open.
 - **BOM formatting:** select the starting report view (initially Indented), a saved drawing BOM preset (initially built-in Direct), and number formatting. These defaults apply to newly opened reports/new tables. Existing drawing tables keep their stored layout, number format and language. Missing/invalid preferred presets fall back visibly to built-in Direct; use Drawing BOM to save layouts.
 - **Publication:** automatic drawing PDFs default on for newly registered native documents. The document's **Automatic Drawing PDFs** command overrides this choice. Existing documents and revision copies retain their previous setting; checkout does not generate PDFs. PDF validation and atomic publication still apply.
-- **3D previews:** retain the existing optional web-preview generation setting.
+- **3D previews:** enable or disable interactive previews for future Upload / Check In operations. See [web 3D inspection](web-3d.md); existing snapshots are not backfilled.
 
 Preferences are local to this FreeCAD installation. Passwords and bearer tokens are never stored in them. Language selects descriptions, not interface translation; missing translations retain the original text. Saved drawing tables change language only through an explicit update.

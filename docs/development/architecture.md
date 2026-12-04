@@ -47,12 +47,25 @@ pins, quantities and component mass evidence. Clients select server-generated
 views; one leaf rollup prevents indented parent/child mass double counting.
 Drawings embed frozen report values and SVG until explicitly updated.
 
+FrameForge authoring stays in the A master; finished members publish as P-part
+derivatives. FreeCAD verifies proper-rigid congruence and per-occurrence fabrication;
+the backend remains CAD-free and validates intent, pins, matrices, permissions and
+checkout fences. One frame transaction commits its master, members, derivation
+evidence and configured PDFs. This differs from assembly-graph publication, whose
+child-first operations commit separately. See [frame contracts](api.md#atomic-frameforge-publication)
+and [ADR-040](../decisions/ADR-040-identical-frame-members.md).
+
 Thumbnail derivatives bind one immutable image to an exact native source file.
 The backend validates/re-encodes bounded PNGs through Pillow; clients render and
 display them without importing backend code. Derivative attachment has its own
 [authorization contract](api.md#thumbnail-derivatives) and does not change CAD
 bytes, lifecycle, BOMs or checkout. See
 [ADR-025](../decisions/ADR-025-immutable-isometric-thumbnails.md).
+
+Optional GLB previews bind tessellated occurrence records to one exact native file.
+Their reads authorize the represented managed dependency closure; the web viewer
+is an inspection surface, not an editor or geometry authority. Source CAD is never
+rewritten to backfill a preview. See [model preview contracts](api.md#model-preview-derivatives).
 
 Backup administration runs through the local CLI. SQLite's online backup API
 captures metadata first, then every immutable blob referenced by that snapshot,

@@ -5,6 +5,14 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## FreeCAD 26.3 compatibility
+
+- [Bundled Python/Qt tests, isolated native PDM workflows, legacy drawing check and native PDF crash/control evidence](freecad-26.3-compatibility-2026-12-04.json)
+
+## Documentation audit
+
+- [Current handoff simplification, guide/code review, preserved historical evidence and installed offline manuals](documentation-audit-2026-12-04.json)
+
 ## Frame publication UX
 
 - [Atomic member checkout handling, conditional review, native HTTP publication/recovery and scale](frame-publication-ux-2026-12-01.json)

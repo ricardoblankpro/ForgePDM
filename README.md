@@ -12,6 +12,7 @@ stored separately.
 - Managed CAD workspaces, verified snapshot retrieval and pinned assembly references.
 - Exclusive checkout, atomic native check-in, release and recoverable revision creation.
 - Shared standard/purchased components, Fasteners association, materials and mass.
+- FrameForge masters and manufactured member parts, with reviewed identical-member grouping.
 - Direct, Indented and Flattened BOM reports in FreeCAD, web and TechDraw.
 - Customizable drawing BOM tables, linked Direct BOM balloons and source-pinned manual/automatic PDF publication.
 - Web browsing, description editing and account/project administration.
@@ -44,6 +45,7 @@ and data. See [server setup and upgrades](docs/operations/server.md) and
 | Goal | Start here |
 |---|---|
 | Use FreeCAD or the web workspace | [User guides](docs/README.md#user-guides) |
+| Create and manage a FrameForge frame | [Frame guide](docs/user/frameforge.md) |
 | Install, upgrade, back up or recover | [Operations](docs/operations/server.md) |
 | Contribute code or documentation | [Contributor guide](CONTRIBUTING.md) |
 | Understand the system | [Architecture](docs/development/architecture.md) and [domain model](docs/development/domain-model.md) |

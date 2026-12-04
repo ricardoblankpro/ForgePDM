@@ -79,10 +79,11 @@ Later M edits/translations never automatically rewrite P descriptions. Unchanged
 text and its reviewed translations can be copied when explicitly creating the
 next engineering revision; subsequent edits are independent.
 
-New localized TechDraw tables embed language, displayed strings and source/
-translation provenance (format 3, or format 4 for sorted tables). Previously saved
-format-1/2 tables remain
-readable. Reopening, recomputing or switching language never updates a saved
+Localized TechDraw tables embed language, displayed strings and source/translation
+provenance. Current new tables use format 8, including numeric formatting;
+older localized format-3/4 and legacy format-1/2 tables remain readable. See the
+[saved-format contract](../development/api.md#drawing-table-formats) for all versions.
+Reopening, recomputing or switching language never updates a saved
 table or published PDF. Updating a table remains an explicit Working-copy action;
 released document bytes and file/revision pins remain stable.
 
