@@ -82,7 +82,6 @@ class ForgePDMWorkbench(Gui.Workbench):
                 "Download",
                 "Checkout",
                 "CancelCheckout",
-                "OpenForEditing",
                 "UploadAssemblyGraph",
                 "CheckInAssemblyGraph",
                 "Upload",

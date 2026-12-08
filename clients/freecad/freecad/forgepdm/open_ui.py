@@ -187,7 +187,7 @@ class OpenDialog(QtWidgets.QDialog):
         self.insert_button.clicked.connect(lambda: self.request_open(inserting=True))
         buttons.addWidget(self.insert_button)
         buttons.addWidget(self.open_button)
-        self.edit_button = QtWidgets.QPushButton("Open for Editing")
+        self.edit_button = QtWidgets.QPushButton("Check Out")
         self.edit_button.setObjectName("forgepdm_edit_button")
         self.edit_button.setVisible(on_open is not None)
         self.edit_button.setEnabled(False)

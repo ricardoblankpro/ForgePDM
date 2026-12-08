@@ -305,3 +305,19 @@ suffix returns `model/gltf-binary`, private/no-store, with source and content ha
 in headers. Missing or inaccessible previews return 404. Access to the source's
 managed dependency closure is rechecked on every request. These are visual
 uploader-provided derivatives; the backend does not certify geometry equivalence.
+
+
+## Guarded native publication
+
+Backend 0.8.1 advertises `guarded_native_publication` in the native-drawings and
+frame-publication capabilities. Addon 0.37.2 requires it for new guarded requests.
+Native upload/check-in and combined CAD/PDF multipart requests accept optional
+`expected_baseline_json`, containing `dataset_id` and `file_id` (both UUIDs or both
+null for an initial publication). Frame intent JSON uses `expected_baseline` with
+the same fields. The backend compares these exact identifiers to the latest
+native snapshot inside the publication transaction; mismatches return HTTP 409.
+Baseline fields are frozen in new operation journals and fingerprints. Omitted
+fields preserve legacy behavior and replay fingerprints; committed replay returns
+its original result before checking the now-advanced baseline. No schema migration
+is required. Checkout remains revision-scoped; component pins and successor
+revisions are never implicitly adopted by the editing transition.

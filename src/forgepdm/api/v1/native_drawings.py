@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api/v1")
 
 @router.get("/capabilities/native-drawings")
 def capabilities(user: Annotated[User, Depends(current_user)]):
-    return {"format": 1, "atomic_native_drawings": True}
+    return {"format": 1, "atomic_native_drawings": True, "guarded_native_publication": True}
 
 
 @router.post("/revisions/{revision_id}/save-native-with-drawings")
@@ -33,6 +33,7 @@ def publish(
     drawing_pages_json: Annotated[str, Form(max_length=65536)],
     references_json: Annotated[str, Form(max_length=10_000_000)] = "[]",
     change_note: Annotated[str, Form(max_length=2000)] = "",
+    expected_baseline_json: Annotated[str | None, Form(max_length=256)] = None,
 ):
     try:
         return request.app.state.checkin_service.check_in_bundle(
@@ -41,6 +42,9 @@ def publish(
             operation_id=str(operation_id),
             expected_checkout_id=str(expected_checkout_id),
             expected_checkout_version=expected_checkout_version,
+            expected_baseline=json.loads(expected_baseline_json)
+            if expected_baseline_json is not None
+            else None,
             content_hash=content_hash,
             byte_size=byte_size,
             filename="model.FCStd",

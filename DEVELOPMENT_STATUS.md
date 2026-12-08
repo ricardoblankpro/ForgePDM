@@ -1,6 +1,6 @@
 # Development status
 
-Current handoff, reviewed **2026-12-04**. Start with [README](README.md) and
+Current handoff, reviewed **2026-12-07**. Start with [README](README.md) and
 [Contributing](CONTRIBUTING.md). Use the [documentation index](docs/README.md)
 for task instructions. Earlier implementation reports are in
 [history](docs/history/README.md); dated results do not prove today's open
@@ -8,8 +8,8 @@ documents, sessions, checkouts or installed versions.
 
 ## Delivery
 
-- Addon: **0.37.1**
-- Backend package: **0.8.0**
+- Addon: **0.37.2**
+- Backend package: **0.8.1**
 - Database schema: **23**
 
 These versions are independent. The backend is AGPL-3.0-or-later and the
@@ -50,6 +50,24 @@ the monorepo root is not an installable Addon Manager source.
   a current production state from an older validation report.
 
 ## Latest verification
+
+Addon **0.37.2** and backend **0.8.1** unify editing under **Check Out**.
+Checkout activates a separate managed working copy or renews the current one
+without saving edits. Modified current snapshots offer explicit carry/start/cancel;
+stale baselines offer latest-server/cancel with local recovery protection.
+Insert and Upload offer checkout preparation, including FrameForge publication.
+The legacy OpenForEditing command ID remains an alias. Component updates stay
+explicit. Native, CAD/PDF, frame and graph publication requests carry an optimistic
+source dataset/file fence; legacy requests and frozen replays remain supported.
+Create Copy and assembly-copy numbering remain deferred. Verification passes
+**644 backend**, **849 addon** (ten optional Qt modules skipped), **23 Node** tests,
+lint, formatting, docs and archive checks. Isolated native FreeCAD 26.3 acceptance
+covers carry/start/renewal, stale synchronization/cancellation, recovery copies and
+exact external links. The final addon is installed in **v26-3 and v1-1**; backend
+0.8.1 is running with its original configuration. Session and engineering documents
+were preserved on reload. The obsolete 1.0.2 installation and unversioned profile
+were retired to a local archive at the owner's request. See
+[dated evidence](docs/validation/unified-checkout-2026-12-07.json).
 
 Addon **0.37.1** excludes ordinary native sketches from BOM lines, including unused
 sketches in the native Assembly container. The FrameForge adapter follows native

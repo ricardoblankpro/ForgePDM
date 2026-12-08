@@ -218,6 +218,41 @@ def test_save_recomputes_dimensions_touched_after_background_hlr(
         assert gui.Modified and source.read_bytes() == b"previous saved drawing"
 
 
+def setup_editing_state(commands, monkeypatch, document, root):
+    from freecad.forgepdm import editing
+    from pathlib import Path
+
+    if not Path(document.FileName).exists():
+        Path(document.FileName).write_bytes(b"test snapshot")
+
+    def editable(*args):
+        yield from ()
+
+    def current(*args):
+        yield from ()
+        return (
+            {
+                "root": root,
+                "directory": root,
+                "entry": {"working_hash": commands.workspace.digest(document.FileName)[0]},
+            },
+            None,
+            True,
+        )
+
+    original_binding = commands.workspace.binding
+
+    def binding(*args):
+        try:
+            return dict(original_binding(*args), directory=root)
+        except commands.workspace.WorkspaceError:
+            return {"directory": root, "root": root, "entry": {}}
+
+    monkeypatch.setattr(commands.workspace, "binding", binding)
+    monkeypatch.setattr(commands, "_editable", editable)
+    monkeypatch.setattr(editing, "current", current)
+
+
 @pytest.mark.parametrize("dirty,labels_changed", [(False, False), (True, False), (False, True)])
 def test_checkout_preserves_uploaded_bytes_and_unsaved_edits(
     commands, monkeypatch, tmp_path, dirty, labels_changed
@@ -253,12 +288,13 @@ def test_checkout_preserves_uploaded_bytes_and_unsaved_edits(
         doc.saved.append("save")
 
     monkeypatch.setattr(commands, "_save_document", save)
+    setup_editing_state(commands, monkeypatch, document, tmp_path)
     commands.CheckoutCommand().Activated()
     assert not commands._test_errors
-    assert len(notices) == 1 and "Checkout held until" in notices[0]
+    assert len(notices) == 1 and "checkout renewed" in notices[0]
     assert authorized and authorized[0][:3] == (document, checkout, client)
-    assert len(document.saved) == int(labels_changed and not dirty)
-    assert (workspace.digest(source)[0] == uploaded_hash) == (dirty or not labels_changed)
+    assert len(document.saved) == 0
+    assert workspace.digest(source)[0] == uploaded_hash
 
 
 def test_checkout_of_modified_configuration_preserves_edits_without_error_dialog(
@@ -292,11 +328,14 @@ def test_checkout_of_modified_configuration_preserves_edits_without_error_dialog
         lambda *args: pytest.fail("Modified configuration was authorized as a working copy"),
     )
 
+    setup_editing_state(commands, monkeypatch, document, tmp_path)
+    choices = []
+    monkeypatch.setattr(commands, "ask_choice", lambda *args: choices.append(args) or "Cancel")
     commands.CheckoutCommand().Activated()
 
     assert not commands._test_errors
     assert acquired == ["revision"]
-    assert len(notices) == 1 and "Unsaved edits were preserved" in notices[0]
+    assert not notices and choices
     assert document.Label == "Unsaved label" and document.FileName == str(source)
     assert document.saved == [] and source.read_bytes() == b"saved configuration"
 
@@ -788,6 +827,7 @@ def test_cancel_handles_native_active_dialog_boolean(commands, monkeypatch, acti
 
 @pytest.fixture
 def editing_copies(commands, monkeypatch, tmp_path):
+    monkeypatch.setattr(commands.cad, "document_modified", lambda doc: False)
     metadata = SimpleNamespace(
         ItemId="item",
         RevisionId="revision",
@@ -837,6 +877,8 @@ def test_checkout_reuses_matching_open_working_copy_without_forking_or_saving(
     monkeypatch.setattr(
         commands.FreeCAD, "Console", SimpleNamespace(PrintMessage=lambda text: None), raising=False
     )
+    monkeypatch.setattr(commands, "ask_choice", lambda *args: working.FileName)
+    setup_editing_state(commands, monkeypatch, working, bound["root"])
     commands.CheckoutCommand().Activated()
     assert not commands._test_errors
     assert activations == ["working"] and acquired == ["revision"]
@@ -876,9 +918,7 @@ def test_cancel_from_snapshot_reviews_matching_working_copy_without_releasing(
     action.close()
 
 
-def test_open_for_editing_checks_external_updates_without_strict_frame_bom_or_save(
-    commands, monkeypatch
-):
+def test_legacy_editing_alias_does_not_review_updates_or_save(commands, monkeypatch):
     doc = Document("/workspace/model.FCStd")
     client = SimpleNamespace(
         base_url="http://server", revision_status=lambda revisions: {"items": []}
@@ -906,4 +946,4 @@ def test_open_for_editing_checks_external_updates_without_strict_frame_bom_or_sa
     monkeypatch.setattr(commands.cad, "capture_bom", capture)
     commands.OpenForEditingCommand().Activated()
     assert not commands._test_errors
-    assert captures == [{"allow_incomplete": True}] and doc.saved == []
+    assert captures == [] and doc.saved == []

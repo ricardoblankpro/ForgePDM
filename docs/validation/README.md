@@ -21,6 +21,10 @@ See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPM
 
 - [Atomic member checkout handling, conditional review, native HTTP publication/recovery and scale](frame-publication-ux-2026-12-01.json)
 
+## Unified checkout and stale snapshots
+
+- [Editing transitions, recovery links, publication fences and local installation](unified-checkout-2026-12-07.json)
+
 ## Checkout working-copy resolution
 
 - [Copy reuse, duplicate tree labels, renewal edit preservation, cancellation routing and FrameForge edit opening](checkout-copies-2026-12-01.json)

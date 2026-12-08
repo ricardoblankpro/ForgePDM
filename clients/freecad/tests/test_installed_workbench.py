@@ -81,12 +81,14 @@ assert wb.toolbar == ['ForgePDM_' + name for name in [
 assert set(wb.menus) == {'Session', 'Documents', 'Components', 'Lifecycle',
                          'BOM and publishing', 'Catalog and materials', 'Maintenance'}
 visible = [name for group in wb.menus.values() for name in group]
-assert len(visible) == len(set(visible)) == 32
+assert len(visible) == len(set(visible)) == 31
 assert set(visible) == set(expected) - {'ForgePDM_ReplaceRevision',
-    'ForgePDM_ReplaceComponent', 'ForgePDM_UpdateSelectedComponents'}
+    'ForgePDM_ReplaceComponent', 'ForgePDM_UpdateSelectedComponents', 'ForgePDM_OpenForEditing'}
 assert wb.GetClassName() == 'Gui::PythonWorkbench'
 assert len(language_paths) == 1 and Path(language_paths[0]).is_dir()
 assert len(preference_pages) == 4 and all(group == 'ForgePDM' for _, group in preference_pages)
+assert all("ForgePDM_OpenForEditing" not in names for names in wb.menus.values())
+assert registered["ForgePDM_Checkout"].GetResources()["MenuText"] == "Check Out"
 assert len(observers) == 2
 icons = []
 for command in registered.values():

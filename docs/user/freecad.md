@@ -8,7 +8,7 @@ identity, permissions, revision pins and lifecycle. Display labels are not IDs.
 | What you want to do | Action |
 |---|---|
 | View an uploaded configuration | **Open from ForgePDM…**; select the revision and snapshot, then **Open** |
-| Edit an existing item | **Open for Editing…** from the browser; the uploaded configuration stays separate |
+| Edit an existing item | **Check Out** from the browser; the uploaded configuration stays separate |
 | Register new native CAD or publish edits while continuing work | **Create / Upload…** (called Upload in this guide); checkout is retained |
 | Finish editing and release checkout | **Check In Current Revision** (Check In) |
 | Publish changed dependencies with an assembly | **Upload Assembly Graph…** or **Check In Assembly Graph…** |
@@ -100,16 +100,13 @@ when an older server cannot accept a preview.
    eight-hour checkout owned by their creator.
 2. Upload managed components before their parent. The parent captures exact
    revision/dataset/file/object references; save/upload component changes first.
-3. Use **Check Out / Renew** on an existing Working revision to obtain or renew
+3. Use **Check Out** on an existing Working revision to obtain or renew
    your lease and prepare an editable working copy. Retrieved snapshots remain
    read-only until a supported working-copy operation prepares another file.
-   A clean existing working copy keeps its saved bytes when checkout is renewed,
-   preserving its uploaded source pin for drawing publication. Actual edits or
-   changed tree labels are saved and require another upload before publication.
-   Successful checkout/renewal is reported in the Report view without a popup.
-   If a retrieved snapshot has unsaved edits, checkout is still acquired and the
-   current document is preserved; preparing a separate working copy is deferred
-   and reported there as well.
+   Renewal retains existing working-copy bytes and unsaved changes. Success activates
+   the working copy and is reported without a popup. Modified snapshots offer
+   **Carry Changes into Working Copy**, **Start from Uploaded Snapshot**, or **Cancel**.
+   Both preparation choices retain a recovery copy before opening a separate document.
 4. Edit and save. **Upload** publishes a native snapshot and keeps the checkout.
    **Check In Current Revision** saves and atomically publishes the native file, dependency
    manifest and evidence, then releases the checkout. When [automatic drawing
@@ -135,11 +132,11 @@ item or checkout, so continue with that item rather than creating a duplicate.
 
 ## Managed editing, component updates and cancellation
 
-**Open for Editing** opens a separate managed working document and acquires or
+**Check Out** opens a separate managed working document and acquires or
 renews your checkout. The original saved configuration and other assemblies keep
 their references. Checkout retains the source snapshot baseline, so no preliminary
-parent upload is needed before component updates. The editing action offers newer
-uploads of the same component revisions; you can keep the saved configuration.
+parent upload is needed before component updates. Use **Manage Component** to
+review newer uploads of the same component revisions explicitly.
 **Open** continues to retrieve the selected saved configuration without checkout.
 
 Edit a child and save it locally. In the parent, select its occurrence and choose
@@ -184,15 +181,25 @@ Completed children remain published if a later document fails; this is not one
 server transaction across the whole assembly. Resolve multiple distinct saved
 configurations of the same revision before coordinated publication.
 
-**Check Out / Renew** reuses an open working copy of the same revision and exact
+**Check Out** reuses an open working copy of the same revision and exact
 snapshot in the same workspace. Renewing does not save unsaved edits. When open
 copies have different snapshots, or several working copies exist, choose the copy
 explicitly; existing component pins remain unchanged. The native tree distinguishes
 **Snapshot** and **Working copy** in the PDM status column. Identical inactive
 copies that cannot yet be identified remain ambiguous until one is activated.
-**Open for Editing…** also offers a review of newer external component snapshots.
-That optional review does not require FrameForge members to be synchronized first;
-upload and engineering BOM synchronization retain their strict geometry checks.
+Checkout checks the latest uploaded native snapshot of the **same revision** after
+acquiring the lease. When the baseline is stale, choose **Use Latest Server Snapshot**
+or **Cancel**. Local changes are preserved under `.forgepdm/recovery/` before
+switching. Checkout never silently adopts a newer revision or component upload;
+use **Manage Component** for explicit update review. **Create Copy** is not yet
+implemented.
+
+Insert and Upload from a snapshot offer **Check Out and Continue** or **Cancel**.
+Publication checks the expected source dataset/file atomically. If the server
+baseline changed, Check Out again and synchronize; stale content cannot be
+published through the updated client's native, drawing, frame or graph paths.
+The updated addon requires backend support for guarded publication. Existing
+command IDs, legacy request formats and operation replay remain compatible.
 
 **Cancel Check Out…**, available from the document menu and browser, abandons
 unpublished local changes and releases your exact checkout. From a snapshot, the

@@ -95,7 +95,7 @@ class Client:
         Path(destination).write_bytes(content)
         self.downloads.append(file_id)
 
-    def upload_file(self, revision_id, path, *args):
+    def upload_file(self, revision_id, path, *args, **kwargs):
         content = Path(path).read_bytes()
         self.uploads.append(content)
         dataset_id, file_id = str(uuid4()), str(uuid4())
@@ -299,9 +299,9 @@ def test_snapshot_upload_does_not_read_later_working_file_edits(tmp_path):
     path.write_bytes(initial)
     upload = client.upload_file
 
-    def change(revision, path_to_snapshot, *args):
+    def change(revision, path_to_snapshot, *args, **kwargs):
         path.write_bytes(b"later edits")
-        return upload(revision, path_to_snapshot, *args)
+        return upload(revision, path_to_snapshot, *args, **kwargs)
 
     client.upload_file = change
     result = workspace.upload(client, str(path), str(uuid4()), str(uuid4()), [])
@@ -528,3 +528,50 @@ def test_checkout_fork_preserves_baseline_without_overwriting_source(tmp_path):
     assert workspace.working_path(destination, client.base_url) is not None
     assert workspace.digest(destination)[0] == bound["entry"]["working_hash"]
     assert source.read_bytes() == before
+
+
+def test_recovery_rebases_savecopy_links_without_changing_snapshot(tmp_path):
+    source = tmp_path / "configuration/model.FCStd"
+    source.parent.mkdir()
+    child = source.parent / "child.FCStd"
+    child.write_bytes(native())
+    content = native([("Link", "child.FCStd", "Box")])
+    source.write_bytes(content)
+    recovery = tmp_path / "recovery/model.FCStd"
+    recovery.parent.mkdir()
+    recovery.write_bytes(content)
+    refs = [
+        dict(
+            object_name="Link",
+            property_name="LinkedObject",
+            target_object_name="Box",
+            target_path=str(child),
+        )
+    ]
+    workspace.rebase_recovery(str(source), str(recovery), refs)
+    fcstd.validate(recovery, refs, source_path=recovery)
+    assert source.read_bytes() == content
+    with ZipFile(recovery) as archive:
+        assert archive.read("Shape.brp") == b"preserve geometry bytes"
+    stable = recovery.read_bytes()
+    workspace.rebase_recovery(str(source), str(recovery), refs)
+    assert recovery.read_bytes() == stable
+
+
+def test_recovery_rejects_changed_external_target(tmp_path):
+    source = tmp_path / "source.FCStd"
+    source.write_bytes(native())
+    recovery = tmp_path / "recovery.FCStd"
+    recovery.write_bytes(native([("Link", "wrong.FCStd", "WrongObject")]))
+    refs = [
+        dict(
+            object_name="Link",
+            property_name="LinkedObject",
+            target_object_name="Box",
+            target_path=str(tmp_path / "child.FCStd"),
+        )
+    ]
+    before = recovery.read_bytes()
+    with pytest.raises(fcstd.CADIntegrityError):
+        workspace.rebase_recovery(str(source), str(recovery), refs)
+    assert recovery.read_bytes() == before

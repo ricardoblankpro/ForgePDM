@@ -1,11 +1,10 @@
 from io import BytesIO
 
 import pytest
+from conftest import create_item
 
 from forgepdm.domain.entities import Conflict, DatasetType, Forbidden
 from forgepdm.infrastructure.storage import BlobIntegrityError, UploadTooLarge
-
-from conftest import create_item
 
 
 def test_upload_associates_revision_dataset_and_download_verifies_hash(backend):
@@ -23,9 +22,12 @@ def test_upload_associates_revision_dataset_and_download_verifies_hash(backend):
     assert dataset.file_ids == (file_record.id,)
     assert file_record.original_filename == "bracket.FCStd"
     assert file_record.byte_size == len(b"cad-file-content")
-    assert backend.storage.verify(
-        file_record.storage_key, file_record.content_hash, file_record.byte_size
-    ).read_bytes() == b"cad-file-content"
+    assert (
+        backend.storage.verify(
+            file_record.storage_key, file_record.content_hash, file_record.byte_size
+        ).read_bytes()
+        == b"cad-file-content"
+    )
     assert backend.datasets.get_file(backend.users["editor"], file_record.id) == file_record
     listed = backend.datasets.list_revision(backend.users["editor"], item.current_revision_id)
     assert listed[0]["id"] == dataset.id
@@ -34,7 +36,9 @@ def test_upload_associates_revision_dataset_and_download_verifies_hash(backend):
     blob_path = backend.storage.root / file_record.storage_key
     blob_path.write_bytes(b"tampered")
     with pytest.raises(BlobIntegrityError):
-        backend.storage.verify(file_record.storage_key, file_record.content_hash, file_record.byte_size)
+        backend.storage.verify(
+            file_record.storage_key, file_record.content_hash, file_record.byte_size
+        )
 
 
 def test_upload_limit_and_checkout_are_enforced_without_database_rows(backend):
@@ -79,3 +83,22 @@ def test_dataset_upload_requires_revision_access(backend):
             media_type=None,
             source=BytesIO(b"small"),
         )
+
+
+def test_guarded_dataset_upload_rejects_stale_source(backend):
+    item = create_item(backend)
+    args = dict(
+        user=backend.users["editor"],
+        revision_id=item.current_revision_id,
+        dataset_type=DatasetType.NATIVE_CAD,
+        dataset_name="Native",
+        filename="model.FCStd",
+        media_type=None,
+        expected_baseline={"dataset_id": None, "file_id": None},
+    )
+    dataset, file = backend.datasets.attach_file(**args, source=BytesIO(b"first"))
+    with pytest.raises(Conflict, match="newer native snapshot"):
+        backend.datasets.attach_file(**args, source=BytesIO(b"stale"))
+    args["expected_baseline"] = {"dataset_id": dataset.id, "file_id": file.id}
+    backend.datasets.attach_file(**args, source=BytesIO(b"next"))
+    assert len(backend.datasets.list_revision(args["user"], item.current_revision_id)) == 2

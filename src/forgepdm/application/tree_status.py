@@ -51,7 +51,7 @@ class TreeStatusService:
                     "SELECT d.id AS dataset_id,f.id AS file_id,f.content_hash,d.created_at "
                     "FROM datasets d JOIN dataset_files df ON df.dataset_id=d.id "
                     "JOIN files f ON f.id=df.file_id WHERE d.revision_id=? "
-                    "AND d.dataset_type='native_cad' ORDER BY d.created_at DESC,d.id DESC,f.id DESC LIMIT 1",
+                    "AND d.dataset_type='native_cad' ORDER BY d.created_at DESC,d.rowid DESC,df.rowid DESC LIMIT 1",
                     (revision_id,),
                 ).fetchone()
                 description = DescriptionService.read_in(connection, revision_id)

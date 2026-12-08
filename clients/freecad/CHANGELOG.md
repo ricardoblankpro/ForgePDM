@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.37.2 — 2026-12-07
+
+- One Check Out command prepares or renews managed editing, with explicit local-change recovery and stale-snapshot synchronization.
+- Insert and Upload offer checkout preparation; guarded native publication rejects stale baselines.
+
 ## 0.37.1 — Custom-section frame BOMs
 
 - Ignore ordinary native sketches in assembly BOMs, including sketches with no FrameForge consumer.

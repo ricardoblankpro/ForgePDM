@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from .fcstd import inspect, rewrite, validate
+from .fcstd import CADIntegrityError, inspect, rewrite, validate
 
 MANIFEST = "forgepdm-workspace.json"
 PROFILE = "freecad-app-link-v1"
@@ -327,7 +327,12 @@ def upload(client, path, revision_id, item_id, references, preview=None):
         from . import thumbnail_transfer
 
         thumbnail = thumbnail_transfer.prepare(saved, preview)
-        dataset = client.upload_file(revision_id, saved["path"], "native_cad", "Native CAD")
+        from .editing import baseline
+
+        expected = baseline(binding(path, client.base_url, False)["entry"])
+        dataset = client.upload_file(
+            revision_id, saved["path"], "native_cad", "Native CAD", expected_baseline=expected
+        )
         record = dataset["files"][0]
         if (
             record["content_hash"] != saved["content_hash"]
@@ -575,4 +580,38 @@ def fork_working(server, source, references):
         record["workspace_record_version"] = 2
         ledger["documents"] = [record]
         _atomic_json(value["directory"] / MANIFEST, ledger)
+    return destination
+
+
+def rebase_recovery(source, recovery, references):
+    """FreeCAD saveCopy serializes external paths relative to the original document."""
+    try:
+        validate(recovery, references, source_path=recovery)
+        return
+    except CADIntegrityError:
+        validate(recovery, references, source_path=source)
+    temporary = Path(recovery).with_name("rebased-" + uuid4().hex + ".FCStd")
+    manifest = [dict(ref, target_file_id=str(i)) for i, ref in enumerate(references)]
+    targets = {str(i): ref["target_path"] for i, ref in enumerate(references)}
+    rewrite(recovery, temporary, manifest, targets)
+    validate(temporary, references, source_path=temporary)
+    temporary.replace(recovery)
+
+
+def fork_current(server, source, recovery, references):
+    """Prepare a distinct working document from recovered edits, retaining provenance."""
+    origin = binding(source, server)
+    rebase_recovery(source, recovery, references)
+    destination = prepare_working(server, origin["root"])
+    copy_revision_source(recovery, destination, references)
+    value = binding(destination, server, require_uploaded=False)
+    with locked(value["root"], server):
+        record = dict(origin["entry"], path="model.FCStd", working_hash=digest(destination)[0])
+        record["baseline"] = {
+            key: origin["entry"][key]
+            for key in ("item_id", "revision_id", "dataset_id", "file_id", "working_hash")
+        }
+        record["workspace_record_version"] = 2
+        value["ledger"]["documents"] = [record]
+        _atomic_json(value["directory"] / MANIFEST, value["ledger"])
     return destination

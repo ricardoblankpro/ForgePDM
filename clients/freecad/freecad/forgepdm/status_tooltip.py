@@ -174,12 +174,12 @@ def render(remote, local, checked_at, *, context=None, now=None, stale=None, zon
     elif remote.get("can_edit") is not True:
         lines.append("Editing access is unconfirmed. Refresh PDM Status with an updated server.")
     elif not active and changed:
-        lines.append("Next: Check Out / Renew, then Upload or Check In.")
+        lines.append("Next: Check Out, then Upload or Check In.")
     elif local.get("working_copy") is False and changed and not local.get("local_generation"):
         lines.extend(
             [
                 "Next: Preserve your local edits before opening a separate working copy.",
-                "Use Open for Editing to prepare an editable document.",
+                "Use Check Out to prepare an editable document.",
             ]
         )
     elif unsaved:
@@ -209,20 +209,20 @@ def render(remote, local, checked_at, *, context=None, now=None, stale=None, zon
         lines.append(
             "Next: Upload the managed working copy to share this revision."
             if active and mine
-            else "Next: Open for Editing, then Upload to share this revision."
+            else "Next: Check Out, then Upload to share this revision."
         )
     elif not pin or saved is None:
         lines.append("Next: Refresh PDM Status to verify your local snapshot before updating.")
     elif not active and checkout:
-        lines.append("Next: Check Out / Renew to confirm editing is available.")
+        lines.append("Next: Check Out to confirm editing is available.")
     elif active and mine:
         lines.append(
-            "Next: Open for Editing to prepare an editable document."
+            "Next: Check Out to prepare an editable document."
             if local.get("working_copy") is False
             else "Next: Continue editing, or Check In to finish editing."
         )
     else:
-        lines.append("Next: Open for Editing to make changes.")
+        lines.append("Next: Check Out to make changes.")
     if (
         fresh
         and component

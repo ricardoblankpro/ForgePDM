@@ -1,8 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="en" sourcelanguage="en">
   <context>
     <name>ForgePDM</name>
-    <message><source>Automatic Drawing PDFs…</source><translation type="unfinished" /></message>
-    <message><source>Remember whether this document publishes all drawing pages with Upload / Check In</source><translation type="unfinished" /></message>
+    <message>
+      <source>Automatic Drawing PDFs…</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Remember whether this document publishes all drawing pages with Upload / Check In</source>
+      <translation type="unfinished" />
+    </message>
     <message>
       <source>Link BOM Balloon…</source>
       <translation type="unfinished" />
@@ -311,7 +318,6 @@
       <source>Prepare a separate working copy and review available same-revision component updates</source>
       <translation type="unfinished" />
     </message>
-
     <message>
       <source>Review FrameForge Members…</source>
       <translation>Review FrameForge Members…</translation>
@@ -320,8 +326,45 @@
       <source>Inspect finished FrameForge members and fabrication data without changing the model</source>
       <translation>Inspect finished FrameForge members and fabrication data without changing the model</translation>
     </message>
-
-    <message><source>Synchronize FrameForge Members…</source><translation>Synchronize FrameForge Members…</translation></message>
-    <message><source>Review managed member parts and publish the FrameForge master and members atomically</source><translation>Review managed member parts and publish the FrameForge master and members atomically</translation></message>
-</context>
+    <message>
+      <source>Synchronize FrameForge Members…</source>
+      <translation>Synchronize FrameForge Members…</translation>
+    </message>
+    <message>
+      <source>Review managed member parts and publish the FrameForge master and members atomically</source>
+      <translation>Review managed member parts and publish the FrameForge master and members atomically</translation>
+    </message>
+    <message>
+      <source />
+      <translation />
+    </message>
+    <message>
+      <source>Acquire or renew checkout and activate the managed working copy</source>
+      <translation>Acquire or renew checkout and activate the managed working copy</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Cancel</translation>
+    </message>
+    <message>
+      <source>Carry Changes into Working Copy</source>
+      <translation>Carry Changes into Working Copy</translation>
+    </message>
+    <message>
+      <source>Check Out</source>
+      <translation>Check Out</translation>
+    </message>
+    <message>
+      <source>Check Out and Continue</source>
+      <translation>Check Out and Continue</translation>
+    </message>
+    <message>
+      <source>Start from Uploaded Snapshot</source>
+      <translation>Start from Uploaded Snapshot</translation>
+    </message>
+    <message>
+      <source>Use Latest Server Snapshot</source>
+      <translation>Use Latest Server Snapshot</translation>
+    </message>
+  </context>
 </TS>

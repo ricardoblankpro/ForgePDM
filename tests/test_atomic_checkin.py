@@ -597,3 +597,33 @@ def test_atomic_save_api_retains_checkout_and_rejects_intent_switch(backend, mon
         )
         assert upload("save-native-with-references").json() == response.json()
         assert upload("checkin-native-with-references").status_code == 409
+
+
+def test_guarded_checkin_rejects_stale_baseline_and_replays_committed_intent(backend):
+    item = create_item(backend)
+    empty = {"dataset_id": None, "file_id": None}
+    args = intent(backend, item, keep_checkout=True, expected_baseline=empty)
+    result = service(backend).check_in(**args)
+    assert service(backend).check_in(**dict(args, source=io.BytesIO(DATA))) == result
+    before = counts(backend)
+    with pytest.raises(Conflict, match="newer native snapshot"):
+        service(backend).check_in(**intent(backend, item, expected_baseline=empty))
+    assert counts(backend) == before
+    latest = {"dataset_id": result["dataset"]["id"], "file_id": result["dataset"]["files"][0]["id"]}
+    assert service(backend).check_in(**intent(backend, item, expected_baseline=latest))
+
+
+def test_guarded_checkin_detects_upload_during_blob_staging(backend, monkeypatch):
+    item = create_item(backend)
+    args = intent(backend, item, expected_baseline={"dataset_id": None, "file_id": None})
+    stage = backend.storage.stage
+
+    def concurrent(source):
+        monkeypatch.setattr(backend.storage, "stage", stage)
+        service(backend).check_in(**intent(backend, item, keep_checkout=True))
+        return stage(source)
+
+    monkeypatch.setattr(backend.storage, "stage", concurrent)
+    with pytest.raises(Conflict, match="newer native snapshot"):
+        service(backend).check_in(**args)
+    assert counts(backend) == (1, 1, 1, 1)

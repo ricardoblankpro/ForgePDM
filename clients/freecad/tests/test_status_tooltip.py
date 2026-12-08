@@ -57,7 +57,7 @@ def render(case, **kwargs):
             dict(saved=True),
             [
                 "Changes: Saved locally, not uploaded",
-                "Next: Check Out / Renew, then Upload or Check In.",
+                "Next: Check Out, then Upload or Check In.",
             ],
         ),
         (
@@ -106,7 +106,7 @@ def render(case, **kwargs):
             [
                 "Your copy: Matches the latest upload",
                 "Changes: None",
-                "Next: Open for Editing to make changes.",
+                "Next: Check Out to make changes.",
             ],
         ),
     ],
@@ -143,7 +143,7 @@ def test_stale_status_preserves_independently_known_local_edits(unsaved, saved):
     text = render(state(unsaved=unsaved, saved=saved, mine=True), stale="Offline")
     assert ("Unsaved edits" in text) is unsaved
     assert ("saved locally, not uploaded" in text.lower()) is saved
-    assert "Check Out / Renew" not in text and "Next: Upload" not in text
+    assert "Check Out" not in text and "Next: Upload" not in text
 
 
 def test_simultaneous_unsaved_and_saved_changes_do_not_hide_the_server_update():
@@ -177,7 +177,7 @@ def test_expired_own_checkout_with_local_edits_requires_renewal():
     case[0]["checkout"]["expires_at"] = "2026-11-30T17:00:00+00:00"
     text = render(case)
     assert "Checkout: Yours · expired today at 14:00" in text
-    assert "Next: Check Out / Renew" in text
+    assert "Next: Check Out" in text
     assert "Next: Save your changes" not in text
 
 
@@ -186,7 +186,7 @@ def test_read_only_access_never_recommends_publication_or_checkout(component):
     text = render(state(component=component, saved=True, can_edit=False))
     assert "Access: Read-only" in text
     assert "Editing requires editor access" in text
-    assert "Next: Upload" not in text and "Check Out / Renew" not in text
+    assert "Next: Upload" not in text and "Check Out" not in text
 
 
 def test_older_server_without_access_field_does_not_guess_editing_access():
@@ -269,7 +269,7 @@ def test_owned_checkout_of_read_only_configuration_requires_separate_working_cop
     case = state(unsaved=True, mine=True)
     case[1]["working_copy"] = False
     text = render(case)
-    assert "Preserve your local edits" in text and "Open for Editing" in text
+    assert "Preserve your local edits" in text and "Check Out" in text
     assert "Next: Save your changes" not in text
 
 

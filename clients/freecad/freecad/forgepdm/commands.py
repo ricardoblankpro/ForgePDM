@@ -966,6 +966,32 @@ class UploadCommand(Command):
         metadata = _metadata(document)
         project = None
         new = metadata is None or not metadata.ItemId
+        if not new:
+            from . import editing
+
+            recovered = yield Request(
+                "Recovering previous upload…",
+                client.resume_native_save,
+                (
+                    document.FileName,
+                    metadata.RevisionId,
+                    metadata.ItemId,
+                    (Session.user or {}).get("id"),
+                ),
+                mutates=True,
+            )
+            if recovered is not None:
+                return
+            from . import frame_workflow
+
+            if not frame_workflow.is_frame(document):
+                document = yield from editing.ensure(
+                    __import__(__name__, fromlist=["*"]), client, document
+                )
+                if document is None:
+                    return
+                document_name = document.Name
+                metadata = _require_metadata(document)
         from . import frame_workflow
 
         if not new and frame_workflow.is_frame(document):
@@ -1119,17 +1145,22 @@ def _open_editing_document(client, document):
     def same_pin(entry):
         return all(entry.get(key) == origin["entry"].get(key) for key in ("dataset_id", "file_id"))
 
-    if len(candidates) == 1 and same_pin(candidates[0][1]):
+    dirty_snapshot = cad.document_modified(document)
+    if len(candidates) == 1 and same_pin(candidates[0][1]) and not dirty_snapshot:
         selected = candidates[0][0]
     else:
         choices = [other.FileName for other, entry in candidates]
+        if dirty_snapshot:
+            choices.append("Keep current snapshot and choose its editing source")
         chosen = ask_choice(
             "Open working copies",
-            "Choose the existing working copy to use. Its saved configuration and unsaved edits will be retained.",
+            "Choose an existing working copy, or retain the current snapshot to prepare a separate copy. No existing edits will be overwritten.",
             choices,
         )
         if chosen is None:
             return None
+        if chosen == "Keep current snapshot and choose its editing source":
+            return document
         selected = candidates[choices.index(chosen)][0]
     FreeCAD.setActiveDocument(selected.Name)
     return selected
@@ -1137,54 +1168,16 @@ def _open_editing_document(client, document):
 
 class CheckoutCommand(Command):
     icon_name = "checkout"
-    menu_text = "Check Out / Renew"
-    tooltip = "Acquire or extend the active revision checkout"
+    menu_text = "Check Out"
+    tooltip = "Acquire or renew checkout and activate the managed working copy"
     needs_document = True
 
     def action(self):
-        client = Session.require_client()
-        control = getattr(FreeCADGui, "Control", None)
-        if control is not None and control.activeDialog():
-            raise workspace.WorkspaceError("Finish the active CAD operation before checking out")
-        document = _open_editing_document(client, _require_document())
-        if document is None:
-            return
-        metadata = _require_metadata(document)
-        name, revision_id = document.Name, metadata.RevisionId
-        result = yield Request(
-            "Acquiring checkout…",
-            client.acquire_checkout,
-            (revision_id,),
-            mutates=True,
-            cancellable=False,
-        )
-        document = _guard_document(name, revision_id)
-        if workspace.working_path(document.FileName, client.base_url) is None:
-            if cad.document_modified(document):
-                FreeCAD.Console.PrintMessage(
-                    "ForgePDM: Checkout held until {}. Unsaved edits were preserved; "
-                    "working-copy preparation is deferred.\n".format(result["expires_at"])
-                )
-                return
-            references = cad.capture(document)
-            path = yield Request(
-                "Preparing separate editable document…",
-                client.fork_working,
-                (document.FileName, references),
-            )
-            document = FreeCAD.openDocument(path)
-            FreeCAD.setActiveDocument(document.Name)
-            document.Label = metadata.ItemNumber + "-" + metadata.RevisionLabel
-        # Acquiring/renewing a lease does not consent to saving existing edits.
-        # New copies may need label initialization; dirty copies retain their
-        # current modeling state until an explicit save/publication operation.
-        dirty = cad.document_modified(document)
-        tree_observer.allow_edit(document, result, client, Session.user)
-        if not dirty and tree_labels.refresh(document)["changed"]:
-            _save_document(document)
-        FreeCAD.Console.PrintMessage(
-            "ForgePDM: Checkout held until {}. Edit the managed working copy.\n".format(
-                result["expires_at"]
+        from . import editing
+
+        return (
+            yield from editing.prepare(
+                __import__(__name__, fromlist=["*"]), Session.require_client(), _require_document()
             )
         )
 
@@ -1892,7 +1885,7 @@ class DrawingBOMCommand(Command):
         workspace.binding(path, client.base_url, require_uploaded=False)
         if workspace.working_path(path, client.base_url) is None:
             raise workspace.WorkspaceError(
-                "Use Check Out / Renew to prepare a writable working copy before editing the drawing"
+                "Use Check Out to prepare a writable working copy before editing the drawing"
             )
         yield from _editable(client, metadata)
         lease = yield Request("Checking drawing checkout…", client.get_checkout, (revision_id,))
@@ -2058,9 +2051,7 @@ class LinkBOMBalloonCommand(Command):
         name, revision_id, path = document.Name, metadata.RevisionId, document.FileName
         workspace.binding(path, client.base_url, require_uploaded=False)
         if workspace.working_path(path, client.base_url) is None:
-            raise workspace.WorkspaceError(
-                "Use Check Out / Renew to prepare a writable working copy"
-            )
+            raise workspace.WorkspaceError("Use Check Out to prepare a writable working copy")
         yield from _editable(client, metadata)
         lease = yield Request("Checking drawing checkout…", client.get_checkout, (revision_id,))
         if not lease or lease["user_id"] != actor:
@@ -2623,7 +2614,13 @@ class DownloadCommand(Command):
 def _insert_selected_configuration(client, selection):
     from . import insertion
 
-    document = _require_document()
+    from . import editing
+
+    document = yield from editing.ensure(
+        __import__(__name__, fromlist=["*"]), client, _require_document()
+    )
+    if document is None:
+        return
     metadata = _require_metadata(document)
     name, rid, path = document.Name, metadata.RevisionId, document.FileName
     actor = (Session.user or {}).get("id")
@@ -3822,64 +3819,9 @@ class CheckInAssemblyGraphCommand(UploadAssemblyGraphCommand):
 
 
 class OpenForEditingCommand(CheckoutCommand):
-    icon_name = "open-editing"
-    menu_text = "Open for Editing…"
-    tooltip = "Prepare a separate working copy and review available same-revision component updates"
+    """Compatibility alias for existing shortcuts and macros."""
 
-    def action(self):
-        yield from super().action()
-        document = _require_document()
-        client = Session.require_client()
-        if workspace.working_path(document.FileName, client.base_url) is None:
-            return
-        if not _require_metadata(document).ItemNumber.startswith("A"):
-            return
-        # Opening for editing is not BOM synchronization. Frame members may
-        # legitimately need resynchronization, and are not external update
-        # targets. Strict geometry validation remains on publication/BOM paths.
-        refs = [
-            ref
-            for ref in cad.capture_bom(document, allow_incomplete=True)
-            if ref.get("target_path")
-        ]
-        revisions = list(dict.fromkeys(r["target_revision_id"] for r in refs))
-        if not revisions:
-            return
-        response = yield Request(
-            "Checking component updates…", client.revision_status, (revisions,)
-        )
-        available = []
-        for status in response["items"]:
-            latest = status.get("latest_snapshot")
-            if not latest:
-                continue
-            matching = [r for r in refs if r["target_revision_id"] == status["revision_id"]]
-            if not matching:
-                continue
-            entry = workspace.binding(matching[0]["target_path"], client.base_url, False)["entry"]
-            if (entry.get("dataset_id"), entry.get("file_id")) != (
-                latest["dataset_id"],
-                latest["file_id"],
-            ):
-                available.append((status, matching))
-        if (
-            not available
-            or ask_choice(
-                "Component Updates",
-                "Newer uploads are available for: "
-                + ", ".join(s["item_number"] for s, rows in available),
-                ["Review updates", "Keep saved configuration"],
-            )
-            != "Review updates"
-        ):
-            return
-        for status, matching in available:
-            FreeCAD.setActiveDocument(document.Name)
-            FreeCADGui.Selection.clearSelection()
-            for ref in matching:
-                FreeCADGui.Selection.addSelection(document.getObject(ref["object_name"]))
-            yield from UpdateSelectedComponentsCommand().action()
-            _save_document(document)
+    icon_name = "open-editing"
 
 
 def _browser_managed_operation(client, selection):

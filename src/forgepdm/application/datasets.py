@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from pathlib import PurePosixPath
 from uuid import uuid4
 
+from forgepdm.application import native_baseline
 from forgepdm.application.authorization import AuthorizationService
 from forgepdm.application.descriptions import persist_native_description, read_native_description
 from forgepdm.application.material_evidence import persist_material_evidence, read_material_evidence
@@ -80,6 +81,7 @@ class DatasetService:
         source,
         expected_checkout_id=None,
         expected_checkout_version=None,
+        expected_baseline=None,
     ) -> tuple[Dataset, File]:
         safe_filename = _safe_filename(filename)
         dataset_name = dataset_name.strip()
@@ -131,6 +133,8 @@ class DatasetService:
             self.revisions.require_checkout_token(
                 user, revision_id, expected_checkout_id, expected_checkout_version, connection
             )
+            if dataset_type == DatasetType.NATIVE_CAD:
+                native_baseline.require(connection, revision_id, expected_baseline)
             connection.execute(
                 "INSERT INTO files(id, content_hash, byte_size, media_type, original_filename, storage_key, created_by, created_at) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",

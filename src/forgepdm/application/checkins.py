@@ -7,6 +7,7 @@ from contextlib import ExitStack
 from uuid import UUID, uuid4
 from zipfile import BadZipFile, ZipFile
 
+from forgepdm.application import native_baseline
 from forgepdm.application import revisions as revision_clock
 from forgepdm.application.datasets import _media_type, _safe_filename
 from forgepdm.application.descriptions import persist_native_description, read_native_description
@@ -83,6 +84,7 @@ class CheckInService:
         keep_checkout=False,
         drawing_pages=None,
         drawing_source=None,
+        expected_baseline=None,
     ):
         operation_id = str(UUID(operation_id))
         revision_id = str(UUID(revision_id))
@@ -108,6 +110,8 @@ class CheckInService:
             "media_type": media_type,
             "change_note": change_note,
         }
+        if expected_baseline is not None:
+            intent["expected_baseline"] = native_baseline.normalize(expected_baseline)
         if references:
             intent["references"] = references
         if keep_checkout:
@@ -160,6 +164,7 @@ class CheckInService:
                 checkout = self._fence(
                     connection, user, revision_id, checkout_id, expected_checkout_version
                 )
+                native_baseline.require(connection, revision_id, expected_baseline)
                 ManifestService.validate_targets(connection, user, self.authorization, references)
                 now = revision_clock._now()
                 timestamp = now.isoformat()

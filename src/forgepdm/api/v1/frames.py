@@ -21,6 +21,7 @@ def capabilities(user: Annotated[User, Depends(current_user)]):
         "format": 1,
         "adapter": "0.2.1",
         "atomic_frame_members": True,
+        "guarded_native_publication": True,
         "inherit_master_project": True,
         "atomic_member_checkouts": True,
         "rigid_member_grouping": True,

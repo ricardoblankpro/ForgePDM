@@ -716,3 +716,13 @@ def test_v3_automatic_group_cannot_merge_two_existing_p_numbers(backend):
     with pytest.raises(Conflict, match="cannot merge existing P-items"):
         svc.publish(user, rid, intent, bundle(files))
     assert len(svc.manifest(user, old["manifest"]["source_dataset_id"])["members"]) == 2
+
+
+def test_frame_baseline_fence_preserves_replay_and_blocks_stale_master(backend):
+    svc, user, rid, payload, files = fixture(backend)
+    payload["expected_baseline"] = {"dataset_id": None, "file_id": None}
+    first = svc.publish(user, rid, payload, bundle(files))
+    assert svc.publish(user, rid, payload, bundle(files)) == first
+    stale = dict(payload, operation_id=str(uuid4()))
+    with pytest.raises(Conflict, match="newer native snapshot"):
+        svc.publish(user, rid, stale, bundle(files))

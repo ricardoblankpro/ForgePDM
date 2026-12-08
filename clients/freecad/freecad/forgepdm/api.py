@@ -682,12 +682,17 @@ class ForgePDMClient:
 
         return abandon(self, path, revision_id, item_id, actor_id)
 
-    def upload_file(self, revision_id, file_path, dataset_type="native_cad", name=None):
+    def upload_file(
+        self, revision_id, file_path, dataset_type="native_cad", name=None, expected_baseline=None
+    ):
         if not self.token:
             raise ForgePDMError("Log in to ForgePDM before uploading")
         file_path = os.path.abspath(file_path)
         token = self._checkout_token(revision_id)
         fields = [("dataset_type", dataset_type), *token.items()]
+        if expected_baseline is not None:
+            self.require_guarded_publication()
+            fields.append(("expected_baseline_json", json.dumps(expected_baseline)))
         if name:
             fields.append(("name", name))
         endpoint = "/api/v1/revisions/{}/datasets/fenced".format(self._quote(revision_id))
@@ -776,6 +781,13 @@ class ForgePDMClient:
                 return None
             raise
 
+    def require_guarded_publication(self):
+        if not self.native_drawing_capabilities().get("guarded_native_publication"):
+            raise ForgePDMError(
+                "Update/restart the backend for guarded native publication",
+                code="unsupported_server",
+            )
+
     def upload_part_checkin(self, snapshot_path, operation):
         fields = [
             (key, str(operation[key]))
@@ -787,6 +799,9 @@ class ForgePDMClient:
                 "byte_size",
             )
         ]
+        if "expected_baseline" in operation:
+            self.require_guarded_publication()
+            fields.append(("expected_baseline_json", json.dumps(operation["expected_baseline"])))
         if operation.get("references"):
             fields.append(("references_json", json.dumps(operation["references"], sort_keys=True)))
         suffix = (

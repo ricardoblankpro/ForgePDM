@@ -1,0 +1,43 @@
+{
+  "results": {
+    "carry_native_geometry": true,
+    "renew_without_save": true,
+    "start_from_current_uploaded_snapshot": true,
+    "stale_cancel_preserves_edits": true,
+    "stale_sync_exact_pin": true,
+    "recovery_copies": true,
+    "carry_exact_external_link": true,
+    "engineering_documents_preserved": true
+  },
+  "freecad": [
+    "26",
+    "3",
+    "0"
+  ],
+  "date": "2026-12-07",
+  "addon": "0.37.2",
+  "backend": "0.8.1",
+  "schema": 23,
+  "automated": {
+    "backend_passed": 644,
+    "addon_passed": 849,
+    "optional_qt_modules_skipped": 10,
+    "web_passed": 23
+  },
+  "native_scope": "Isolated FreeCAD 26.3 process, XDG temporary profile, disposable native geometry and scripted local transport; no production publication.",
+  "installation": {
+    "active_profiles": [
+      "v26-3",
+      "v1-1"
+    ],
+    "backend_restarted_with_original_configuration": true,
+    "session_and_open_engineering_documents_preserved_on_reload": true,
+    "obsolete_profile_and_1_0_2_archived": true
+  },
+  "limitations": [
+    "Create Copy is deferred; no assembly copy-numbering policy chosen.",
+    "Legacy requests without the additive expected baseline retain their previous compatibility behavior.",
+    "Native acceptance covers editing transitions and exact links; publication race/replay coverage uses isolated backend tests."
+  ],
+  "native_against_final_installed_addon": true
+}

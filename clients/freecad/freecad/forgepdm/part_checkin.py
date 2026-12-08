@@ -67,6 +67,7 @@ def _guard_current(value, operation):
         "format",
         "operation_id",
         "keep_checkout",
+        "expected_baseline",
         "content_hash",
         "expected_checkout_id",
         "expected_checkout_version",
@@ -300,6 +301,9 @@ def checkin(
                 byte_size=saved["byte_size"],
                 snapshot_path=Path(saved["path"]).relative_to(value["root"]).as_posix(),
             )
+            from .editing import baseline
+
+            operation["expected_baseline"] = baseline(value["entry"])
             if keep_checkout:
                 operation["keep_checkout"] = True
             if thumbnail:

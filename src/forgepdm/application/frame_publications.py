@@ -56,6 +56,7 @@ class Member(Strict):
 
 
 class Intent(Strict):
+    expected_baseline: dict | None = None
     format: int = Field(default=1, ge=1, le=1)
     adapter: str = Field(default="0.2.1", pattern=r"^0\.2\.1$")
     operation_id: UUID
@@ -301,6 +302,8 @@ class FramePublicationService:
             .model_validate(payload)
             .model_dump(mode="json")
         )
+        if "expected_baseline" not in payload:
+            intent.pop("expected_baseline", None)
         encoded = json.dumps(intent, sort_keys=True, separators=(",", ":"), allow_nan=False)
         fingerprint = hashlib.sha256((revision_id + encoded).encode()).hexdigest()
         with self.database.connection() as c:
@@ -500,6 +503,9 @@ class FramePublicationService:
             old = self._existing(c, user, intent, fingerprint)
             if old:
                 return old
+            from forgepdm.application.native_baseline import require
+
+            require(c, revision_id, intent.get("expected_baseline"))
             db = EnlistedDatabase(self.database, c)
             auth = AuthorizationService(db)
             revisions = RevisionService(db, auth)

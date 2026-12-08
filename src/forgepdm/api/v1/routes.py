@@ -538,6 +538,7 @@ def atomic_native_checkin(
     operation_id: UUID = Form(...),
     expected_checkout_id: UUID = Form(...),
     expected_checkout_version: int = Form(..., ge=1),
+    expected_baseline_json: str | None = Form(default=None, max_length=256),
     content_hash: str = Form(..., pattern=r"^[0-9a-f]{64}$"),
     byte_size: int = Form(..., gt=0),
     change_note: str = Form(default="", max_length=2000),
@@ -554,6 +555,9 @@ def atomic_native_checkin(
             operation_id=str(operation_id),
             expected_checkout_id=str(expected_checkout_id),
             expected_checkout_version=expected_checkout_version,
+            expected_baseline=json.loads(expected_baseline_json)
+            if expected_baseline_json is not None
+            else None,
             content_hash=content_hash,
             byte_size=byte_size,
             filename=file.filename,
@@ -863,6 +867,7 @@ def attach_dataset_file(
     name: str | None = Form(default=None, max_length=200),
     expected_checkout_id: UUID = Form(...),
     expected_checkout_version: int = Form(..., ge=1),
+    expected_baseline_json: str | None = Form(default=None, max_length=256),
     user: User = Depends(current_user),
     authorization: AuthorizationService = Depends(get_authorization_service),
     revisions: RevisionService = Depends(get_revision_service),
@@ -882,6 +887,9 @@ def attach_dataset_file(
             source=file.file,
             expected_checkout_id=str(expected_checkout_id),
             expected_checkout_version=expected_checkout_version,
+            expected_baseline=json.loads(expected_baseline_json)
+            if expected_baseline_json is not None
+            else None,
         )
     except NotFound as error:
         raise HTTPException(status_code=404, detail=str(error)) from error

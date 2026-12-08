@@ -276,6 +276,13 @@ def workflow(c, document, *, keep_checkout, force_review=False):
         raise ws.WorkspaceError("A FrameForge master must be a managed A-item")
     if not capability.get("rigid_member_grouping"):
         raise ws.WorkspaceError("Update the ForgePDM backend for version-3 frame member grouping")
+    from . import editing
+
+    document = yield from editing.ensure(c, client, document)
+    if document is None:
+        return
+    meta = c._require_metadata(document)
+    name, rid, path = document.Name, meta.RevisionId, document.FileName
     yield from c._editable(client, meta)
     checkout = yield from c._authorize_tree_labels(client, document)
     report = ff.inspect(document)
@@ -657,7 +664,10 @@ def workflow(c, document, *, keep_checkout, force_review=False):
         raise ws.WorkspaceError(
             "Frame changed while preparing publication; no bundle was submitted"
         )
+    if not capability.get("guarded_native_publication"):
+        raise ws.WorkspaceError("Update/restart the backend for guarded native publication")
     intent = dict(
+        expected_baseline=editing.baseline(binding["entry"]),
         format=3,
         previous_operation_id=binding["entry"].get("frame_operation_id"),
         adapter=ff.VERSION,
