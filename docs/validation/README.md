@@ -21,6 +21,10 @@ See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPM
 
 - [Atomic member checkout handling, conditional review, native HTTP publication/recovery and scale](frame-publication-ux-2026-12-01.json)
 
+## Web catalog refresh
+
+- [Desktop/mobile browser refresh, filter/session preservation and retry checks](catalog-refresh-2026-12-07.json)
+
 ## Unified checkout and stale snapshots
 
 - [Editing transitions, recovery links, publication fences and local installation](unified-checkout-2026-12-07.json)

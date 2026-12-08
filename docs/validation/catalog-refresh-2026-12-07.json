@@ -1,0 +1,29 @@
+{
+  "checks": [
+    "Refresh shows loading and disables duplicate clicks",
+    "Refresh fetches current server rows",
+    "Applied search, project, series, page and language are retained",
+    "Selected item and detail panel remain untouched",
+    "Refresh keeps the login session",
+    "Failure offers retry and restores Refresh control",
+    "Retry reloads the same catalog page",
+    "Refresh remains accessible at mobile width",
+    "No browser JavaScript errors"
+  ],
+  "pageErrors": [],
+  "scope": "Real Chromium; local served web assets and intercepted disposable API responses; no production writes",
+  "date": "2026-12-07",
+  "node_tests_passed": 23,
+  "web_backend_tests_passed": 3,
+  "served_by_running_backend": true,
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ]
+}

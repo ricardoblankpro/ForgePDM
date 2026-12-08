@@ -10,7 +10,10 @@ requires sign-in again.
 
 Browse authorized projects/items, filter/search the catalog, select an exact
 revision and inspect its description, BOM, drawings, datasets and where-used
-relationships. Links retain recorded revision IDs. Newer revisions are displayed
+relationships. Use **Refresh** beside Search to reload the current catalog page
+without signing in again. It retains the applied search, project/series filters,
+description language, page and selected item; open detail forms stay untouched.
+Links retain recorded revision IDs. Newer revisions are displayed
 separately; historical selections are never silently replaced.
 
 The BOM tab offers the same [Direct/Indented/Flattened reports](bom.md) as

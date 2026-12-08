@@ -51,6 +51,14 @@ the monorepo root is not an installable Addon Manager source.
 
 ## Latest verification
 
+The web item catalog has a **Refresh** button beside Search. It reloads the
+current results while retaining applied filters, pagination, description language,
+selected item and the login session. Loading prevents duplicate refresh clicks;
+errors retain the existing retry flow. Open detail forms are preserved. Verified
+with 23 Node tests, three web backend tests and nine desktop/mobile Chromium
+checks. The running backend serves the updated assets; packaged web guides are
+updated in v26-3/v1-1. See [browser evidence](docs/validation/catalog-refresh-2026-12-07.json).
+
 Addon **0.37.2** and backend **0.8.1** unify editing under **Check Out**.
 Checkout activates a separate managed working copy or renews the current one
 without saving edits. Modified current snapshots offer explicit carry/start/cancel;

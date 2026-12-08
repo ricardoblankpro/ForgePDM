@@ -105,6 +105,8 @@ function resetSession(message = "") {
   $("#account-name").textContent = ""; $("#account-avatar").textContent = "";
   $("#project-filter").replaceChildren(el("option", { value: "" }, "All accessible projects"));
   $("#series-filter").value = "";
+  $("#refresh-items").disabled = false; $("#refresh-items").textContent = "Refresh";
+  $("#refresh-items").removeAttribute("aria-busy");
   $("#search").value = ""; $(".skip-link").setAttribute("href", "#main");
   $("#password").value = "";
   $("#login-error").textContent = message; $("#login-error").hidden = !message;
@@ -202,6 +204,7 @@ $("#series-filter").addEventListener("change", () => { state.offset = 0; loadIte
 $("#search-form").addEventListener("submit", event => {
   event.preventDefault(); state.query = $("#search").value.trim(); state.offset = 0; loadItems();
 });
+$("#refresh-items").addEventListener("click", loadItems);
 $("#previous").addEventListener("click", () => { state.offset = Math.max(0, state.offset - 20); loadItems(); });
 $("#next").addEventListener("click", () => { if (state.hasMore) { state.offset += 20; loadItems(); } });
 document.addEventListener("keydown", event => {
@@ -211,6 +214,8 @@ document.addEventListener("keydown", event => {
 });
 async function loadItems() {
   const version = ++listVersion;
+  const refresh = $("#refresh-items");
+  refresh.disabled = true; refresh.textContent = "Refreshing…"; refresh.setAttribute("aria-busy", "true");
   $("#items-list").replaceChildren(loading("Loading items…"));
   $("#previous").disabled = $("#next").disabled = true;
   const params = new URLSearchParams({ q: state.query, limit: "20", offset: String(state.offset) });
@@ -225,6 +230,11 @@ async function loadItems() {
     $("#page-number").textContent = `Page ${Math.floor(state.offset / 20) + 1}`;
     $("#list-count").textContent = `${page.items.length} on this page`;
   } catch (error) { if (version === listVersion) showError($("#items-list"), error, loadItems); }
+  finally {
+    if (version === listVersion) {
+      refresh.disabled = false; refresh.textContent = "Refresh"; refresh.removeAttribute("aria-busy");
+    }
+  }
 }
 function renderItems() {
   const active = readRoute(location.hash).itemId;
