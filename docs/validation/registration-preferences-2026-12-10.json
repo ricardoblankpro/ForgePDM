@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-10",
+  "addon": "0.37.3",
+  "backend": "0.8.1",
+  "schema": 23,
+  "scope": "Addon workflows with scripted transport and real offscreen Qt dialog tests; no production CAD or server mutations.",
+  "checks": {
+    "language_preference_applies_to_cad_frame_standard_fastener_and_raw_material": true,
+    "english_portuguese_and_original_fallback": true,
+    "subsequent_registration_replaces_stale_creation_language": true,
+    "material_reference_reads_exact_selected_revision": true,
+    "reference_description_and_physical_assignment_are_editable": true,
+    "exact_density_snapshot_survives_different_local_card": true,
+    "unassigned_reference_requires_explicit_physical_choice": true,
+    "search_picker_and_form_cancellation_preserve_draft_without_creation": true,
+    "empty_search_preserves_draft": true,
+    "link_existing_physical_material_dialog_retains_read_only_description": true
+  },
+  "automated": {
+    "addon_base_passed": 871,
+    "optional_qt_modules_skipped": 11,
+    "targeted_real_qt_passed": 6,
+    "targeted_qt_version": "6.12.1",
+    "repository_documentation_passed": 5,
+    "addon_lint": true,
+    "addon_formatting": true,
+    "repository_docs_check": true,
+    "manifest_and_archive_checks": true
+  },
+  "installation": {
+    "status": "installed and verified",
+    "profiles": [
+      "v26-3",
+      "v1-1"
+    ],
+    "files_verified_per_profile": 124,
+    "live_reload": true,
+    "running_version": "0.37.3",
+    "addon_backups": "var/backups/registration-0.37.3-20261211T001146Z",
+    "production_publication": false
+  },
+  "limitations": [
+    "The copied description is original revision text; review its wording in the configured language before registration.",
+    "New registration uses the current language preference; existing descriptions and translations are unchanged."
+  ],
+  "native": {
+    "addon": "0.37.3",
+    "freecad": [
+      "26",
+      "3",
+      "0"
+    ],
+    "qt": "6.11.3",
+    "checks": [
+      "Language preference and original-only fallback without a dialog",
+      "Editable template and exact density despite a different local card",
+      "Reference button returns unsaved description and physical selection",
+      "Unassigned reference starts without an inferred physical material",
+      "Existing link workflow retains read-only description and cancellation",
+      "Native preferences show the live account language and creation policy"
+    ],
+    "scope": "Native GUI and material enumeration only; no CAD, session, preference or server writes.",
+    "open_documents_preserved": 5,
+    "session_preserved": true,
+    "saved_bytes_metadata_and_modified_flags_preserved": true,
+    "retained_command_dispatches_updated_action": true
+  }
+}

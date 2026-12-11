@@ -215,7 +215,9 @@ def _guard_document(name, revision_id=None):
     return document
 
 
-def _select_record(title, prompt, fetch, label, args=(), kwargs=None, allow_projectless=False):
+def _select_record(
+    title, prompt, fetch, label, args=(), kwargs=None, allow_projectless=False, allow_empty=False
+):
     offset = 0
     while True:
         page = yield Request(
@@ -231,6 +233,9 @@ def _select_record(title, prompt, fetch, label, args=(), kwargs=None, allow_proj
         if page["has_more"]:
             choices.append("Next page →")
         if not choices:
+            if allow_empty:
+                information(title, "No matching records were found.")
+                return None
             raise RuntimeError(
                 "No " + title.lower() + " are available. Check the search or your project access."
             )
@@ -620,19 +625,10 @@ def _standard_library_access(client):
     return capability
 
 
-def _source_language(client):
-    if not hasattr(client, "description_proposal"):
-        return True
-    choice = ask_choice(
-        "Description language",
-        "Original language for the new item",
-        ["English (en)", "Português (pt-BR)"],
-        "English (en)",
-    )
-    if choice is None:
-        return False
-    client.creation_language = "pt-BR" if "pt-BR" in choice else "en"
-    return True
+def _set_creation_language(client):
+    """Use the current account preference, with English for original-only display."""
+    language = getattr(client, "description_language", None)
+    client.creation_language = language if language in ("en", "pt-BR") else "en"
 
 
 def _register_standard(client, spec=None, mass_object=None):
@@ -665,8 +661,7 @@ def _register_standard(client, spec=None, mass_object=None):
         description = ask_text("Register Standard Part", "Description (optional)", "")
         if description is None:
             return None
-    if not _source_language(client):
-        return None
+    _set_creation_language(client)
     if spec is not None and hasattr(client, "description_proposal"):
         try:
             proposal = yield Request(
@@ -1001,8 +996,7 @@ class UploadCommand(Command):
                 )
             )
         if new:
-            if not _source_language(client):
-                return
+            _set_creation_language(client)
             kind = (
                 "assembly"
                 if frame_workflow.is_frame(document)
@@ -2993,20 +2987,51 @@ def _physical_capability(client):
         )
 
 
+def _raw_material_registration(client):
+    from . import physical_materials
+
+    initial = None
+    while True:
+        result = physical_materials.registration_dialog(initial=initial, allow_reference=True)
+        if not isinstance(result, dict):
+            return result
+        initial = result
+        query = ask_text("Material Reference", "Search existing M items (blank for all)", "")
+        if query is None:
+            continue
+        reference = yield from _select_record(
+            "Material Reference",
+            "Choose an existing material as a starting point",
+            client.search_items,
+            lambda r: r["number"] + " — " + r["name"],
+            kwargs={"query": query, "number_series": "M"},
+            allow_empty=True,
+        )
+        if reference is None:
+            continue
+        source = yield Request(
+            "Reading reference material…",
+            client.get_description,
+            (reference["current_revision_id"],),
+        )
+        initial = {
+            "description": source["description"],
+            "physical_material": source.get("physical_material"),
+            "reference": reference["number"],
+        }
+
+
 class RegisterRawMaterialCommand(Command):
     icon_name = "register-material"
     menu_text = "Register Raw Material…"
     tooltip = "Register an M description linked to a FreeCAD physical material"
 
     def action(self):
-        from . import physical_materials
-
         client = Session.require_client()
-        if not _source_language(client):
-            return
+        _set_creation_language(client)
         yield from _standard_library_access(client)
         yield from _physical_capability(client)
-        result = physical_materials.registration_dialog()
+        result = yield from _raw_material_registration(client)
         if result is None:
             return
         description, physical = result

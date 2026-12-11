@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.37.3 — 2026-12-10
+
+- Start raw-material registration from an existing M entry's description and exact physical-material snapshot, then edit and create a separate item.
+- Use the account description-language preference automatically for new CAD items, standard/purchased parts, Fasteners and raw materials, without a language prompt.
+- Original-description display defaults new-item source language to English; preference changes apply to subsequent registrations.
+
 ## 0.37.2 — 2026-12-07
 
 - One Check Out command prepares or renews managed editing, with explicit local-change recovery and stale-snapshot synchronization.

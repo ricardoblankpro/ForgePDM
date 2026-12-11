@@ -24,6 +24,14 @@ snapshot, select the intended M revision explicitly. Native/web conflicts requir
 reconciliation rather than silent overwriting.
 
 FreeCAD registration can link an M item to a native material with valid density.
+In **Register Raw Material…**, choose **Use existing material as reference…** to
+search the M catalog by number or text. Selecting an entry fills in its original
+revision description and exact physical-material snapshot, including density.
+Edit both fields and confirm to create a separate M item. The reference stays
+unchanged; no checkout or new revision of it is needed. Cancelling the search
+returns to your draft. If the reference has no physical assignment, select one
+before confirming the new entry. The new description uses your current
+[language preference](localization.md#create-and-display).
 For an existing entry use **Link Physical Material…**. Released entries require
 an explicitly confirmed next revision. No revision or checkout is created merely
 by cancelling that choice. Description-only registration remains available.

@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Registration language and material references
+
+- [Preference-based language, editable material templates, cancellation and installation checks](registration-preferences-2026-12-10.json)
+
 ## Sketches and custom-section BOMs
 
 - [Native sketch exclusion, transitive custom-section helpers, regression tests and installed read-only frame BOM acceptance](sketch-bom-2026-12-04.json)

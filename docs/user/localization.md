@@ -6,8 +6,14 @@ translates item text; interface labels remain in their existing language.
 
 ## Create and display
 
-FreeCAD asks for the source language during new-item, Fasteners and raw-material
-registration. The web raw-material form has a Source language selector. The
+FreeCAD uses **Preferences → ForgePDM → Connection & account → Description
+language** automatically when registering new CAD items, standard/purchased
+parts, Fasteners and raw materials. The browser's language selector updates the
+same per-server/account preference. English or Portuguese becomes the new item's
+source language; **Original descriptions** (or no saved preference) uses English.
+No language confirmation dialog is shown. Changing the preference applies to the
+next registration, without relabelling existing descriptions.
+The web raw-material form has a Source language selector. The
 original revision description remains the canonical engineering text; legacy item names and summaries remain available as history.
 Older clients can continue creating items without a language.
 

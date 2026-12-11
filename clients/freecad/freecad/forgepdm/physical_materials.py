@@ -247,18 +247,37 @@ def refresh(document, metadata):
     return apply(document, metadata, binding, assign=False)
 
 
-def registration_dialog(description=None):
+def registration_dialog(description=None, *, initial=None, allow_reference=False):
     from .ui import QtWidgets, execute_dialog, parent_window
 
     values = material_choices()
-    if not values:
+    initial = initial or {}
+    binding = initial.get("physical_material")
+    if binding and binding not in values:
+        # Keep the exact catalog snapshot even if its native card changed or is absent.
+        values.append(binding)
+    if not values and not allow_reference:
         raise ValueError("No FreeCAD materials with valid density were found")
     dialog = QtWidgets.QDialog(parent_window())
     dialog.setWindowTitle(
         "Register Raw Material" if description is None else "Link Physical Material"
     )
     layout = QtWidgets.QFormLayout(dialog)
-    text = QtWidgets.QLineEdit(description or "")
+    if allow_reference:
+        reference = QtWidgets.QPushButton("Use existing material as reference…")
+        reference.clicked.connect(lambda: dialog.done(2))
+        layout.addRow(reference)
+        if initial.get("reference"):
+            note = QtWidgets.QLabel(
+                "Starting from {}. Edit the description and physical material for the new entry.".format(
+                    initial["reference"]
+                )
+            )
+            note.setWordWrap(True)
+            layout.addRow(note)
+    text = QtWidgets.QLineEdit(
+        description if description is not None else initial.get("description", "")
+    )
     text.setMaxLength(1000)
     layout.addRow("Catalog description", text)
     if description is not None:
@@ -267,27 +286,34 @@ def registration_dialog(description=None):
     choices.setEditable(True)
     choices.setInsertPolicy(QtWidgets.QComboBox.NoInsert)
     for value in values:
-        choices.addItem(value["name"] + " — " + value["density_kg_m3"] + " kg/m³", value)
+        caption = value["name"] + " — " + value["density_kg_m3"] + " kg/m³"
+        if value == binding:
+            caption += " (reference snapshot)"
+        choices.addItem(caption, value)
+    if initial:
+        choices.setCurrentIndex(values.index(binding) if binding else -1)
     layout.addRow("Physical material", choices)
     label = QtWidgets.QLabel()
     layout.addRow("Density", label)
 
     def update():
-        value = choices.currentData()
+        value = choices.itemData(choices.findText(choices.currentText()))
         label.setText((value["density_kg_m3"] + " kg/m³") if value else "")
 
-    choices.currentIndexChanged.connect(update)
+    choices.currentTextChanged.connect(update)
     update()
     buttons = QtWidgets.QDialogButtonBox(
         QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel
     )
 
     def accept():
-        if not text.text().strip() or choices.findText(choices.currentText()) < 0:
+        index = choices.findText(choices.currentText())
+        if not text.text().strip() or index < 0:
             QtWidgets.QMessageBox.warning(
                 dialog, "Material", "Enter a description and select a material from the list."
             )
             return
+        choices.setCurrentIndex(index)
         dialog.accept()
 
     buttons.accepted.connect(accept)
@@ -295,7 +321,14 @@ def registration_dialog(description=None):
     layout.addRow(buttons)
     dialog.resize(650, 180)
     accepted = execute_dialog(dialog)
-    result = (text.text().strip(), choices.currentData()) if accepted else None
+    if accepted == 2 and allow_reference:
+        result = dict(
+            initial,
+            description=text.text(),
+            physical_material=choices.itemData(choices.findText(choices.currentText())),
+        )
+    else:
+        result = (text.text().strip(), choices.currentData()) if accepted else None
     dialog.deleteLater()
     return result
 

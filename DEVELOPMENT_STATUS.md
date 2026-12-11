@@ -1,6 +1,6 @@
 # Development status
 
-Current handoff, reviewed **2026-12-07**. Start with [README](README.md) and
+Current handoff, reviewed **2026-12-10**. Start with [README](README.md) and
 [Contributing](CONTRIBUTING.md). Use the [documentation index](docs/README.md)
 for task instructions. Earlier implementation reports are in
 [history](docs/history/README.md); dated results do not prove today's open
@@ -8,7 +8,7 @@ documents, sessions, checkouts or installed versions.
 
 ## Delivery
 
-- Addon: **0.37.2**
+- Addon: **0.37.3**
 - Backend package: **0.8.1**
 - Database schema: **23**
 
@@ -50,6 +50,22 @@ the monorepo root is not an installable Addon Manager source.
   a current production state from an older validation report.
 
 ## Latest verification
+
+Addon **0.37.3** uses the current account description-language preference when
+registering CAD, standard/purchased parts, Fasteners and raw materials, without
+a language dialog. Original-only display defaults new descriptions to English.
+Raw-material registration can search existing M entries as a starting point,
+copy their original revision description and exact physical snapshot, and edit
+both fields before creating an independent M item. Cancelling reference selection
+preserves the draft. See [languages](docs/user/localization.md) and
+[material registration](docs/user/materials.md).
+Validation passes **871 base addon tests** (eleven optional Qt modules skipped),
+six targeted real Qt tests, five repository-documentation tests, lint, formatting,
+documentation and manifest/archive checks. Native FreeCAD **26.3 / Qt 6.11.3**
+passes six registration/preferences dialog checks. Version 0.37.3 is installed
+in **v26-3 and v1-1**, with addon backups, and reloaded in the active session.
+All five open documents, saved bytes, metadata, modified flags and the login
+session were preserved. See [dated evidence](docs/validation/registration-preferences-2026-12-10.json).
 
 The web item catalog has a **Refresh** button beside Search. It reloads the
 current results while retaining applied filters, pagination, description language,

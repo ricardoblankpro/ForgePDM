@@ -159,6 +159,10 @@ class ConnectionPreferencesPage:
         ):
             self.language.addItem(label, value)
         layout.addRow("Description language", self.language)
+        self.language.setToolTip(
+            "Also sets the original language for new items. "
+            "Original descriptions uses English for new items."
+        )
         self.workspace = QtWidgets.QLineEdit()
         self.browse = QtWidgets.QPushButton("Browse…")
         row = QtWidgets.QHBoxLayout()
