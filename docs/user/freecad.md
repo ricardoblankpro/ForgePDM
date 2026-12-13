@@ -7,14 +7,15 @@ identity, permissions, revision pins and lifecycle. Display labels are not IDs.
 
 | What you want to do | Action |
 |---|---|
-| View an uploaded configuration | **Open from ForgePDM…**; select the revision and snapshot, then **Open** |
-| Edit an existing item | **Check Out** from the browser; the uploaded configuration stays separate |
+| Open a revision for everyday work | **Open from ForgePDM… → Open** |
+| Inspect a particular published assembly and its recorded components | Select its uploaded snapshot and choose **Open As Saved** |
+| Edit an existing item | **Check Out** from the browser or active working document |
 | Register new native CAD or publish edits while continuing work | **Create / Upload…** (called Upload in this guide); checkout is retained |
 | Finish editing and release checkout | **Check In Current Revision** (Check In) |
-| Publish changed dependencies with an assembly | **Upload Assembly Graph…** or **Check In Assembly Graph…** |
-| Review saved child edits in a parent | **Manage Component…**; choose the saved local changes action |
+| Publish changed dependencies with an assembly | **Upload All…** or **Check In All…** |
+| Review saved child edits in a parent | Return to the assembly and recompute |
 | Update engineering quantities | **BOM / Mass… → Update from CAD**, after CAD publication |
-| Abandon unpublished work | **Cancel Check Out…**; review the recovery copies and affected parents |
+| Abandon unpublished work | **Cancel Check Out…** for one revision or **Cancel Check Out All…** for an assembly |
 
 For a first item: log in, set the workspace, save your model, use Create / Upload,
 then edit/save and Upload or Check In. For drawings, review the document's
@@ -23,9 +24,7 @@ then edit/save and Upload or Check In. For drawings, review the document's
 ## Browse and choose a workspace
 
 **Open from ForgePDM…** opens a persistent dockable/floating browser. Search by
-item number or description and filter P/A/S items. Select the intended revision
-and exact native snapshot before opening. Current revision/newest uploaded native
-snapshot are initial defaults, not substitutions for explicit historical choices.
+item number or description and filter P/A/S items. Select the intended revision for ordinary Open or Check Out. For historical inspection, select the upload in **Uploaded CAD** and choose **Open As Saved**.
 
 - **All Items** searches the authorized catalog.
 - **Recent Items** retains up to 30 exact successfully opened snapshots.
@@ -44,12 +43,11 @@ log in and choose **Open from ForgePDM…** to show it in its restored position;
 login and catalog contents are not restored automatically.
 
 Use **Session → Set Workspace…** to configure a local root per server/account.
-Managed working copies live under `working/<uuid>/model.FCStd`; retrieved
-configurations live under `configurations/<uuid>`. The `.forgepdm` directory holds
-verified caches, locks and ledgers. Keep the whole workspace together and do not
-edit its ledgers manually. Configuration folders accumulate; cleanup is explicit.
-Opening the same exact snapshot activates an existing document and preserves its
-unsaved edits. A different snapshot opens separately.
+Choose a fresh local folder when first using addon 0.38.0. Each revision has one
+file at `working/<revision-uuid>/model.FCStd`. A workspace belongs to one server
+and account and can be used by one FreeCAD process at a time. Older workspace
+folders can be retained for recovery. Exact configurations live separately
+under `configurations/`. Keep the whole workspace together when backing it up.
 
 ## Tree descriptions
 
@@ -100,13 +98,9 @@ when an older server cannot accept a preview.
    eight-hour checkout owned by their creator.
 2. Upload managed components before their parent. The parent captures exact
    revision/dataset/file/object references; save/upload component changes first.
-3. Use **Check Out** on an existing Working revision to obtain or renew
-   your lease and prepare an editable working copy. Retrieved snapshots remain
-   read-only until a supported working-copy operation prepares another file.
-   Renewal retains existing working-copy bytes and unsaved changes. Success activates
-   the working copy and is reported without a popup. Modified snapshots offer
-   **Carry Changes into Working Copy**, **Start from Uploaded Snapshot**, or **Cancel**.
-   Both preparation choices retain a recovery copy before opening a separate document.
+3. Use **Check Out** on an existing Working revision. ForgePDM checks the current
+   upload and reuses the cached file when available. Renewing your own checkout
+   keeps the same open document, its saved bytes and any unsaved edits.
 4. Edit and save. **Upload** publishes a native snapshot and keeps the checkout.
    **Check In Current Revision** saves and atomically publishes the native file, dependency
    manifest and evidence, then releases the checkout. When [automatic drawing
@@ -132,90 +126,47 @@ item or checkout, so continue with that item rather than creating a duplicate.
 
 ## Managed editing, component updates and cancellation
 
-**Check Out** opens a separate managed working document and acquires or
-renews your checkout. The original saved configuration and other assemblies keep
-their references. Checkout retains the source snapshot baseline, so no preliminary
-parent upload is needed before component updates. Use **Manage Component** to
-review newer uploads of the same component revisions explicitly.
-**Open** continues to retrieve the selected saved configuration without checkout.
+**Open** resolves the latest upload of each recorded component revision and
+retains your checked-out working files. A repeated occurrence points to the same
+local component document. If your checkout exists and its local file is missing,
+the browser offers explicit recovery from the latest upload. An unpublished edit
+can only be recovered from the workspace where it was made or from a backup.
 
-Edit a child and save it locally. In the parent, select its occurrence and choose
-**Manage Component… → Update saved local changes of the same revision**. Choose
-the saved working copy if several exist. The child needs your live checkout.
-The occurrence chooser selects all matching direct occurrences of that item/revision
-by default; deselect any you want to retain before confirming the review. The child
-need not be uploaded first. Unsaved source changes are excluded: save them before review.
-Adoption freezes a separate local generation, so further child editing does not
-change the parent until another update. These generations survive restart.
+**Editing a component.** Open the component, check it out, edit it and return
+to the assembly. FreeCAD recomputes links against that same document, so you can
+see a geometry change before checking in the part. Saving writes locally.
+Publishing the parent records exact component uploads. **Open As Saved** uses
+those recorded uploads and labels the isolated documents “as saved.”
 
-Use **Update Selected Components from Server…** to adopt a newer uploaded snapshot
-of the same revision. The assembly must be saved locally and checked out. This
-update preserves the previous component document and any unsaved edits in it;
-it does not upload, discard or incorporate those edits into the selected server
-snapshot. You do not need to revert a drawing display change in the old component
-to update its assembly occurrences. Saved dependency bytes and exact pins are
-still verified, and BOM synchronization keeps its stricter unsaved-component check.
-**Create Next Revision** creates a separate revision;
-**Manage Component…** also offers explicit newer-revision adoption and item
-replacement. Different-item replacement retains explicit object mapping.
+**New uploads and revisions.** Switching tabs operates on local geometry.
+Opening a working assembly or choosing **Update from Server…** checks for new
+uploads of the revisions it already uses. A clean component refreshes at its
+existing path. Conflicting saved or unsaved edits in that component or an open
+parent stop the refresh. A new engineering revision, such as B after A, needs
+explicit replacement through **Manage Component…**. Changed subassembly members
+or invalid joint geometry may require **Reconcile Component Representation…** or
+manual joint repair before publication.
 
-Deleted or added source fasteners are structure changes. New representations
-record member identities independently of live links. If an older assembly reports
-missing members, use **Reconcile Component Representation…**. It verifies the
-saved uploaded source and recorded occurrence identity, then rebuilds the members
-without recreating the occurrences. Missing source identity, ambiguous legacy
-records or unresolved joints stop recovery. A joint attached to deleted geometry
-must be repaired or removed explicitly; unrelated joints and placements remain.
+**Upload All…** and **Check In All…** review the active assembly and its nested
+CAD dependencies in child-first order. Review the proposed publications and any
+checkouts to acquire. A required component checked out by another user blocks
+publication. Upload All keeps your checkouts. Check In All also releases your
+unchanged checkouts without creating extra uploads. A single-document Upload or
+Check In offers the assembly-wide action when components need publication.
+FrameForge member choices still use the frame publication review.
 
-**Upload Assembly Graph…** and **Check In Assembly Graph…** review the active
-assembly and its dependencies. Changed editable documents are saved child-first;
-missing checkouts require explicit acquisition. Upload retains checkouts; Check In
-releases each published document's checkout. Frozen local generations are published
-before their parents and receive real server pins. Existing editing documents are
-retained, including newer changes made after publication was prepared. Preview
-capture remains optional. Review engineering BOM synchronization separately.
+If a parent fails after a child succeeds, retry the same command. ForgePDM
+resumes its journal with the frozen inputs and completed child uploads. Each
+published assembly records exact dependency pins. Review the engineering BOM
+separately through **BOM / Mass…**.
 
-A graph operation freezes its original saved inputs before publishing. Retry the
-same graph command after an interruption to recover its original operation.
-Completed children remain published if a later document fails; this is not one
-server transaction across the whole assembly. Resolve multiple distinct saved
-configurations of the same revision before coordinated publication.
-
-**Check Out** reuses an open working copy of the same revision and exact
-snapshot in the same workspace. Renewing does not save unsaved edits. When open
-copies have different snapshots, or several working copies exist, choose the copy
-explicitly; existing component pins remain unchanged. The native tree distinguishes
-**Snapshot** and **Working copy** in the PDM status column. Identical inactive
-copies that cannot yet be identified remain ambiguous until one is activated.
-Checkout checks the latest uploaded native snapshot of the **same revision** after
-acquiring the lease. When the baseline is stale, choose **Use Latest Server Snapshot**
-or **Cancel**. Local changes are preserved under `.forgepdm/recovery/` before
-switching. Checkout never silently adopts a newer revision or component upload;
-use **Manage Component** for explicit update review. **Create Copy** is not yet
-implemented.
-
-Insert and Upload from a snapshot offer **Check Out and Continue** or **Cancel**.
-Publication checks the expected source dataset/file atomically. If the server
-baseline changed, Check Out again and synchronize; stale content cannot be
-published through the updated client's native, drawing, frame or graph paths.
-The updated addon requires backend support for guarded publication. Existing
-command IDs, legacy request formats and operation replay remain compatible.
-
-**Cancel Check Out…**, available from the document menu and browser, abandons
-unpublished local changes and releases your exact checkout. From a snapshot, the
-command resolves its open working copy using the same rules. Select the working
-copy explicitly when several exist. The review names affected open parents and retains
-recovery copies of saved and unsaved documents under the workspace's
-`.forgepdm/recovery/`. Affected parents return to the reviewed uploaded snapshot;
-unrelated edits remain. Incompatible joints or missing parent edit rights stop
-restoration. Interrupted publication must be recovered first. For a revision with
-no uploaded snapshot, cancellation preserves its local recovery copy and leaves
-the server item/revision intact.
-
-Cancellation never removes uploaded history. Changes already uploaded remain
-published; reverting them is a separate engineering action. Keep recovery bundles
-and graph-operation snapshots with workspace backups; automatic pruning is not
-provided. See [server recovery](../operations/server.md#recovery).
+**Cancel Check Out…** restores a revision's latest uploaded geometry at its
+working path and releases the reviewed lease. **Cancel Check Out All…** applies
+this to your checkouts across the selected assembly. Review the affected
+documents before confirming. Recovery copies live under `.forgepdm/recovery/`.
+A revision needs an uploaded baseline for restoration. Earlier uploads remain
+available. An assembly can still display newer working components after its own
+edits are discarded. For its exact published geometry, use **Open As Saved**.
 
 ## Insert components from the browser
 
@@ -231,8 +182,8 @@ or add native Assembly joints. Each click inserts one occurrence, undoable as on
 transaction. Generated representation objects are implementation details; edit the
 occurrence rather than its member links. Use addon 0.27.0 or later for version-1 representations. Files updated to version 2 require addon 0.28.0 or later.
 
-Insertion uses the chosen uploaded snapshot, including its pinned dependencies.
-Unsaved source edits are not inserted. Save/upload the destination explicitly and
+Insertion links the selected revision from the destination working cache.
+Later edits to that component are visible when the assembly recomputes. Save/upload the destination explicitly and
 review its engineering BOM separately; the parent counts one subassembly occurrence,
 while its fasteners remain in the subassembly BOM.
 
@@ -241,9 +192,10 @@ while its fasteners remain in the subassembly BOM.
 Supported managed graphs include whole-object external `App::Link` references
 and the bounded native `Assembly::AssemblyLink` adapter. Repeated occurrences and
 native subassemblies retain their own pins. Standard joints are constraints and
-do not count as BOM components. Arrays, arbitrary proxies, general subelement
-links and cross-document expressions require separate adapters. Fasteners has a
-specific association adapter; see [components](components.md).
+do not count as BOM components. See [BOM review](bom.md#review-changes-from-cad)
+for native linear link arrays. Other array types, arbitrary proxies, general
+subelement links and cross-document expressions require separate adapters.
+Fasteners has a specific association adapter; see [components](components.md).
 
 Tree labels use `ITEM-REVISION|OCCURRENCE`, such as `P000001-B|2`. Occurrence
 numbers are scoped to the immediate parent and exact component revision, survive

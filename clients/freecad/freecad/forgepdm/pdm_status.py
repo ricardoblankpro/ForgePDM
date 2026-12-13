@@ -47,6 +47,15 @@ def fetch(client, targets, hash_cache):
                 )
             snapshot_entry = entry
             value["working_copy"] = binding["directory"].parent.name == "working"
+            value["historical"] = binding.get("ledger", {}).get("historical", False)
+            value["pending_operation"] = None
+            if entry.get("workspace_record_version") == 3:
+                from .working_cache import pending
+
+                try:
+                    pending(binding["directory"])
+                except workspace.WorkspaceError as error:
+                    value["pending_operation"] = str(error)
             unpublished = False
             if entry.get("local_generation_id"):
                 snapshot_entry = entry.get("published_source", {})

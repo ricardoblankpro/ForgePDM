@@ -6,6 +6,8 @@ from pathlib import Path
 from . import fasteners, tree_labels
 from .workspace import WorkspaceError, _safe_path
 
+LINEAR_LINK_ARRAY = "Part::LinkArrayLinear"
+
 
 def document_modified(document):
     """Recompute clears touched flags; GUI Modified tracks unsaved edits as well."""
@@ -145,7 +147,7 @@ def repair_saved_link_paths(document):
     return True
 
 
-def capture(document):
+def capture(document, *, allow_modified=False):
     from . import insertion
 
     insertion.internal_names(document)
@@ -161,7 +163,7 @@ def capture(document):
         target_document = target.Document
         if target_document is document:
             continue
-        if target_document.isTouched():
+        if not allow_modified and target_document.isTouched():
             raise WorkspaceError(
                 "Linked component '{}' has unsaved changes. Save/upload it first.".format(
                     target_document.Label
@@ -205,7 +207,7 @@ def capture(document):
             raise WorkspaceError(
                 "Upload the fastener attachment target as a managed component first"
             )
-        if document_modified(target_document):
+        if not allow_modified and document_modified(target_document):
             raise WorkspaceError("Fastener attachment target has unsaved changes")
         references.append(
             dict(
@@ -244,10 +246,68 @@ def _subassembly_generated_members(document, link):
     return generated
 
 
-def _builtin_bom_context(document, allow_incomplete=False, *, adapted_names=()):
+def _linear_array_members(array, document, components):
+    """Return the direct source link and the active native pattern instances."""
+    source = array.LinkedObject
+    if (
+        getattr(array, "Proxy", None) is not None
+        or source is None
+        or isinstance(source, tuple)
+        or source.Document is not document
+        or source.TypeId != "App::Link"
+        or source.Name not in components
+        or getattr(source, "Proxy", None) is not None
+        or getattr(source, "ElementCount", 0)
+    ):
+        raise WorkspaceError(
+            f"Linear link array '{array.Name}' must use a direct managed component link"
+        )
+    target = source.LinkedObject
+    if target is None or isinstance(target, tuple) or target.Document is document:
+        raise WorkspaceError(
+            f"Linear link array '{array.Name}' requires a whole-object external component link"
+        )
+    count = array.ElementCount
+    elements = list(array.ElementList)
+    if (
+        count < 1
+        or count != array.Occurrences * array.Occurrences2
+        or any(state in ("Invalid", "Error") for state in array.State)
+        or (array.ShowElement and len(elements) != count)
+        or (not array.ShowElement and (elements or len(array.PlacementList) != count))
+        or any(
+            element.TypeId != "App::LinkElement"
+            or element.Document is not document
+            or element.LinkedObject is not source
+            for element in elements
+        )
+    ):
+        raise WorkspaceError(f"Recompute linear link array '{array.Name}' before updating its BOM")
+    unit_scale = (1.0, 1.0, 1.0)
+    for obj in (array, source, *elements):
+        if (
+            getattr(obj, "Scale", 1.0) != 1.0
+            or tuple(getattr(obj, "ScaleVector", unit_scale)) != unit_scale
+            or any(tuple(scale) != unit_scale for scale in getattr(obj, "ScaleList", ()))
+            or getattr(obj, "LinkCopyOnChange", "Disabled") != "Disabled"
+        ):
+            raise WorkspaceError(
+                f"Scaled or independently modified links in array '{array.Name}' require a BOM adapter"
+            )
+    # Native getSubObjects omits suppressed instances and retains hidden ones.
+    active = set(array.getSubObjects())
+    occurrences = [f"{array.Name}[{index + 1}]" for index in range(count) if f"{index}." in active]
+    if len(active) != len(occurrences):
+        raise WorkspaceError(f"Linear link array '{array.Name}' has unsupported instance paths")
+    return source.Name, occurrences, {element.Name for element in elements}
+
+
+def _builtin_bom_context(
+    document, allow_incomplete=False, *, adapted_names=(), include_linear_arrays=False
+):
     assemblies = [obj for obj in document.Objects if obj.TypeId == "Assembly::AssemblyObject"]
     if not assemblies:
-        return set(), None
+        return set(), None, {}
     if len(assemblies) != 1:
         raise WorkspaceError(
             "BOM extraction supports one built-in Assembly container per document. "
@@ -281,13 +341,15 @@ def _builtin_bom_context(document, allow_incomplete=False, *, adapted_names=()):
             if (
                 joint.TypeId != "App::FeaturePython"
                 or proxy_type.__module__ != "JointObject"
-                or proxy_type.__name__ not in ("Joint", "GroundedJoint")
+                or proxy_type.__name__ not in ("Joint", "GroundedJoint", "RigidGroupJoint")
             ):
                 raise WorkspaceError(
                     "Unsupported built-in Assembly joint '{}': {}.{}".format(
                         joint.Name, proxy_type.__module__, proxy_type.__name__
                     )
                 )
+            # Several links can share a rigid constraint. Count them through
+            # Assembly.Group, just as we do for links referenced by other joints.
             ignored.add(joint.Name)
     components = {
         obj.Name for obj in members if obj.TypeId in ("App::Link", "Assembly::AssemblyLink")
@@ -302,6 +364,19 @@ def _builtin_bom_context(document, allow_incomplete=False, *, adapted_names=()):
 
     ignored.update(insertion.internal_names(document, validate=not allow_incomplete))
     ignored.update(generated)
+    array_occurrences = {}
+    if include_linear_arrays:
+        direct_names = {obj.Name for obj in members}
+        for array in members:
+            if array.TypeId != LINEAR_LINK_ARRAY:
+                continue
+            source, occurrences, elements = _linear_array_members(
+                array, document, components - ignored
+            )
+            if elements & (direct_names | ignored):
+                raise WorkspaceError("Generated array elements overlap other assembly members")
+            ignored.update({array.Name, *elements})
+            array_occurrences.setdefault(source, []).extend(occurrences)
     for member in members:
         if (
             member.Name not in ignored
@@ -318,7 +393,7 @@ def _builtin_bom_context(document, allow_incomplete=False, *, adapted_names=()):
                     member.Name, member.TypeId
                 )
             )
-    return ignored, components
+    return ignored, components, array_occurrences
 
 
 def validate_fastener_membership(document, obj):
@@ -328,7 +403,13 @@ def validate_fastener_membership(document, obj):
             raise WorkspaceError("Fasteners in nested local groups require a dedicated BOM adapter")
 
 
-def capture_bom(document, allow_incomplete=False, *, allow_modified_components=False):
+def capture_bom(
+    document,
+    allow_incomplete=False,
+    *,
+    allow_modified_components=False,
+    include_linear_arrays=False,
+):
     """Capture candidate direct occurrences; internal links resolve to external pins.
 
     Plain groups/parts organize occurrences in this document. Linked external
@@ -336,6 +417,7 @@ def capture_bom(document, allow_incomplete=False, *, allow_modified_components=F
     Selection of engineering components happens in the review dialog.
     Snapshot replacement may capture identities while preserving modified source
     documents. This does not authorize their geometry for BOM synchronization.
+    BOM review can include read-only occurrences from native linear patterns.
     """
     from . import insertion
 
@@ -345,8 +427,11 @@ def capture_bom(document, allow_incomplete=False, *, allow_modified_components=F
         document, allow_incomplete=allow_incomplete
     )
     internal = insertion.internal_names(document, validate=not allow_incomplete)
-    ignored, assembly_components = _builtin_bom_context(
-        document, allow_incomplete=allow_incomplete, adapted_names=frame_ignored
+    ignored, assembly_components, array_occurrences = _builtin_bom_context(
+        document,
+        allow_incomplete=allow_incomplete,
+        adapted_names=frame_ignored,
+        include_linear_arrays=include_linear_arrays,
     )
     ignored.update(internal | frame_ignored)
     result = list(frame_references)
@@ -366,8 +451,10 @@ def capture_bom(document, allow_incomplete=False, *, allow_modified_components=F
                     obj.Name, type(obj.Proxy).__name__
                 )
             )
-        if (obj.TypeId.startswith("Assembly::") and obj.TypeId != "Assembly::AssemblyLink") or (
-            obj.TypeId.startswith("App::Link") and obj.TypeId != "App::Link"
+        if (
+            (obj.TypeId.startswith("Assembly::") and obj.TypeId != "Assembly::AssemblyLink")
+            or (obj.TypeId.startswith("App::Link") and obj.TypeId != "App::Link")
+            or (include_linear_arrays and obj.TypeId.startswith("Part::LinkArray"))
         ):
             raise WorkspaceError(
                 "Unsupported BOM object '{}' ({}). A dedicated adapter is required.".format(
@@ -431,6 +518,11 @@ def capture_bom(document, allow_incomplete=False, *, allow_modified_components=F
                 "target_object_name": current.Name,
                 "target_item_id": getattr(metadata, "ItemId", ""),
                 "target_revision_id": getattr(metadata, "RevisionId", ""),
+                **(
+                    {"array_occurrences": array_occurrences[obj.Name]}
+                    if array_occurrences.get(obj.Name)
+                    else {}
+                ),
                 "component_label": "{} / {} — {}".format(
                     getattr(metadata, "ItemNumber", ""),
                     getattr(metadata, "RevisionLabel", ""),
@@ -508,6 +600,48 @@ def restore_weld_symbols(document):
     return changed
 
 
+def restore_metadata(document, entry, server_url, set_metadata):
+    from . import physical_materials
+
+    set_metadata(
+        document,
+        ItemId=entry["item_id"],
+        RevisionId=entry["revision_id"],
+        ItemNumber=entry["item_number"],
+        RevisionLabel=entry["revision_label"],
+        ServerUrl=server_url,
+    )
+    if entry.get("frame_members"):
+        from . import frameforge
+
+        frameforge.restore_manifest(document, entry["frame_members"])
+    if entry.get("description_record") is not None and entry["item_number"].startswith(("P", "A")):
+        import json
+
+        record = entry["description_record"]
+        set_metadata(
+            document,
+            PDMDescription=record["description"],
+            PDMDescriptionData=json.dumps(
+                {
+                    "version": 2,
+                    "revision_id": entry["revision_id"],
+                    "description": record["description"],
+                    "material_revision_id": record["material_revision_id"],
+                    "physical_material": record.get("physical_material"),
+                    "expected_token": record["token"],
+                },
+                sort_keys=True,
+            ),
+        )
+        if entry["item_number"].startswith("P"):
+            physical_materials.apply(
+                document,
+                document.getObject("ForgePDM_Metadata"),
+                record.get("physical_material"),
+            )
+
+
 def open_configuration(configuration, set_metadata):
     import FreeCAD as App
     import FreeCADGui as Gui
@@ -537,45 +671,7 @@ def open_configuration(configuration, set_metadata):
             restore_weld_symbols(document)
             documents[key] = document
             entry = entries[key]
-            set_metadata(
-                document,
-                ItemId=entry["item_id"],
-                RevisionId=entry["revision_id"],
-                ItemNumber=entry["item_number"],
-                RevisionLabel=entry["revision_label"],
-                ServerUrl=ledger["server_url"],
-            )
-            if entry.get("frame_members"):
-                from . import frameforge
-
-                frameforge.restore_manifest(document, entry["frame_members"])
-            if entry.get("description_record") is not None and entry["item_number"].startswith(
-                ("P", "A")
-            ):
-                import json
-
-                record = entry["description_record"]
-                set_metadata(
-                    document,
-                    PDMDescription=record["description"],
-                    PDMDescriptionData=json.dumps(
-                        {
-                            "version": 2,
-                            "revision_id": entry["revision_id"],
-                            "description": record["description"],
-                            "material_revision_id": record["material_revision_id"],
-                            "physical_material": record.get("physical_material"),
-                            "expected_token": record["token"],
-                        },
-                        sort_keys=True,
-                    ),
-                )
-                if entry["item_number"].startswith("P"):
-                    physical_materials.apply(
-                        document,
-                        document.getObject("ForgePDM_Metadata"),
-                        record.get("physical_material"),
-                    )
+            restore_metadata(document, entry, ledger["server_url"], set_metadata)
         for key in ledger["order"]:
             document = documents[key]
             # Some native workbench proxies (including SheetMetal unfolds)
@@ -625,6 +721,13 @@ def open_configuration(configuration, set_metadata):
                 recompute_for_save(document)
             # App.Document.save() can leave Gui.Document.Modified set after our
             # metadata/relink edits. The GUI save clears it only on success.
+            if configuration.get("historical"):
+                document.Label = (
+                    entries[key]["item_number"]
+                    + "-"
+                    + entries[key]["revision_label"]
+                    + " (as saved)"
+                )
             Gui.getDocument(document.Name).save()
             if document_modified(document):
                 raise WorkspaceError(
@@ -694,7 +797,7 @@ def close_owned(documents):
     return retained
 
 
-def capture_graph(document):
+def capture_graph(document, *, allow_modified=False):
     """Capture saved documents on the GUI thread; workers receive plain records."""
     nodes = {}
 
@@ -702,14 +805,14 @@ def capture_graph(document):
         path = os.path.abspath(doc.FileName)
         if path in nodes:
             return
-        if document_modified(doc):
+        if not allow_modified and document_modified(doc):
             raise WorkspaceError(
                 "Save '{}' locally before synchronizing its configuration".format(doc.Label)
             )
         metadata = doc.getObject("ForgePDM_Metadata")
         if metadata is None:
             raise WorkspaceError("All dependencies must have managed identity")
-        refs = capture(doc)
+        refs = capture(doc, allow_modified=allow_modified) if allow_modified else capture(doc)
         nodes[path] = dict(
             identity=dict(
                 item_id=metadata.ItemId,

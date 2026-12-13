@@ -141,7 +141,7 @@ def baseline(path, server, item_id, revision_id):
     )
 
 
-def prepare_publication(client, nodes, root_path, actor_id, checkin):
+def prepare_publication(client, nodes, root_path, actor_id, checkin, reviewed=None):
     bound = ws.binding(root_path, client.base_url, require_uploaded=False)
     journal = bound["directory"] / "graph-publication.json"
     if journal.is_symlink():
@@ -232,7 +232,11 @@ def prepare_publication(client, nodes, root_path, actor_id, checkin):
                 "The assembly contains multiple configurations of one revision; resolve them before graph publication"
             )
         revisions.setdefault(revision, path)
-        needs = (path == root_path or not unchanged) and alias is None
+        needs = ((path == root_path and reviewed is None) or not unchanged) and alias is None
+        if reviewed is not None and needs != reviewed[path]["publish"]:
+            raise ws.WorkspaceError(
+                "Publication scope changed during review; run the command again"
+            )
         if needs:
             checkout = client.get_checkout(revision)
             if not checkout or checkout["user_id"] != actor_id:
@@ -241,7 +245,15 @@ def prepare_publication(client, nodes, root_path, actor_id, checkin):
                         node["identity"]["item_number"]
                     )
                 )
+        if (
+            reviewed is not None
+            and needs
+            and any(checkout[k] != reviewed[path]["lease"][k] for k in ("id", "version"))
+        ):
+            raise ws.WorkspaceError("Checkout changed after review")
         plan["steps"][path] = dict(
+            release=reviewed[path]["release"] if reviewed else None,
+            member_releases=reviewed[path].get("member_releases", []) if reviewed else [],
             hash=ws.digest(path)[0],
             needs_publication=needs,
             alias_of=alias,
@@ -297,10 +309,20 @@ def stage_publication(client, plan, path):
         if target is None:
             raise ws.WorkspaceError("A child has not completed publication")
         refs.append(dict(r, target_path=target, target_file_id=str(len(refs))))
-    ws.validate(path, node["references"], source_path=path)
-    ws.rewrite(path, destination, refs, {r["target_file_id"]: r["target_path"] for r in refs})
+    ws.validate(frozen_source, node["references"], source_path=path)
+    ws.rewrite(
+        frozen_source, destination, refs, {r["target_file_id"]: r["target_path"] for r in refs}
+    )
     value = ws.binding(destination, client.base_url, require_uploaded=False)
-    value["ledger"]["documents"][0].update(node["identity"], publication_staging=True)
+    record = value["entry"]
+    record.update(step["published_source"])
+    record.update(
+        node["identity"],
+        path="model.FCStd",
+        publication_staging=True,
+        working_hash=ws.digest(destination)[0],
+        workspace_record_version=2,
+    )
     ws._atomic_json(value["directory"] / ws.MANIFEST, value["ledger"])
     step["working_path"] = destination
     ws._atomic_json(Path(plan["journal"]), plan)
@@ -356,6 +378,11 @@ def publish_step(client, plan, path, refs, preview=None, drawings=None):
         refs,
         preview=preview,
         keep_checkout=not plan["checkin"],
+        **(
+            {"expected_checkout": expected}
+            if "release" in step and step["published_source"].get("workspace_record_version") == 3
+            else {}
+        ),
         **({"drawings": drawings} if drawings is not None else {}),
     )
     value = ws.binding(step["working_path"], client.base_url, False)
@@ -370,7 +397,7 @@ def _record_published_step(client, plan, path, result, references):
     identity = plan["nodes"][path]["identity"]
     value = ws.binding(path, client.base_url, require_uploaded=False)
     record = result["dataset"]["files"][0]
-    if ws.digest(path)[0] == step["hash"]:
+    if value["entry"].get("workspace_record_version") == 3 or ws.digest(path)[0] == step["hash"]:
         entry = value["entry"]
         entry.update(
             **identity,
@@ -380,7 +407,15 @@ def _record_published_step(client, plan, path, result, references):
             published_references=references,
         )
         if not entry.get("local_generation_id"):
-            entry.update(dataset_id=result["dataset"]["id"], file_id=record["id"])
+            entry.update(
+                dataset_id=result["dataset"]["id"],
+                file_id=record["id"],
+                references=references,
+                content_hash=record["content_hash"],
+                byte_size=record["byte_size"],
+            )
+        if entry.get("workspace_record_version") == 3:
+            entry.pop("published_references", None)
         ws._atomic_json(value["directory"] / ws.MANIFEST, value["ledger"])
     step.update(state="published", published_path=None, result=result)
     ws._atomic_json(Path(plan["journal"]), plan)
@@ -480,12 +515,13 @@ def complete_alias(client, plan, path):
     return canonical["published_path"]
 
 
-def publication_requirements(client, nodes, root_path):
+def publication_requirements(client, nodes, root_path, *, dirty=(), include_root=True):
     result = {}
     for path in publication_order(nodes, root_path):
         entry = ws.binding(path, client.base_url, False)["entry"]
         result[path] = (
-            path == root_path
+            (include_root and path == root_path)
+            or path in dirty
             or not uploaded_state(client, path, nodes[path], entry)
             or any(result[r["target_path"]] for r in nodes[path]["references"])
         )

@@ -7,7 +7,7 @@ fixture documents. Its caller owns process shutdown and error reporting.
 """
 
 
-def run(App, Gui, directory):
+def run(App, Gui, directory, *, assembly_wide=False):
     from pathlib import Path
     import json
     import os
@@ -61,7 +61,8 @@ def run(App, Gui, directory):
         ),
     )
     item = worker(client.create_item, "assembly", "Frame fixture", connection["project_id"])
-    path = worker(client.prepare_working, str(case / "workspace"))
+    root = str(case / "workspace")
+    path = None if assembly_wide else worker(client.prepare_working, root)
     doc = App.newDocument("FrameMaster")
     frame_group = doc.addObject("Assembly::AssemblyObject", "Assembly")
     c._set_metadata(
@@ -97,7 +98,10 @@ def run(App, Gui, directory):
         )
         obj.Placement.Base = App.Vector(0, i * 100, 0)
     doc.recompute()
-    doc.saveAs(path)
+    if assembly_wide:
+        path = c._register_cache_path(client, doc, root)
+    else:
+        doc.saveAs(path)
     repeat = doc.addObject("App::Link", "Repeat")
     repeat.setLink(doc.getObject("Beam0"))
     frame_group.addObject(repeat)
@@ -107,6 +111,34 @@ def run(App, Gui, directory):
     if doc.HasPendingTransaction:
         doc.commitTransaction()
     Gui.getDocument(doc.Name).Modified = False
+    if assembly_wide:
+        parent_item = worker(
+            client.create_item, "assembly", "Containing assembly", connection["project_id"]
+        )
+        parent = App.newDocument("ContainingAssembly")
+        c._set_metadata(
+            parent,
+            ItemId=parent_item["id"],
+            RevisionId=parent_item["current_revision_id"],
+            ItemNumber=parent_item["number"],
+            RevisionLabel="A",
+            ServerUrl=client.base_url,
+        )
+        c._register_cache_path(client, parent, root)
+        parent.addObject("App::Link", "Frame").LinkedObject = frame_group
+        parent.recompute()
+        c._save_document(parent)
+        c.ask_choice = lambda title, message, options, *args: options[0]
+
+    def publish_tree(keep_checkout):
+        if assembly_wide:
+            App.setActiveDocument(parent.Name)
+            command = (
+                c.UploadAssemblyGraphCommand() if keep_checkout else c.CheckInAssemblyGraphCommand()
+            )
+            return command.action()
+        return frame_workflow.workflow(c, doc, keep_checkout=keep_checkout)
+
     original_dialog = c.execute_dialog
 
     def accept_dialog(dialog):
@@ -160,29 +192,29 @@ def run(App, Gui, directory):
 
     client.publish_frame = lose_response
     try:
-        drive(frame_workflow.workflow(c, doc, keep_checkout=True))
-    except TimeoutError:
-        pass
+        drive(publish_tree(True))
+    except (TimeoutError, c.workspace.WorkspaceError) as error:
+        assert "lost-response fixture" in str(error), str(error)
     else:
         raise AssertionError("Expected lost-response interruption")
     client.publish_frame = publish
-    drive(frame_workflow.workflow(c, doc, keep_checkout=True))
+    drive(publish_tree(True))
     assert review_count[0] == 1
     original = ff.manifest(doc)
     pins = {m["member_id"]: m["target_dataset_id"] for m in original["members"]}
     review_count[0] = 0
-    drive(frame_workflow.workflow(c, doc, keep_checkout=True))
+    drive(publish_tree(True))
     assert review_count[0] == 0, "Unchanged Upload opened review"
     assert pins == {m["member_id"]: m["target_dataset_id"] for m in ff.manifest(doc)["members"]}
     doc.getObject("Beam0").ProfileLength = 600
     doc.recompute()
-    drive(frame_workflow.workflow(c, doc, keep_checkout=True))
+    drive(publish_tree(True))
     assert review_count[0] == 1
     changed = ff.manifest(doc)
     changed_pins = {m["member_id"]: m["target_dataset_id"] for m in changed["members"]}
     assert sum(pins[k] != changed_pins[k] for k in pins) == 1
     review_count[0] = 0
-    drive(frame_workflow.workflow(c, doc, keep_checkout=False))
+    drive(publish_tree(False))
     assert review_count[0] == 0, "Unchanged Check In opened review"
     assert changed_pins == {
         m["member_id"]: m["target_dataset_id"] for m in ff.manifest(doc)["members"]
@@ -199,8 +231,36 @@ def run(App, Gui, directory):
         ],
         addon=__import__("freecad.forgepdm", fromlist=["*"]).__version__,
     )
+    if assembly_wide:
+        worker(client.acquire_checkout, item["current_revision_id"])
+        doc.Beam0.ProfileLength = 650
+        doc.recompute()
+        drive(publish_tree(True))
+        before_cancel = ff.manifest(doc)
+        held = [
+            m["target_revision_id"]
+            for m in before_cancel["members"]
+            if worker(client.get_checkout, m["target_revision_id"])
+        ]
+        assert held, "A changed fabricated member should have an enrolled checkout"
+        doc.Beam0.ProfileLength = 680
+        doc.recompute()
+        c.ask_choice = lambda title, message, options, *args: (
+            "Discard and release" if "Discard and release" in options else options[0]
+        )
+        App.setActiveDocument(parent.Name)
+        drive(c.CancelCheckoutAllCommand().action())
+        assert abs(doc.Beam0.ProfileLength - 650) < 1e-6
+        assert all(worker(client.get_checkout, rid) is None for rid in held)
+        assert parent.Frame.LinkedObject.Document is doc
+        report["checks"].append(
+            "Cancel Check Out All restores the nested frame and releases its enrolled fabricated members"
+        )
     (case / "native-ux-report.json").write_text(json.dumps(report, indent=2))
     (case / "native-failure.txt").unlink(missing_ok=True)
+    if assembly_wide:
+        assert worker(client.get_checkout, parent_item["current_revision_id"]) is None
+        App.closeDocument(parent.Name)
     App.closeDocument(doc.Name)
     Session.clear()
     executor.shutdown()

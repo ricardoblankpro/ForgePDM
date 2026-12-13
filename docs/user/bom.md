@@ -47,6 +47,16 @@ retain Decimal precision; display rounding does not change calculations.
    and custom/split-position changes require confirmation.
 4. The viewer refreshes after Apply. Closing without applying preserves the BOM.
 
+Native Assembly rigid groups are placement constraints. Each supported direct
+component link in a rigid group contributes its own occurrence (addon **0.38.1+**).
+
+In a native Assembly, each unsuppressed instance of a linear link array can be
+reviewed individually. The array must use a direct whole-object link to a
+published managed component. Every instance uses the source link's exact
+published pin. Display visibility has no effect on quantities. The source link
+is a separate candidate. Use **Choose components…** to exclude it when it serves
+only as a modeling aid.
+
 Ordinary native sketches are construction geometry and never become BOM lines,
 including visible or unused sketches inside the native Assembly container (addon
 **0.37.1+**). Custom Python sketch proxies still require a dedicated adapter.

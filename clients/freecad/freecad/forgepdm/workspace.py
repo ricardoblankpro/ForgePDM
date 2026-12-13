@@ -377,6 +377,91 @@ def upload(client, path, revision_id, item_id, references, preview=None):
         shutil.rmtree(saved["directory"])
 
 
+def snapshot_entry(client, root, revision_id, dataset_id, file_id):
+    revision_id, dataset_id, file_id = map(_id, (revision_id, dataset_id, file_id))
+    revision = client.get_revision(revision_id)
+    datasets = client.list_datasets(revision_id)
+    dataset = next(
+        (
+            value
+            for value in datasets
+            if value["id"] == dataset_id and value["dataset_type"] == "native_cad"
+        ),
+        None,
+    )
+    record = (
+        next((value for value in dataset["files"] if value["id"] == file_id), None)
+        if dataset
+        else None
+    )
+    if record is None:
+        raise WorkspaceError("The pinned native dataset/file is no longer available")
+    content_hash = record["content_hash"]
+    if len(content_hash) != 64 or any(
+        character not in "0123456789abcdef" for character in content_hash
+    ):
+        raise WorkspaceError("Server returned an invalid content hash")
+    cached = root / ".forgepdm/cache" / content_hash
+    if cached.exists():
+        if digest(cached, client._checkpoint) != (content_hash, record["byte_size"]):
+            raise WorkspaceError(
+                "Cached CAD bytes failed integrity verification. Preserve the workspace and inspect its cache."
+            )
+    else:
+        client.download_file(
+            file_id,
+            str(cached),
+            expected_hash=content_hash,
+            expected_size=record["byte_size"],
+        )
+        cached.chmod(0o444)
+    manifest = client.get_manifest(dataset_id)
+    if manifest is None:
+        _tree, external = inspect(cached)
+        if external:
+            raise WorkspaceError(
+                "This legacy assembly has no recorded CAD dependencies. Re-upload its components and assembly using the managed workspace."
+            )
+        references = []
+    else:
+        if manifest["source_file_id"] != file_id or manifest["profile"] not in (
+            PROFILE,
+            "freecad-fasteners-v1",
+        ):
+            raise WorkspaceError(
+                "CAD manifest identifies a different source file or unsupported profile"
+            )
+        references = manifest["references"]
+    validate(cached, references)
+    node = {
+        "item_id": revision["item_id"],
+        "item_number": revision["item_number"],
+        "revision_id": revision_id,
+        "revision_label": revision["label"],
+        "dataset_id": dataset_id,
+        "file_id": file_id,
+        "content_hash": content_hash,
+        "byte_size": record["byte_size"],
+        "path": "documents/" + file_id + ".FCStd",
+        "references": references,
+        "standard_occurrences": manifest.get("standard_occurrences", []) if manifest else [],
+        "frame_members": manifest.get("frame_members") if manifest else None,
+    }
+    if "description_record" in revision:
+        node["description_record"] = revision["description_record"]
+    if revision["item_kind"] == "assembly":
+        bom = client.get_bom(revision_id)
+        matched = {line["component_revision_id"] for line in bom} == {
+            reference["target_revision_id"] for reference in references
+        }
+        # Engineering selections/manual lines can differ from CAD dependencies.
+        # Reconstruction remains exclusively bound to the immutable CAD manifest.
+        node["bom_revision_check"] = (
+            "matched" if bom and matched else "differs" if bom else "not_synchronized"
+        )
+    return node
+
+
 def retrieve(client, root, revision_id, dataset_id, file_id):
     """Download/verify a pinned DAG, patch owned copies, publish as incomplete."""
     with locked(root, client.base_url) as root:
@@ -402,88 +487,8 @@ def retrieve(client, root, revision_id, dataset_id, file_id):
                 if len(nodes) >= 1000 or len(active) >= 100:
                     raise WorkspaceError("CAD dependency graph exceeds the supported size/depth")
                 active.add(key)
-                revision = client.get_revision(revision_id)
-                datasets = client.list_datasets(revision_id)
-                dataset = next(
-                    (
-                        value
-                        for value in datasets
-                        if value["id"] == dataset_id and value["dataset_type"] == "native_cad"
-                    ),
-                    None,
-                )
-                record = (
-                    next((value for value in dataset["files"] if value["id"] == file_id), None)
-                    if dataset
-                    else None
-                )
-                if record is None:
-                    raise WorkspaceError("The pinned native dataset/file is no longer available")
-                content_hash = record["content_hash"]
-                if len(content_hash) != 64 or any(
-                    character not in "0123456789abcdef" for character in content_hash
-                ):
-                    raise WorkspaceError("Server returned an invalid content hash")
-                cached = root / ".forgepdm/cache" / content_hash
-                if cached.exists():
-                    if digest(cached, client._checkpoint) != (content_hash, record["byte_size"]):
-                        raise WorkspaceError(
-                            "Cached CAD bytes failed integrity verification. Preserve the workspace and inspect its cache."
-                        )
-                else:
-                    client.download_file(
-                        file_id,
-                        str(cached),
-                        expected_hash=content_hash,
-                        expected_size=record["byte_size"],
-                    )
-                    cached.chmod(0o444)
-                manifest = client.get_manifest(dataset_id)
-                if manifest is None:
-                    _tree, external = inspect(cached)
-                    if external:
-                        raise WorkspaceError(
-                            "This legacy assembly has no recorded CAD dependencies. Re-upload its components and assembly using the managed workspace."
-                        )
-                    references = []
-                else:
-                    if manifest["source_file_id"] != file_id or manifest["profile"] not in (
-                        PROFILE,
-                        "freecad-fasteners-v1",
-                    ):
-                        raise WorkspaceError(
-                            "CAD manifest identifies a different source file or unsupported profile"
-                        )
-                    references = manifest["references"]
-                validate(cached, references)
-                node = {
-                    "item_id": revision["item_id"],
-                    "item_number": revision["item_number"],
-                    "revision_id": revision_id,
-                    "revision_label": revision["label"],
-                    "dataset_id": dataset_id,
-                    "file_id": file_id,
-                    "content_hash": content_hash,
-                    "byte_size": record["byte_size"],
-                    "path": "documents/" + file_id + ".FCStd",
-                    "references": references,
-                    "standard_occurrences": manifest.get("standard_occurrences", [])
-                    if manifest
-                    else [],
-                    "frame_members": manifest.get("frame_members") if manifest else None,
-                }
-                if "description_record" in revision:
-                    node["description_record"] = revision["description_record"]
-                if revision["item_kind"] == "assembly":
-                    bom = client.get_bom(revision_id)
-                    matched = {line["component_revision_id"] for line in bom} == {
-                        reference["target_revision_id"] for reference in references
-                    }
-                    # Engineering selections/manual lines can differ from CAD dependencies.
-                    # Reconstruction remains exclusively bound to the immutable CAD manifest.
-                    node["bom_revision_check"] = (
-                        "matched" if bom and matched else "differs" if bom else "not_synchronized"
-                    )
+                node = snapshot_entry(client, root, revision_id, dataset_id, file_id)
+                references = node["references"]
                 nodes[file_id] = node
                 for reference in references:
                     target_key = (

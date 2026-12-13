@@ -7,7 +7,16 @@ from uuid import UUID
 import FreeCAD
 import FreeCADGui
 
-from . import bom, cad, thumbnail_render, tree_labels, tree_observer, workspace
+from . import (
+    assembly_operations,
+    bom,
+    cad,
+    thumbnail_render,
+    tree_labels,
+    tree_observer,
+    working_cache,
+    workspace,
+)
 from .api import ForgePDMClient, ForgePDMError
 from .i18n import translate
 from .jobs import Request
@@ -157,7 +166,7 @@ def _save_document(document):
                     item_number=metadata.ItemNumber,
                     revision_label=metadata.RevisionLabel,
                     saved_hash=workspace.digest(saved_path)[0],
-                    workspace_record_version=2,
+                    workspace_record_version=entry.get("workspace_record_version", 2),
                 )
                 workspace._atomic_json(value["directory"] / workspace.MANIFEST, value["ledger"])
     # App.Document.save() leaves Gui.Document.Modified set in FreeCAD 1.1.
@@ -171,6 +180,13 @@ def _require_metadata(document):
     obj = _metadata(document)
     if obj is None or not obj.ItemId or not obj.RevisionId:
         raise RuntimeError("This document is not linked to a ForgePDM item yet")
+    if (
+        Session.client
+        and document.FileName
+        and working_cache.is_cached(document.FileName, Session.client.base_url)
+    ):
+        value = workspace.binding(document.FileName, Session.client.base_url, False)
+        working_cache.claim(value["root"], Session.client.base_url, (Session.user or {}).get("id"))
     return obj
 
 
@@ -325,6 +341,26 @@ def _save_managed_as(document, path):
     return path
 
 
+def _cache_open(client, root, revision_id, **kwargs):
+    return (
+        yield from working_cache.open_revision(
+            __import__(__name__, fromlist=["*"]), client, root, revision_id, **kwargs
+        )
+    )
+
+
+def _register_cache_path(client, document, root):
+    meta = _require_metadata(document)
+    identity = dict(
+        item_id=meta.ItemId,
+        revision_id=meta.RevisionId,
+        item_number=meta.ItemNumber,
+        revision_label=meta.RevisionLabel,
+    )
+    path = working_cache.reserve(root, client.base_url, Session.user["id"], identity)
+    return _save_managed_as(document, path)
+
+
 def _ensure_working(client, document):
     name = document.Name
     if document.FileName and workspace.working_path(document.FileName, client.base_url) is not None:
@@ -332,6 +368,7 @@ def _ensure_working(client, document):
     root = _choose_workspace(client, document)
     if root is None:
         return None
+    working_cache.claim(root, client.base_url, Session.user["id"])
     path = yield Request("Preparing isolated working copy…", client.prepare_working, (root,))
     document = _guard_document(name)
     return _save_managed_as(document, path)
@@ -413,9 +450,9 @@ def _upload_native(client, document, path, references):
     _save_document(document)
     drawings = yield from _prepare_automatic_drawings(client, document, references)
     preview = thumbnail_render.optional(document)
-    if drawings is not None:
+    if drawings is not None or working_cache.is_cached(path, client.base_url):
         result = yield Request(
-            "Uploading CAD and drawing PDFs atomically…",
+            "Publishing native CAD…",
             client.save_native_with_drawings,
             (
                 path,
@@ -977,6 +1014,12 @@ class UploadCommand(Command):
             )
             if recovered is not None:
                 return
+            if (
+                yield from assembly_operations.offer_all(
+                    __import__(__name__, fromlist=["*"]), client, document, False
+                )
+            ):
+                return
             from . import frame_workflow
 
             if not frame_workflow.is_frame(document):
@@ -1081,7 +1124,9 @@ class UploadCommand(Command):
             from . import automatic_drawings
 
             automatic_drawings.initialize_new(document)
-            _save_document(document)
+            path = _register_cache_path(
+                client, document, workspace.binding(path, client.base_url, False)["root"]
+            )
         if frame_workflow.is_frame(document):
             return (
                 yield from frame_workflow.workflow(
@@ -1104,6 +1149,10 @@ def _open_editing_document(client, document):
     metadata = _require_metadata(document)
     if getattr(metadata, "ServerUrl", client.base_url).rstrip("/") != client.base_url:
         raise workspace.WorkspaceError("Document belongs to another ForgePDM server")
+    if document.FileName:
+        bound = workspace.binding(document.FileName, client.base_url, False)
+        if bound.get("ledger", {}).get("historical"):
+            raise workspace.WorkspaceError("Open the revision in the working cache to edit it")
     working = (
         workspace.working_path(document.FileName, client.base_url) if document.FileName else None
     )
@@ -1189,6 +1238,12 @@ class CheckInCommand(Command):
         revision_id = metadata.RevisionId
         from . import frame_workflow
 
+        if (
+            yield from assembly_operations.offer_all(
+                __import__(__name__, fromlist=["*"]), client, document, True
+            )
+        ):
+            return
         if frame_workflow.is_frame(document):
             return (
                 yield from frame_workflow.workflow(
@@ -1242,6 +1297,12 @@ class CheckInCommand(Command):
                         "The previous check-in was confirmed. No duplicate dataset was created.",
                     )
                 return
+        from . import editing
+
+        document = yield from editing.ensure(__import__(__name__, fromlist=["*"]), client, document)
+        if document is None:
+            return
+        metadata = _require_metadata(document)
         yield from _editable(client, metadata)
         if not (yield from _associate_fasteners(client, document)):
             return
@@ -1381,6 +1442,15 @@ class NewRevisionCommand(Command):
                 mutates=True,
                 cancellable=False,
             )
+        if working_cache.is_cached(source_path, client.base_url):
+            bound = workspace.binding(source_path, client.base_url, False)
+            existing = working_cache.path_for(bound["root"], result["id"])
+            if existing.exists():
+                cached = yield from _cache_open(client, bound["root"], result["id"])
+                information(
+                    "ForgePDM", "Opened the existing working file for revision " + result["label"]
+                )
+                return cached
         if os.path.realpath(path) == os.path.realpath(source_path):
             raise workspace.WorkspaceError(
                 "The revision copy points to its source; both identities were preserved"
@@ -1411,7 +1481,11 @@ class NewRevisionCommand(Command):
         inherited_frame = frameforge.manifest(source)
         if inherited_frame:
             frameforge.restore_manifest(document, dict(inherited_frame, revision_id=result["id"]))
-        _save_document(document)
+        if working_cache.is_cached(source_path, client.base_url):
+            root = workspace.binding(path, client.base_url, False)["root"]
+            path = _register_cache_path(client, document, root)
+        else:
+            _save_document(document)
         if document.HasPendingTransaction:
             document.commitTransaction()
         if frame_workflow.is_frame(document):
@@ -1530,6 +1604,11 @@ class ReplaceRevisionCommand(Command):
             if value is None:
                 return
             key = keys[labels.index(value)]
+        if self.update_snapshot and working_cache.is_cached(path, client.base_url):
+            root = workspace.binding(path, client.base_url, False)["root"]
+            yield from _cache_open(client, root, key[1])
+            FreeCAD.setActiveDocument(name)
+            return
         matching = groups[key]
         rows = [
             dict(ref, occurrence_label=document.getObject(ref["object_name"]).Label)
@@ -1622,17 +1701,26 @@ class ReplaceRevisionCommand(Command):
             return
         opened, applied = None, False
         try:
-            configuration = yield Request(
-                "Retrieving the chosen replacement snapshot…",
-                client.retrieve_configuration,
-                (root, target_revision["id"], dataset["id"], file_record["id"]),
-            )
-            opened = cad.open_configuration(configuration, _set_metadata)
-            yield Request(
-                "Recording verified replacement snapshot…",
-                client.finish_configuration,
-                (configuration,),
-            )
+            if working_cache.is_cached(path, client.base_url):
+                target = yield from _cache_open(client, root, target_revision["id"], activate=False)
+                entry = workspace.binding(target.FileName, client.base_url)["entry"]
+                if (entry["dataset_id"], entry["file_id"]) != (dataset["id"], file_record["id"]):
+                    raise workspace.WorkspaceError(
+                        "The selected upload differs from the current working file. Use Open As Saved to inspect it."
+                    )
+                opened = {"root": target, "owned": []}
+            else:
+                configuration = yield Request(
+                    "Retrieving the chosen replacement snapshot…",
+                    client.retrieve_configuration,
+                    (root, target_revision["id"], dataset["id"], file_record["id"]),
+                )
+                opened = cad.open_configuration(configuration, _set_metadata)
+                yield Request(
+                    "Recording verified replacement snapshot…",
+                    client.finish_configuration,
+                    (configuration,),
+                )
             target_names = None
             if self.replace_any_item:
                 target_names = _map_replacement_objects(document, baseline, names, opened["root"])
@@ -2164,7 +2252,10 @@ class ShowBOMCommand(Command):
             current = _guard_document(name, revision_id)
             if cad.document_modified(current):
                 raise RuntimeError("Save/upload the assembly before updating its BOM")
-            references, path = cad.capture_bom(current), current.FileName
+            references, path = (
+                cad.capture_bom(current, include_linear_arrays=True),
+                current.FileName,
+            )
             prepared = yield Request(
                 "Verifying uploaded CAD occurrences…",
                 client.prepare_cad_bom,
@@ -2180,7 +2271,7 @@ class ShowBOMCommand(Command):
             if (
                 cad.document_modified(current)
                 or current.FileName != plan["path"]
-                or cad.capture_bom(current) != plan["references"]
+                or cad.capture_bom(current, include_linear_arrays=True) != plan["references"]
             ):
                 raise RuntimeError("CAD occurrences changed during review. Update from CAD again.")
             yield Request(
@@ -2211,7 +2302,7 @@ def _synchronize_bom(client, revision_id):
         raise RuntimeError("Select the original assembly before synchronizing its BOM")
     if cad.document_modified(document):
         raise RuntimeError("Save/upload the assembly before synchronizing its BOM")
-    references = cad.capture_bom(document)
+    references = cad.capture_bom(document, include_linear_arrays=True)
     path = document.FileName
     prepared = yield Request(
         "Verifying uploaded CAD occurrences…",
@@ -2231,7 +2322,7 @@ def _synchronize_bom(client, revision_id):
     if (
         cad.document_modified(current)
         or current.FileName != path
-        or cad.capture_bom(current) != references
+        or cad.capture_bom(current, include_linear_arrays=True) != references
     ):
         raise RuntimeError("CAD occurrences changed during review. Prepare a new BOM proposal.")
     yield Request(
@@ -2479,6 +2570,12 @@ class UpdateFromServerCommand(Command):
         name, path = document.Name, document.FileName
         item_id, revision_id = metadata.ItemId, metadata.RevisionId
 
+        if working_cache.is_cached(path, client.base_url):
+            root = workspace.binding(path, client.base_url, False)["root"]
+            yield from _cache_open(client, root, revision_id, update_owned=True)
+            _open_status("Working cache checked for newer uploads of the recorded revisions.")
+            return
+
         def guard():
             current = _guard_document(name, revision_id)
             if current.FileName != path or cad.document_modified(current):
@@ -2628,20 +2725,9 @@ def _insert_selected_configuration(client, selection):
     yield from _editable(client, metadata)
     lease = yield from _authorize_tree_labels(client, document)
     baseline = tuple(o.Name for o in document.Objects)
-    configuration, opened, complete = None, None, False
     try:
-        configuration = yield Request(
-            "Retrieving exact component snapshot…",
-            client.retrieve_configuration,
-            (
-                selection["workspace"],
-                selection["revision"]["id"],
-                selection["dataset"]["id"],
-                selection["file"]["id"],
-            ),
-        )
-        opened = cad.open_configuration(configuration, _set_metadata)
-        source = opened["root"]
+        root = workspace.binding(path, client.base_url, False)["root"]
+        source = yield from _cache_open(client, root, selection["revision"]["id"], activate=False)
         part = None
         if selection["item"]["number"].startswith("P"):
             targets = insertion.part_targets(source)
@@ -2661,9 +2747,6 @@ def _insert_selected_configuration(client, selection):
                 return
             part = source.getObject(choice)
         insertion.check_cycle(document, source)
-        yield Request(
-            "Recording verified component snapshot…", client.finish_configuration, (configuration,)
-        )
         yield from _editable(client, metadata)
         current = yield from _authorize_tree_labels(client, document)
         if (
@@ -2683,19 +2766,13 @@ def _insert_selected_configuration(client, selection):
             selection["item"]["number"] + "-" + selection["revision"]["label"],
             part,
         )
-        complete = True
         FreeCADGui.Selection.clearSelection()
         FreeCADGui.Selection.addSelection(link)
-        _record_recent(client, selection)
+        _record_working_recent(client, selection, source)
         _open_status(
             "Component inserted. Position it or add joints, then save/upload and review the BOM separately."
         )
     finally:
-        if not complete:
-            if opened is not None:
-                cad.close_owned(opened["owned"])
-            if configuration is not None:
-                workspace.incomplete(configuration)
         if name in FreeCAD.listDocuments():
             FreeCAD.setActiveDocument(name)
 
@@ -2721,6 +2798,14 @@ def _open_selected_configuration(client, selection):
 
     if (Session.user or {}).get("id"):
         settings.save_workspace(root, client.base_url, Session.user["id"])
+    if selection.get("intent") != "as_saved":
+        doc = yield from _cache_open(client, root, revision["id"])
+        guard_session()
+        _record_working_recent(client, selection, doc)
+        _open_status("Opened " + doc.Label + " from the working cache.")
+        return doc
+    if (Session.user or {}).get("id"):
+        working_cache.claim(root, client.base_url, Session.user["id"])
     # Reuse only the exact recorded snapshot, never a different file of the same revision.
     for document in FreeCAD.listDocuments().values():
         if not document.FileName:
@@ -2733,7 +2818,13 @@ def _open_selected_configuration(client, selection):
         except workspace.WorkspaceError:
             continue
         entry = bound["entry"]
-        if entry.get("dataset_id") == dataset["id"] and entry.get("file_id") == file_record["id"]:
+        if (
+            bound["root"] == Path(root)
+            and bound["ledger"].get("historical")
+            and not cad.document_modified(document)
+            and entry.get("dataset_id") == dataset["id"]
+            and entry.get("file_id") == file_record["id"]
+        ):
             # Recheck current access even when no transfer is required.
             yield Request(
                 "Checking access to the open snapshot…", client.get_revision, (revision["id"],)
@@ -2775,12 +2866,20 @@ def _open_selected_configuration(client, selection):
             (root, revision["id"], dataset["id"], file_record["id"]),
         )
         guard_session()
+        configuration["historical"] = True
         opened = cad.open_configuration(configuration, _set_metadata)
         yield Request(
             "Recording verified workspace configuration…",
             client.finish_configuration,
             (configuration,),
         )
+        directory = Path(configuration["directory"])
+        import json
+
+        historical = json.loads((directory / workspace.MANIFEST).read_text())
+        historical["historical"] = True
+        workspace._atomic_json(directory / workspace.MANIFEST, historical)
+        _open_status("As saved — exact uploaded configuration")
         complete = True
         _record_recent(client, selection)
         _open_status(
@@ -2800,6 +2899,15 @@ def _open_selected_configuration(client, selection):
                     )
             if configuration is not None:
                 workspace.incomplete(configuration)
+
+
+def _record_working_recent(client, selection, document):
+    entry = workspace.binding(document.FileName, client.base_url, False)["entry"]
+    if entry.get("dataset_id") and entry.get("file_id"):
+        _record_recent(
+            client,
+            dict(selection, dataset={"id": entry["dataset_id"]}, file={"id": entry["file_id"]}),
+        )
 
 
 def _record_recent(client, selection):
@@ -3144,6 +3252,10 @@ class UpdateSavedComponentsCommand(Command):
         client = Session.require_client()
         document = _require_document()
         metadata = _require_metadata(document)
+        if working_cache.is_cached(document.FileName, client.base_url):
+            working_cache.recompute_assembly(document)
+            _open_status("Assembly recomputed from its working components.")
+            return
         yield from _editable(client, metadata)
         yield from _authorize_tree_labels(client, document)
         _save_document(document)
@@ -3345,6 +3457,10 @@ class ReconcileRepresentationCommand(Command):
             )
             pin = verified[0]
             key = (pin["target_revision_id"], pin["target_dataset_id"], pin["target_file_id"])
+            if working_cache.is_cached(
+                document.FileName, client.base_url
+            ) and working_cache.is_cached(source.FileName, client.base_url):
+                frozen_sources[key] = source
             if key not in frozen_sources:
                 root = str(workspace.binding(document.FileName, client.base_url, False)["root"])
                 configuration = yield Request(
@@ -3429,6 +3545,12 @@ class CancelCheckoutCommand(Command):
         document = _open_editing_document(client, document)
         if document is None:
             return
+        if working_cache.is_cached(document.FileName, client.base_url):
+            return (
+                yield from assembly_operations.cancel(
+                    __import__(__name__, fromlist=["*"]), client, document, all_components=False
+                )
+            )
         metadata = _require_metadata(document)
         actor = (Session.user or {}).get("id")
         name, revision_id = document.Name, metadata.RevisionId
@@ -3639,9 +3761,27 @@ class CancelCheckoutCommand(Command):
         )
 
 
+class CancelCheckoutAllCommand(Command):
+    icon_name = "cancel-checkout-all"
+    menu_text = "Cancel Check Out All…"
+    tooltip = "Restore uploaded files and release your checkouts throughout the assembly"
+    needs_document = True
+    number_series = ("A",)
+
+    def action(self):
+        return (
+            yield from assembly_operations.cancel(
+                __import__(__name__, fromlist=["*"]),
+                Session.require_client(),
+                _require_document(),
+                all_components=True,
+            )
+        )
+
+
 class UploadAssemblyGraphCommand(Command):
     icon_name = "upload-graph"
-    menu_text = "Upload Assembly Graph…"
+    menu_text = "Upload All…"
     tooltip = "Publish the selected assembly and saved dependencies in child-first order"
     needs_document = True
     checkin = False
@@ -3653,6 +3793,12 @@ class UploadAssemblyGraphCommand(Command):
         document = _require_document()
         from . import frame_workflow
 
+        if working_cache.is_cached(document.FileName, client.base_url):
+            return (
+                yield from assembly_operations.publish(
+                    __import__(__name__, fromlist=["*"]), client, document, self.checkin
+                )
+            )
         if frame_workflow.is_frame(document):
             return (
                 yield from frame_workflow.workflow(
@@ -3839,7 +3985,7 @@ class UploadAssemblyGraphCommand(Command):
 
 class CheckInAssemblyGraphCommand(UploadAssemblyGraphCommand):
     icon_name = "checkin-graph"
-    menu_text = "Check In Assembly Graph…"
+    menu_text = "Check In All…"
     checkin = True
 
 
@@ -3859,6 +4005,9 @@ def _browser_managed_operation(client, selection):
             for d in FreeCAD.listDocuments().values()
             if d.getObject(METADATA_OBJECT) is not None
             and _metadata(d).RevisionId == revision_id
+            and Path(d.FileName)
+            .resolve()
+            .is_relative_to(Path(selection["workspace"]).resolve() / "working")
             and workspace.working_path(d.FileName, client.base_url) is not None
             and not workspace.working_path(d.FileName, client.base_url)["entry"].get(
                 "publication_staging"

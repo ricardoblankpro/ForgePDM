@@ -173,6 +173,10 @@ def render(remote, local, checked_at, *, context=None, now=None, stale=None, zon
         lines.append("Next: Refresh PDM Status to confirm the checkout.")
     elif remote.get("can_edit") is not True:
         lines.append("Editing access is unconfirmed. Refresh PDM Status with an updated server.")
+    elif local.get("pending_operation"):
+        lines.append("Resume the pending operation: " + local["pending_operation"])
+    elif local.get("historical"):
+        lines.append("Historical configuration. Use Open in the browser to work on this revision.")
     elif not active and changed:
         lines.append("Next: Check Out, then Upload or Check In.")
     elif local.get("working_copy") is False and changed and not local.get("local_generation"):

@@ -1,0 +1,79 @@
+{
+  "date": "2026-12-11",
+  "addon": "0.38.0",
+  "backend": "0.8.1",
+  "schema": 23,
+  "scope": "Linux native FreeCAD acceptance against an isolated HTTP server and disposable CAD workspaces.",
+  "native": {
+    "1.1.4-cache": {
+      "freecad": [
+        "1",
+        "1",
+        "4"
+      ],
+      "qt": "6.8.3",
+      "addon": "0.38.0",
+      "checks": [
+        "Upload All publishes linked components and retains both checkouts",
+        "Renewed checkout retains unsaved local geometry and native parent link",
+        "Check In All resumes after parent failure without duplicating the child upload",
+        "Unchanged checkouts released without creating datasets",
+        "Fresh workspace reuses the linked document and Cancel Check Out All restores geometry in place",
+        "New same-revision upload refreshes the existing component after dirty-parent protection",
+        "Open As Saved keeps the historical child pin alongside the current working geometry",
+        "Ordinary Upload offers All, acquires the missing component checkout and publishes the assembly PDF with its exact updated child"
+      ]
+    },
+    "26.3-cache": {
+      "freecad": [
+        "26",
+        "3",
+        "0"
+      ],
+      "qt": "6.11.3",
+      "addon": "0.38.0",
+      "checks": [
+        "Upload All publishes linked components and retains both checkouts",
+        "Renewed checkout retains unsaved local geometry and native parent link",
+        "Check In All resumes after parent failure without duplicating the child upload",
+        "Unchanged checkouts released without creating datasets",
+        "Fresh workspace reuses the linked document and Cancel Check Out All restores geometry in place",
+        "New same-revision upload refreshes the existing component after dirty-parent protection",
+        "Open As Saved keeps the historical child pin alongside the current working geometry",
+        "Ordinary Upload offers All, acquires the missing component checkout and publishes the assembly PDF with its exact updated child"
+      ]
+    },
+    "26.3-frame": {
+      "freecad": [
+        "26",
+        "3",
+        "0"
+      ],
+      "qt": "6.11.3",
+      "addon": "0.38.0",
+      "checks": [
+        "Initial mapping reviewed once; lost response recovered with frozen version-2 intent",
+        "Unchanged Upload has no review or new member datasets",
+        "Single modified member reviewed once and only that member republishes",
+        "Unchanged Check In has no review, preserves pins and releases retained leases",
+        "Cancel Check Out All restores the nested frame and releases its enrolled fabricated members"
+      ]
+    }
+  },
+  "tests": {
+    "base_addon": 879,
+    "optional_modules_skipped_without_qt": 11,
+    "addon_with_qt": 953,
+    "backend_and_repository": 644,
+    "web": 23
+  },
+  "installation": {
+    "verified_profiles": [
+      "v26-3",
+      "v1-1"
+    ],
+    "verified_archive_entries": 127,
+    "archive_sha256": "f59190a4282235a6d2319decd3763ddad0f7393e73fdf3882b2d7013a51479c0",
+    "running_session": "FreeCAD 26.3 via MCP, addon 0.38.0 and the three Documents menu actions verified"
+  }
+}

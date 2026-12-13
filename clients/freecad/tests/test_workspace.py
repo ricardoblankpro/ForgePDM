@@ -292,6 +292,51 @@ def test_bom_preparation_requires_the_uploaded_root_and_exact_child_snapshot(tmp
         assert result["source_hash"] == workspace.digest(root)[0]
 
 
+def test_bom_array_instances_inherit_the_named_source_occurrences_exact_pin(tmp_path):
+    from freecad.forgepdm.api import ForgePDMClient
+    from freecad.forgepdm.bom import propose_lines
+
+    client = Client()
+    references = []
+    for name in ("Source", "Other"):
+        part = Path(workspace.prepare_working(client.base_url, tmp_path))
+        part.write_bytes(native())
+        revision, item = str(uuid4()), str(uuid4())
+        workspace.upload(client, str(part), revision, item, [])
+        references.append(
+            dict(
+                object_name=name,
+                property_name="LinkedObject",
+                target_path=str(part),
+                target_object_name="Box",
+                target_item_id=item,
+                target_revision_id=revision,
+            )
+        )
+    assembly = Path(workspace.prepare_working(client.base_url, tmp_path))
+    assembly.write_bytes(
+        native([(ref["object_name"], ref["target_path"], "Box") for ref in references])
+    )
+    revision = str(uuid4())
+    workspace.upload(client, str(assembly), revision, str(uuid4()), references)
+    source, other = references
+    source["array_occurrences"] = ["Pattern[1]", "Pattern[3]"]
+
+    prepared = ForgePDMClient.prepare_cad_bom(client, str(assembly), revision, references)
+
+    seed, _, first, third = prepared["references"]
+    assert first == dict(seed, object_name="Pattern[1]")
+    assert third == dict(seed, object_name="Pattern[3]")
+    selected = [(ref["object_name"], ref["property_name"]) for ref in prepared["references"]]
+    proposal = propose_lines(dict(profile=workspace.PROFILE, **prepared), selected)
+    by_revision = {line.component_revision_id: line.quantity for line in proposal}
+    assert by_revision == {source["target_revision_id"]: 3, other["target_revision_id"]: 1}
+
+    moved = dict(other, object_name="Source", array_occurrences=source["array_occurrences"])
+    with pytest.raises(workspace.WorkspaceError, match="Linear link array source differs"):
+        ForgePDMClient.prepare_cad_bom(client, str(assembly), revision, [moved, other])
+
+
 def test_snapshot_upload_does_not_read_later_working_file_edits(tmp_path):
     client = Client()
     path = Path(workspace.prepare_working(client.base_url, tmp_path))

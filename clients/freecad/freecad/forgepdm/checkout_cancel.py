@@ -8,7 +8,7 @@ from . import part_checkin, workspace as ws
 JOURNAL = "checkout-cancel.json"
 
 
-def prepare(client, path, revision_id, actor_id):
+def prepare(client, path, revision_id, actor_id, *, expected=None):
     value = ws.binding(path, client.base_url, require_uploaded=False)
     journal = value["directory"] / JOURNAL
     with ws.locked(value["root"], client.base_url):
@@ -51,6 +51,8 @@ def prepare(client, path, revision_id, actor_id):
         checkout = client.get_checkout(revision_id)
         if not checkout or checkout["user_id"] != actor_id:
             raise ws.WorkspaceError("Cancel Check Out requires your active checkout")
+        if expected and any(checkout[k] != expected[k] for k in ("id", "version")):
+            raise ws.WorkspaceError("Checkout changed during cancellation review")
         snapshots = [
             (d, f)
             for d in client.list_datasets(revision_id)

@@ -13,9 +13,9 @@ and integrity procedure.
 | Addon loads twice or fails after an upgrade | Check `App.getUserAppDataDir()` for the active FreeCAD profile. Keep one namespaced `Mod/ForgePDM` installation there; replace the folder after preserving work and backing it up. See [installation](install.md). |
 | Open is unavailable | Select a revision with an uploaded native CAD snapshot. Historical selections do not fall back to another upload. |
 | Workspace is rejected | Use a writable local root for the intended server/account. Preserve its ledgers/cache; do not edit them manually. See [workspaces](freecad.md#browse-and-choose-a-workspace). |
-| The document is a snapshot or editing is rejected | Use **Open for Editing…** or **Check Out / Renew** to prepare a managed Working copy. Finish active CAD edit mode. Released content needs a new revision. |
-| Several copies of the same revision are open | Choose the intended working copy/snapshot explicitly. Different exact pins remain separate; renewal preserves unsaved edits. See [managed editing](freecad.md#managed-editing-component-updates-and-cancellation). |
-| Checkout succeeded but no editing copy was prepared | Read the Report view. An unsaved retrieved document is preserved; preparing a separate working copy can be deferred. |
+| The document is labelled “as saved” | Open the revision with **Open** in the browser, then **Check Out** to edit the working file. |
+| Several tabs show the same revision | Check the historical label and workspace path. Ordinary Open within one working cache activates the same file. See [managed editing](freecad.md#managed-editing-component-updates-and-cancellation). |
+| Your checkout exists but its file is missing | Use the workspace where you edited the item. Explicit recovery from the latest upload is available if that workspace is unavailable. |
 | A reviewed proposal became stale | Reload and review current leases, snapshots, permissions and source evidence. Prepare another proposal rather than blindly repeating a stale write. |
 | Upload/check-in/revision/PDF response was lost | Retry the same command to resolve its original durable operation. Preserve newer local edits and journals. Recover pending Upload through Upload, and pending Check In through Check In. |
 | Cancel Check Out is blocked | Resolve pending publication first. Review affected parents/joints and access; cancellation keeps recovery copies and does not remove uploaded history. |

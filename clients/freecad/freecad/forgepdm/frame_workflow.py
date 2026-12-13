@@ -220,7 +220,7 @@ def _grouped_choices(
         return choices, proposals
 
 
-def workflow(c, document, *, keep_checkout, force_review=False):
+def workflow(c, document, *, keep_checkout, force_review=False, graph_checkout=None):
     client = Session.require_client()
     meta = c._require_metadata(document)
     name, rid, path = document.Name, meta.RevisionId, document.FileName
@@ -284,7 +284,11 @@ def workflow(c, document, *, keep_checkout, force_review=False):
     meta = c._require_metadata(document)
     name, rid, path = document.Name, meta.RevisionId, document.FileName
     yield from c._editable(client, meta)
-    checkout = yield from c._authorize_tree_labels(client, document)
+    checkout = yield from c._authorize_tree_labels(
+        client, document, **({"allow_staging": True} if graph_checkout else {})
+    )
+    if graph_checkout and any(checkout[k] != graph_checkout[k] for k in ("id", "version")):
+        raise ws.WorkspaceError("Frame checkout changed after assembly review")
     report = ff.inspect(document)
     if not report["members"]:
         raise ws.WorkspaceError(
@@ -546,7 +550,11 @@ def workflow(c, document, *, keep_checkout, force_review=False):
     document = guard()
     if ff.inspect(document) != report:
         raise ws.WorkspaceError("Frame geometry changed during review; review again")
-    checkout = yield from c._authorize_tree_labels(client, document)
+    checkout = yield from c._authorize_tree_labels(
+        client, document, **({"allow_staging": True} if graph_checkout else {})
+    )
+    if graph_checkout and any(checkout[k] != graph_checkout[k] for k in ("id", "version")):
+        raise ws.WorkspaceError("Frame checkout changed after assembly review")
     if ff.inspect(document) != report:
         raise ws.WorkspaceError("Frame geometry changed before synchronization")
     document.openTransaction("Synchronize FrameForge member identities")
@@ -571,7 +579,9 @@ def workflow(c, document, *, keep_checkout, force_review=False):
         return None
     yield from c._prepare_description(client, document, meta)
     c.tree_labels.refresh(document)
-    yield from c._refresh_automatic_balloons(document)
+    yield from c._refresh_automatic_balloons(
+        document, **({"allow_staging": True} if graph_checkout else {})
+    )
     c._save_document(document)
     source_hash = ws.digest(document.FileName)[0]
     saved_report = ff.inspect(document)

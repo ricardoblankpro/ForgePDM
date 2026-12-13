@@ -498,7 +498,13 @@ class Column:
                     )
                 elif document_root and "working_copy" in local:
                     presentation["text"] = (
-                        ("Working copy" if local["working_copy"] else "Snapshot")
+                        (
+                            "As saved"
+                            if local.get("historical")
+                            else "Working copy"
+                            if local["working_copy"]
+                            else "Snapshot"
+                        )
                         + " · "
                         + presentation["text"]
                     )

@@ -2,6 +2,8 @@
 
 Status: accepted for addon 0.28.0, backend 0.3.4, schema 21.
 
+Addon 0.38.0 supersedes the working-copy defaults in this decision. See [ADR-042](ADR-042-working-cache.md).
+
 ## Context and decision
 
 Checkout previously moved a live document through Save As, affecting incoming

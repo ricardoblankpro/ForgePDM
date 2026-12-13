@@ -5,6 +5,14 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Native rigid groups and linear link arrays in BOM review
+
+- [Native pattern fixture, live BOM review and addon installation](native-rigid-group-linear-array-bom-2026-12-13.json)
+
+## Revision working cache and assembly-wide operations
+
+- [Native linked geometry, historical pins, recovery, FrameForge, CAD/PDF and installation](working-cache-2026-12-11.json)
+
 ## Registration language and material references
 
 - [Preference-based language, editable material templates, cancellation and installation checks](registration-preferences-2026-12-10.json)

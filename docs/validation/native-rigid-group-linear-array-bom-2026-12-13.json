@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-13",
+  "addon": "0.38.1",
+  "native_runtime": {
+    "freecad": "26.3.0",
+    "python": "3.13.18",
+    "qt": "6.11.3"
+  },
+  "native_checks": [
+    "Reproduced the old JointObject.RigidGroupJoint error on a saved managed assembly.",
+    "The live BOM / Mass Update from CAD command prepared ten exact pinned occurrences. It retained the three prior quantities and added a fourth proposal line with six occurrences from one separate source link and five patterned placements.",
+    "The review completed without applying a BOM replacement. All three open documents, saved hashes, modified flags, placements, rigid-group membership and the login session were preserved.",
+    "A saved and reopened disposable native assembly retained a compact pattern with a display-hidden instance and an expanded two-direction pattern with two suppressed instances. Capture counted the hidden instance, omitted the suppressed ones and retained a single external source dependency in the native manifest."
+  ],
+  "tests": {
+    "addon_with_qt": 958,
+    "backend_bom_service": 23,
+    "repository_documentation": 5,
+    "lint_format_links_and_archive": "passed"
+  },
+  "installation": {
+    "profiles": ["v26-3", "v1-1"],
+    "verified_archive_entries_per_profile": 127,
+    "archive_sha256": "35fa4a9a86df2e81106f340f7fdfb86f11c9be330163118dcfdf09279cdc629a",
+    "live_reload": "FreeCAD 26.3.0 BOM command and client methods reloaded with the running documents and session retained."
+  }
+}

@@ -1,6 +1,6 @@
 # Development status
 
-Current handoff, reviewed **2026-12-10**. Start with [README](README.md) and
+Current handoff, reviewed **2026-12-13**. Start with [README](README.md) and
 [Contributing](CONTRIBUTING.md). Use the [documentation index](docs/README.md)
 for task instructions. Earlier implementation reports are in
 [history](docs/history/README.md); dated results do not prove today's open
@@ -8,7 +8,7 @@ documents, sessions, checkouts or installed versions.
 
 ## Delivery
 
-- Addon: **0.37.3**
+- Addon: **0.38.1**
 - Backend package: **0.8.1**
 - Database schema: **23**
 
@@ -22,7 +22,7 @@ the monorepo root is not an installable Addon Manager source.
 | Area | Delivered behavior and owning guide |
 |---|---|
 | Metadata and storage | FastAPI/SQLite, separate immutable SHA-256 files, users/projects/shared library, audit history and exact Item/Revision/Dataset/File identity. See [domain rules](docs/development/domain-model.md). |
-| Managed editing | Exact snapshot retrieval, exclusive fenced checkout, separate working copies, child generations, reviewed updates/replacement, graph publication and recoverable cancellation. See [FreeCAD workflow](docs/user/freecad.md). |
+| Managed editing | One working file per revision and account workspace, shared native assembly links, exact historical Open As Saved, child-first bulk publication and recoverable cancellation. See [FreeCAD workflow](docs/user/freecad.md). |
 | Components | Shared S/M library, structured Fasteners association, purchased CAD and exact occurrence/dependency evidence. See [components](docs/user/components.md). |
 | Descriptions and mass | One revision description; manual or M-assigned P text, manual A/M/generic S text and structured Fasteners text. Frozen physical material/density and P/S mass evidence feed revision-pinned assembly rollups. See [materials](docs/user/materials.md). |
 | Languages | Reviewed English/pt-BR descriptions, original fallback, Unicode search, local Fasteners proposals and independent translation approval/history. See [languages](docs/user/localization.md). |
@@ -50,6 +50,31 @@ the monorepo root is not an installable Addon Manager source.
   a current production state from an older validation report.
 
 ## Latest verification
+
+Addon **0.38.1** recognizes built-in Assembly rigid-group joints as constraints
+during **BOM / Mass → Update from CAD**. It includes unsuppressed instances of
+native linear link arrays that use direct managed component links, preserving
+the source link's exact recorded pin for each instance. See the
+[BOM guide](docs/user/bom.md#review-changes-from-cad).
+Verified on FreeCAD **26.3.0** with a saved/reopened disposable pattern fixture
+and in the live BOM review of a managed assembly. The final addon is installed
+in **v26-3 and v1-1**. All **958 addon tests with real Qt** passed.
+[Validation evidence](docs/validation/native-rigid-group-linear-array-bom-2026-12-13.json).
+
+Addon **0.38.0** activates the same working file for each revision. Open and
+Insert resolve components within their recorded revisions. Check Out renews an
+owned working file in place. Open As Saved retrieves the historical configuration.
+Upload All, Check In All and Cancel Check Out All operate from the containing
+assembly. Start with a fresh workspace when upgrading. See [ADR-042](docs/decisions/ADR-042-working-cache.md).
+
+Native FreeCAD **26.3** and **1.1.4** exercised live geometry, repeated checkout,
+child-first publication and retry, unchanged lease release, cancellation, dirty
+parent protection, historical pins and assembly PDFs. A 26.3 nested FrameForge
+fixture also exercised lost-response recovery, member reuse, subsequent editing
+and cancellation of enrolled member checkouts. Local installation was verified
+in both profiles and in the running 26.3 workbench. Tests passed with **953 addon
+checks including real Qt**, **644 backend/repository checks** and **23 web
+checks**. [Validation evidence](docs/validation/working-cache-2026-12-11.json).
 
 Addon **0.37.3** uses the current account description-language preference when
 registering CAD, standard/purchased parts, Fasteners and raw materials, without

@@ -62,3 +62,5 @@ as a current release gate without checking the current handoff.
 - [ADR-040 — Identical finished frame members](ADR-040-identical-frame-members.md)
 
 - [ADR-041: Unified checkout and native publication baselines](ADR-041-unified-checkout-and-native-baseline.md)
+
+- [ADR-042 — Revision-addressed FreeCAD working cache](ADR-042-working-cache.md)

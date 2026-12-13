@@ -86,6 +86,40 @@ class TreeObserver:
             self.pending.add(document.Name)
             self.timer.start()
 
+    def slotActivateDocument(self, document):
+        from . import working_cache
+        from .ui import QtCore
+
+        if Session.busy or not Session.client or not document.FileName:
+            return
+        if working_cache.is_cached(document.FileName, Session.client.base_url):
+            name = document.Name
+            QtCore.QTimer.singleShot(0, lambda: self.refresh_active(name))
+
+    def refresh_active(self, name):
+        import FreeCAD as App
+        import FreeCADGui as Gui
+        from . import working_cache
+
+        document = App.ActiveDocument
+        if (
+            document is None
+            or document.Name != name
+            or Session.busy
+            or Gui.Control.activeDialog()
+            or document.HasPendingTransaction
+            or not any(
+                obj.TypeId in ("Assembly::AssemblyLink", "App::Link") for obj in document.Objects
+            )
+        ):
+            return
+        try:
+            working_cache.recompute_assembly(document)
+        except working_cache.ws.WorkspaceError as error:
+            App.Console.PrintWarning(
+                "ForgePDM: {}. Review the component representation.\n".format(error)
+            )
+
     def slotCreatedObject(self, obj):
         if obj.TypeId in ("App::Link", "Assembly::AssemblyLink"):
             self.queue(obj.Document)

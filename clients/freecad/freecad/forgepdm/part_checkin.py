@@ -239,6 +239,7 @@ def checkin(
     preview=None,
     keep_checkout=False,
     drawings=None,
+    expected_checkout=None,
 ):
     result = resume(client, path, revision_id, item_id, actor_id, keep_checkout=keep_checkout)
     if result is not None:
@@ -246,6 +247,8 @@ def checkin(
     checkout = client.get_checkout(revision_id)
     if not checkout or checkout["user_id"] != actor_id:
         raise ws.WorkspaceError("Acquire your own checkout before checking in this revision")
+    if expected_checkout and any(checkout[k] != expected_checkout[k] for k in ("id", "version")):
+        raise ws.WorkspaceError("Checkout changed during publication")
     value = ws.binding(path, client.base_url, require_uploaded=False)
     with ws.locked(value["root"], client.base_url):
         operation = _load(value, client, revision_id, item_id, actor_id)

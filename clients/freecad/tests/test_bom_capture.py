@@ -134,10 +134,72 @@ def test_builtin_assembly_joints_are_not_components_or_duplicate_occurrences():
     assert grounded.ObjectToGround.Name == "First"
 
 
+def test_builtin_rigid_group_counts_its_component_links_once_each():
+    root, assembly, joints, _ = builtin_document()
+    members = [obj for obj in assembly.Group if obj.TypeId == "App::Link"]
+    rigid_group = NS(
+        Name="RigidGroupJoint",
+        TypeId="App::FeaturePython",
+        Proxy=type("RigidGroupJoint", (), {"__module__": "JointObject"})(),
+        ObjectsToRigidGroup=members,
+    )
+    joints.Group.append(rigid_group)
+    root.Objects.append(rigid_group)
+
+    references = cad.capture_bom(root)
+
+    assert [ref["object_name"] for ref in references] == ["First", "Second"]
+    assert {ref["target_revision_id"] for ref in references} == {"revision"}
+    assert rigid_group.ObjectsToRigidGroup == members
+
+
+@pytest.mark.parametrize("expanded", [False, True])
+def test_native_linear_array_uses_the_direct_source_and_active_instances(expanded):
+    root, assembly, _, _ = builtin_document()
+    first = next(obj for obj in root.Objects if obj.Name == "First")
+    first.Visibility = False
+    elements = [
+        NS(Name=f"Array_i{index}", TypeId="App::LinkElement", Document=root, LinkedObject=first)
+        for index in range(3)
+    ]
+    array = NS(
+        Name="Array",
+        TypeId="Part::LinkArrayLinear",
+        Document=root,
+        LinkedObject=first,
+        ElementCount=3,
+        Occurrences=3,
+        Occurrences2=1,
+        State=["Up-to-date"],
+        ShowElement=expanded,
+        ElementList=elements if expanded else [],
+        PlacementList=[] if expanded else [object()] * 3,
+        ScaleList=[] if expanded else [(1.0, 1.0, 1.0)] * 3,
+        getSubObjects=lambda: ("0.", "2.") if expanded else ("0.", "1.", "2."),
+    )
+    root.Objects.extend([array, *array.ElementList])
+    assembly.Group.append(array)
+
+    first_ref, second_ref = cad.capture_bom(root, include_linear_arrays=True)
+
+    assert first_ref["object_name"] == "First"
+    assert first_ref["array_occurrences"] == (
+        ["Array[1]", "Array[3]"] if expanded else ["Array[1]", "Array[2]", "Array[3]"]
+    )
+    assert second_ref["object_name"] == "Second"
+    assert "array_occurrences" not in second_ref
+    with pytest.raises(WorkspaceError, match="Unsupported Assembly member 'Array'"):
+        cad.capture_bom(root)
+    array.LinkedObject = array
+    with pytest.raises(WorkspaceError, match="must use a direct managed component link"):
+        cad.capture_bom(root, include_linear_arrays=True)
+
+
 @pytest.mark.parametrize(
     "fault",
     [
         "custom_joint",
+        "custom_rigid_group",
         "custom_container",
         "custom_joint_group",
         "unknown_assembly_type",
@@ -150,6 +212,9 @@ def test_builtin_adapter_rejects_ambiguous_members_with_context(fault):
     root, assembly, joints, grounded = builtin_document()
     if fault == "custom_joint":
         grounded.Proxy = type("GroundedJoint", (), {"__module__": "custom_addon"})()
+        message = "Unsupported built-in Assembly joint 'Grounded'"
+    elif fault == "custom_rigid_group":
+        grounded.Proxy = type("RigidGroupJoint", (), {"__module__": "custom_addon"})()
         message = "Unsupported built-in Assembly joint 'Grounded'"
     elif fault == "custom_container":
         assembly.Proxy = object()

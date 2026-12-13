@@ -165,7 +165,7 @@ class OpenDialog(QtWidgets.QDialog):
         form.addRow("Workspace", workspace_row)
         layout.addLayout(form)
         defaults = QtWidgets.QLabel(
-            "Default: current revision and newest uploaded CAD. Components keep their recorded revisions. Opening does not check out."
+            "Open uses the latest upload of each recorded revision. Open As Saved uses the exact selected upload and its recorded components."
         )
         defaults.setWordWrap(True)
         layout.addWidget(defaults)
@@ -187,6 +187,10 @@ class OpenDialog(QtWidgets.QDialog):
         self.insert_button.clicked.connect(lambda: self.request_open(inserting=True))
         buttons.addWidget(self.insert_button)
         buttons.addWidget(self.open_button)
+        self.as_saved = QtWidgets.QPushButton("Open As Saved")
+        self.as_saved.setEnabled(False)
+        self.as_saved.clicked.connect(lambda: self.request_open(as_saved=True))
+        buttons.addWidget(self.as_saved)
         self.edit_button = QtWidgets.QPushButton("Check Out")
         self.edit_button.setObjectName("forgepdm_edit_button")
         self.edit_button.setVisible(on_open is not None)
@@ -388,7 +392,7 @@ class OpenDialog(QtWidgets.QDialog):
             if source == "recent"
             else "My Checkouts shows your active and expired leases. Opening does not renew or acquire checkout."
             if source == "checkouts"
-            else "Default: current revision and newest uploaded CAD. Components keep their recorded revisions. Opening does not check out."
+            else "Open uses the latest upload of each recorded revision. Open As Saved uses the exact selected upload and its recorded components."
         )
         options = {"number_series": self.series.currentData(), "limit": 50, "offset": self.offset}
         if source == "catalog":
@@ -616,6 +620,7 @@ class OpenDialog(QtWidgets.QDialog):
     def ready(self, *_):
         available = bool(self.snapshot.currentData()) and self.item is not None
         self.open_button.setEnabled(available)
+        self.as_saved.setEnabled(available)
         self.edit_button.setEnabled(available and self.on_open is not None)
         self.cancel_checkout_button.setEnabled(
             self.item is not None
@@ -684,7 +689,9 @@ class OpenDialog(QtWidgets.QDialog):
         except Exception as error:
             self.status.setText(str(error))
 
-    def request_open(self, _checked=False, *, inserting=False, editing=False, cancelling=False):
+    def request_open(
+        self, _checked=False, *, inserting=False, editing=False, cancelling=False, as_saved=False
+    ):
         if self.finishing:
             return
         if not self.open_button.isEnabled() and inserting:
@@ -710,6 +717,8 @@ class OpenDialog(QtWidgets.QDialog):
             "file": record,
             "workspace": root,
         }
+        if as_saved:
+            self.selection["intent"] = "as_saved"
         if editing or cancelling:
             self.selection["intent"] = "cancel_checkout" if cancelling else "edit"
         if self.actor_id:

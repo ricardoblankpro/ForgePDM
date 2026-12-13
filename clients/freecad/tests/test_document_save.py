@@ -346,6 +346,7 @@ def test_checkin_uploads_and_releases_without_prompting_for_a_note(commands, mon
     metadata = SimpleNamespace(RevisionId="revision", ItemId="item")
     calls = []
     client = SimpleNamespace(
+        base_url="http://forgepdm.test",
         resume_part_checkin=lambda *args: None,
         checkin_part=lambda *args: calls.append(("atomic", args[0])) or {},
         get_revision=lambda revision: {"item_id": "item", "item_kind": "assembly"},
@@ -368,6 +369,13 @@ def test_checkin_uploads_and_releases_without_prompting_for_a_note(commands, mon
     monkeypatch.setattr(commands, "_require_metadata", lambda doc: metadata)
     monkeypatch.setattr(commands.Session, "require_client", lambda: client)
     monkeypatch.setattr(commands, "_editable", editable)
+    from freecad.forgepdm import editing
+
+    def ensure(*args):
+        yield from ()
+        return document
+
+    monkeypatch.setattr(editing, "ensure", ensure)
     monkeypatch.setattr(commands, "_ensure_working", ensure_working)
     monkeypatch.setattr(commands.cad, "capture", lambda doc: [])
     monkeypatch.setattr(commands, "ask_text", lambda *args: pytest.fail("unexpected note prompt"))
@@ -764,10 +772,11 @@ def test_configured_workspace_is_used_without_opening_folder_picker(
     assert saved == [(str(tmp_path), client.base_url, "actor")]
 
 
-def test_open_exact_snapshot_activates_dirty_document_without_retrieval(
+def test_open_exact_snapshot_activates_clean_historical_document_without_retrieval(
     commands, monkeypatch, tmp_path
 ):
     source = Document(tmp_path / "model.FCStd")
+    monkeypatch.setattr(commands.cad, "document_modified", lambda _: False)
     source.getObject = lambda _: SimpleNamespace(RevisionId="revision")
     entry = {"path": "model.FCStd", "dataset_id": "dataset", "file_id": "file"}
     monkeypatch.setattr(
@@ -779,13 +788,19 @@ def test_open_exact_snapshot_activates_dirty_document_without_retrieval(
     monkeypatch.setattr(
         commands.workspace,
         "binding",
-        lambda *args, **kwargs: {"directory": tmp_path, "entry": entry},
+        lambda *args, **kwargs: {
+            "root": tmp_path,
+            "directory": tmp_path,
+            "entry": entry,
+            "ledger": {"historical": True},
+        },
     )
     monkeypatch.setattr(commands, "_open_status", lambda _: None)
     client = SimpleNamespace(base_url="http://forgepdm.test", get_revision=lambda _: {})
     workflow = commands._open_selected_configuration(
         client,
         {
+            "intent": "as_saved",
             "revision": {"id": "revision"},
             "dataset": {"id": "dataset"},
             "file": {"id": "file"},
@@ -804,7 +819,7 @@ def test_open_exact_snapshot_activates_dirty_document_without_retrieval(
 def test_cancel_handles_native_active_dialog_boolean(commands, monkeypatch, active):
     from freecad.forgepdm.jobs import Request
 
-    client = SimpleNamespace(get_revision=lambda revision: None)
+    client = SimpleNamespace(base_url="http://forgepdm.test", get_revision=lambda revision: None)
     document = SimpleNamespace(Name="model", FileName="/workspace/model.FCStd")
     metadata = SimpleNamespace(RevisionId="revision", ItemId="item")
     monkeypatch.setattr(commands.Session, "require_client", lambda: client)

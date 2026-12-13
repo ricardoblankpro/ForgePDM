@@ -65,3 +65,15 @@ are constraints and do not add engineering occurrences. Nested local native
 assemblies, custom proxies and other unsupported structures remain rejected.
 The extension does not change manifest, selection, review, quantity, lifecycle
 or concurrency rules. See [scope and evidence](../history/guides/freecad-builtin-assembly.md).
+
+## Rigid groups and linear patterns (addon 0.38.1)
+
+The native rigid-group proxy contributes no occurrences. For BOM review, the
+adapter reads the unsuppressed instances of a native linear link array that
+uses a direct external managed link. It checks the source link against that
+named occurrence's published revision, dataset, file and target object before
+creating transient review candidates. The source remains individually
+selectable. The native dependency graph still records the single external
+source link, and publishing a BOM still uses the existing reviewed transaction.
+See the [FreeCAD linear link array implementation](https://github.com/FreeCAD/FreeCAD/blob/main/src/Mod/Part/App/LinkArrayLinear.cpp)
+for native placement generation and instance suppression.

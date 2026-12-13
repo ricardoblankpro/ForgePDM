@@ -618,9 +618,26 @@ class ForgePDMClient:
             raise WorkspaceError(
                 "CAD occurrences differ from the uploaded assembly pins; upload again"
             )
+        pins_by_occurrence = {
+            (ref["object_name"], ref["property_name"]): tuple(ref[field] for field in fields)
+            for ref in manifest["references"]
+        }
+        patterned = []
         for ref, captured in zip(bound, links):
             ref["component_label"] = captured.get("component_label", ref["target_revision_id"])
-        return {"references": bound + embedded + frame_references, "source_hash": current}
+            occurrences = captured.get("array_occurrences", ())
+            if occurrences:
+                if pins_by_occurrence.get((ref["object_name"], ref["property_name"])) != tuple(
+                    ref[field] for field in fields
+                ):
+                    raise WorkspaceError(
+                        "Linear link array source differs from its uploaded pin; upload again"
+                    )
+                patterned.extend(dict(ref, object_name=name) for name in occurrences)
+        return {
+            "references": bound + patterned + embedded + frame_references,
+            "source_hash": current,
+        }
 
     def synchronize_cad_bom(self, path, revision_id, references, source_hash, lines, snapshot):
         prepared = self.prepare_cad_bom(path, revision_id, references)
@@ -966,11 +983,21 @@ class ForgePDMClient:
             "expected_checkout_version": checkout["version"],
         }
 
-    def checkin(self, revision_id, change_note=""):
+    def checkin(self, revision_id, change_note="", *, checkout=None):
         return self._json_request(
             "POST",
             "/api/v1/revisions/{}/checkin/fenced".format(self._quote(revision_id)),
-            {"change_note": change_note, **self._checkout_token(revision_id)},
+            {
+                "change_note": change_note,
+                **(
+                    self._checkout_token(revision_id)
+                    if checkout is None
+                    else {
+                        "expected_checkout_id": checkout["id"],
+                        "expected_checkout_version": checkout["version"],
+                    }
+                ),
+            },
         )
 
     def transition(self, revision_id, target):

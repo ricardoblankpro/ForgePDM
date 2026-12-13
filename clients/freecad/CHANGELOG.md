@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.38.1 — 2026-12-13
+
+- Support native FreeCAD Assembly rigid-group joints in BOM / Mass. Each linked component in the group contributes its own occurrence.
+- Include native linear link array instances in BOM review using the exact published pin of the source component. Suppressed instances are omitted.
+
+## 0.38.0 — 2026-12-11
+
+- Reuse one working file per revision for Open, Insert and Check Out. Open As Saved retrieves the exact published configuration.
+- Review and publish nested components with Upload All or Check In All. Cancel Check Out All restores and releases owned checkouts across the assembly.
+- Choose a fresh working folder when upgrading. Backend 0.8.1 and schema 23 support these operations.
+
 ## 0.37.3 — 2026-12-10
 
 - Start raw-material registration from an existing M entry's description and exact physical-material snapshot, then edit and create a separate item.

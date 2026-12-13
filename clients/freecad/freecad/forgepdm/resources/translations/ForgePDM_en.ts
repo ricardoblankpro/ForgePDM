@@ -3,6 +3,22 @@
   <context>
     <name>ForgePDM</name>
     <message>
+      <source>Upload All…</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Check In All…</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Cancel Check Out All…</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Restore uploaded files and release your checkouts throughout the assembly</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
       <source>Automatic Drawing PDFs…</source>
       <translation type="unfinished" />
     </message>

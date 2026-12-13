@@ -1,9 +1,10 @@
 """One managed editing transition, preserving snapshots and local recovery copies."""
 
 import json
+from pathlib import Path
 from uuid import uuid4
 
-from . import cad, workspace as ws
+from . import cad, working_cache, workspace as ws
 from .jobs import Request
 
 
@@ -46,6 +47,31 @@ def prepare(c, client, document):
                     "Recover the pending publication using its original Upload or Check In action before Check Out"
                 )
     name, rid = document.Name, meta.RevisionId
+    if working_cache.is_cached(document.FileName, client.base_url):
+        actor = c.Session.user["id"]
+        root = working_cache.claim(original["root"], client.base_url, actor)
+        working_cache.pending(original["directory"])
+        previous = yield Request("Checking checkout owner…", client.get_checkout, (rid,))
+        if previous and previous["user_id"] != actor:
+            raise ws.WorkspaceError("Another user owns this checkout")
+        if not previous or not Path(document.FileName).is_file():
+            document = yield from working_cache.open_revision(c, client, root, rid)
+        lease = yield Request(
+            "Acquiring or renewing checkout…",
+            client.acquire_checkout,
+            (rid,),
+            mutates=True,
+            cancellable=False,
+        )
+        document = c._guard_document(name, rid)
+        if not previous:
+            _, _, matches = yield from current(client, document)
+            if not matches:
+                raise ws.WorkspaceError(
+                    "A newer upload arrived during checkout. Review the server update before publishing"
+                )
+        c.tree_observer.allow_edit(document, lease, client, c.Session.user)
+        return document
     lease = yield Request(
         "Acquiring or renewing checkout…",
         client.acquire_checkout,
@@ -135,7 +161,16 @@ def prepare(c, client, document):
 
 def ensure(c, client, document):
     if ws.working_path(document.FileName, client.base_url) is not None:
-        return document
+        if not working_cache.is_cached(document.FileName, client.base_url):
+            return document
+        value = ws.binding(document.FileName, client.base_url, False)
+        working_cache.claim(value["root"], client.base_url, c.Session.user["id"])
+        lease = yield Request(
+            "Checking checkout…", client.get_checkout, (value["entry"]["revision_id"],)
+        )
+        if lease and lease["user_id"] == c.Session.user["id"]:
+            c.tree_observer.allow_edit(document, lease, client, c.Session.user)
+            return document
     if (
         c.ask_choice(
             "Managed working copy required",

@@ -3,6 +3,8 @@
 - Date: 2026-12-07
 - Status: Accepted
 
+Addon 0.38.0 supersedes the working-copy defaults in this decision. See [ADR-042](ADR-042-working-cache.md).
+
 ## Context
 
 Separate Check Out / Renew and Open for Editing actions exposed overlapping
