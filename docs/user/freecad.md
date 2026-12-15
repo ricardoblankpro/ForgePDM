@@ -8,14 +8,13 @@ identity, permissions, revision pins and lifecycle. Display labels are not IDs.
 | What you want to do | Action |
 |---|---|
 | Open a revision for everyday work | **Open from ForgePDM… → Open** |
-| Inspect a particular published assembly and its recorded components | Select its uploaded snapshot and choose **Open As Saved** |
-| Edit an existing item | **Check Out** from the browser or active working document |
+| Edit an existing item | Open the revision, then choose **ForgePDM → Documents → Check Out** |
 | Register new native CAD or publish edits while continuing work | **Create / Upload…** (called Upload in this guide); checkout is retained |
 | Finish editing and release checkout | **Check In Current Revision** (Check In) |
 | Publish changed dependencies with an assembly | **Upload All…** or **Check In All…** |
 | Review saved child edits in a parent | Return to the assembly and recompute |
 | Update engineering quantities | **BOM / Mass… → Update from CAD**, after CAD publication |
-| Abandon unpublished work | **Cancel Check Out…** for one revision or **Cancel Check Out All…** for an assembly |
+| Abandon unpublished work | From **ForgePDM → Documents**, choose **Cancel Check Out…** for the active revision or **Cancel Check Out All…** for the active assembly |
 
 For a first item: log in, set the workspace, save your model, use Create / Upload,
 then edit/save and Upload or Check In. For drawings, review the document's
@@ -24,7 +23,9 @@ then edit/save and Upload or Check In. For drawings, review the document's
 ## Browse and choose a workspace
 
 **Open from ForgePDM…** opens a persistent dockable/floating browser. Search by
-item number or description and filter P/A/S items. Select the intended revision for ordinary Open or Check Out. For historical inspection, select the upload in **Uploaded CAD** and choose **Open As Saved**.
+item number or description and filter P/A/S items. Select the intended revision,
+then choose **Open** or **Insert into Assembly**. **Uploaded CAD** selects the
+preview. Use the dock's close control to hide the browser.
 
 - **All Items** searches the authorized catalog.
 - **Recent Items** retains up to 30 exact successfully opened snapshots.
@@ -135,8 +136,7 @@ can only be recovered from the workspace where it was made or from a backup.
 **Editing a component.** Open the component, check it out, edit it and return
 to the assembly. FreeCAD recomputes links against that same document, so you can
 see a geometry change before checking in the part. Saving writes locally.
-Publishing the parent records exact component uploads. **Open As Saved** uses
-those recorded uploads and labels the isolated documents “as saved.”
+Publishing the parent records exact component uploads.
 
 **New uploads and revisions.** Switching tabs operates on local geometry.
 Opening a working assembly or choosing **Update from Server…** checks for new
@@ -166,12 +166,12 @@ this to your checkouts across the selected assembly. Review the affected
 documents before confirming. Recovery copies live under `.forgepdm/recovery/`.
 A revision needs an uploaded baseline for restoration. Earlier uploads remain
 available. An assembly can still display newer working components after its own
-edits are discarded. For its exact published geometry, use **Open As Saved**.
+edits are discarded.
 
 ## Insert components from the browser
 
-Activate the destination assembly, then choose a P or A item, revision and uploaded
-snapshot in the ForgePDM browser and click **Insert into Assembly**. The destination
+Activate the destination assembly, then choose a P or A item and revision in the
+ForgePDM browser and click **Insert into Assembly**. The destination
 must be a managed Working copy with your live checkout. Parts with several root
 objects prompt for the object to insert.
 

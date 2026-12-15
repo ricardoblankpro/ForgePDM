@@ -1,6 +1,6 @@
 # Development status
 
-Current handoff, reviewed **2026-12-13**. Start with [README](README.md) and
+Current handoff, reviewed **2026-12-14**. Start with [README](README.md) and
 [Contributing](CONTRIBUTING.md). Use the [documentation index](docs/README.md)
 for task instructions. Earlier implementation reports are in
 [history](docs/history/README.md); dated results do not prove today's open
@@ -8,7 +8,7 @@ documents, sessions, checkouts or installed versions.
 
 ## Delivery
 
-- Addon: **0.38.1**
+- Addon: **0.38.2**
 - Backend package: **0.8.1**
 - Database schema: **23**
 
@@ -22,7 +22,7 @@ the monorepo root is not an installable Addon Manager source.
 | Area | Delivered behavior and owning guide |
 |---|---|
 | Metadata and storage | FastAPI/SQLite, separate immutable SHA-256 files, users/projects/shared library, audit history and exact Item/Revision/Dataset/File identity. See [domain rules](docs/development/domain-model.md). |
-| Managed editing | One working file per revision and account workspace, shared native assembly links, exact historical Open As Saved, child-first bulk publication and recoverable cancellation. See [FreeCAD workflow](docs/user/freecad.md). |
+| Managed editing | One working file per revision and account workspace, shared native assembly links, child-first bulk publication and recoverable cancellation. See [FreeCAD workflow](docs/user/freecad.md). |
 | Components | Shared S/M library, structured Fasteners association, purchased CAD and exact occurrence/dependency evidence. See [components](docs/user/components.md). |
 | Descriptions and mass | One revision description; manual or M-assigned P text, manual A/M/generic S text and structured Fasteners text. Frozen physical material/density and P/S mass evidence feed revision-pinned assembly rollups. See [materials](docs/user/materials.md). |
 | Languages | Reviewed English/pt-BR descriptions, original fallback, Unicode search, local Fasteners proposals and independent translation approval/history. See [languages](docs/user/localization.md). |
@@ -50,6 +50,12 @@ the monorepo root is not an installable Addon Manager source.
   a current production state from an older validation report.
 
 ## Latest verification
+
+Addon **0.38.2** keeps **Insert into Assembly** and **Open** in the browser
+footer. The dock close control hides the browser, and checkout commands are in
+the **ForgePDM → Documents** menu. **Uploaded CAD** selects the preview.
+All **956 addon tests with real Qt** passed, along with repository documentation,
+lint, manifest and archive checks.
 
 Addon **0.38.1** recognizes built-in Assembly rigid-group joints as constraints
 during **BOM / Mass → Update from CAD**. It includes unsuppressed instances of

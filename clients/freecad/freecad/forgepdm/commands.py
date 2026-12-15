@@ -1706,7 +1706,7 @@ class ReplaceRevisionCommand(Command):
                 entry = workspace.binding(target.FileName, client.base_url)["entry"]
                 if (entry["dataset_id"], entry["file_id"]) != (dataset["id"], file_record["id"]):
                     raise workspace.WorkspaceError(
-                        "The selected upload differs from the current working file. Use Open As Saved to inspect it."
+                        "The selected upload differs from the working copy. Choose the upload used by the working copy."
                     )
                 opened = {"root": target, "owned": []}
             else:
@@ -2696,7 +2696,7 @@ class DownloadCommand(Command):
             actor,
             _configured_workspace(client),
             lambda: _choose_workspace(client, force=True),
-            lambda selection: run(_browser_managed_operation(client, selection)),
+            lambda selection: run(_open_selected_configuration(client, selection)),
             lambda selection: run(_insert_selected_configuration(client, selection)),
         )
         yield from ()
@@ -3993,81 +3993,6 @@ class OpenForEditingCommand(CheckoutCommand):
     """Compatibility alias for existing shortcuts and macros."""
 
     icon_name = "open-editing"
-
-
-def _browser_managed_operation(client, selection):
-    if selection.get("intent") == "cancel_checkout":
-        import json
-
-        revision_id = selection["revision"]["id"]
-        candidates = [
-            d
-            for d in FreeCAD.listDocuments().values()
-            if d.getObject(METADATA_OBJECT) is not None
-            and _metadata(d).RevisionId == revision_id
-            and Path(d.FileName)
-            .resolve()
-            .is_relative_to(Path(selection["workspace"]).resolve() / "working")
-            and workspace.working_path(d.FileName, client.base_url) is not None
-            and not workspace.working_path(d.FileName, client.base_url)["entry"].get(
-                "publication_staging"
-            )
-        ]
-        if not candidates:
-            paths = []
-            for ledger_path in (Path(selection["workspace"]) / "working").glob(
-                "*/" + workspace.MANIFEST
-            ):
-                if ledger_path.is_symlink():
-                    continue
-                ledger = json.loads(ledger_path.read_text())
-                if ledger.get("server_url") != client.base_url:
-                    continue
-                for entry in ledger["documents"]:
-                    if entry.get("publication_staging"):
-                        continue
-                    candidate_path = workspace._safe_path(ledger_path.parent, entry["path"])
-                    candidate_revision = entry.get("revision_id")
-                    if not candidate_revision:
-                        from . import fcstd
-
-                        try:
-                            tree, _ = fcstd.inspect(candidate_path)
-                            node = tree.find(
-                                "./ObjectData/Object[@name='ForgePDM_Metadata']/Properties/Property[@name='RevisionId']/String"
-                            )
-                            candidate_revision = node.get("value") if node is not None else None
-                        except (OSError, ValueError, fcstd.CADIntegrityError):
-                            continue
-                    if candidate_revision == revision_id:
-                        paths.append(str(candidate_path))
-            if not paths:
-                raise workspace.WorkspaceError(
-                    "No managed working copy was found. Open the existing working copy before cancellation."
-                )
-            chosen = (
-                paths[0]
-                if len(paths) == 1
-                else ask_choice(
-                    "Cancel Check Out", "Choose the working copy to preserve and cancel", paths
-                )
-            )
-            if chosen is None:
-                return
-            candidates = [FreeCAD.openDocument(chosen)]
-        selected = candidates[0] if len(candidates) == 1 else None
-        if selected is None:
-            paths = [d.FileName for d in candidates]
-            chosen = ask_choice("Cancel Check Out", "Choose the working copy", paths)
-            if chosen is None:
-                return
-            selected = candidates[paths.index(chosen)]
-        FreeCAD.setActiveDocument(selected.Name)
-        yield from CancelCheckoutCommand().action()
-        return
-    yield from _open_selected_configuration(client, selection)
-    if selection.get("intent") == "edit":
-        yield from OpenForEditingCommand().action()
 
 
 def _open_published_graph_step(client, plan, path):

@@ -159,7 +159,7 @@ def case(tmp_path, monkeypatch):
         return job
 
     dock = browser_panel.show_browser(
-        host, client, "alice", str(tmp_path), lambda: str(tmp_path), opening
+        host, client, "alice", str(tmp_path), lambda: str(tmp_path), opening, lambda _: None
     )
     host.show()
 
@@ -204,6 +204,15 @@ def test_name_column_removed_and_favorites_are_one_click_tabs(case):
     assert view.results.topLevelItemCount() == 0
 
 
+def test_browser_footer_only_shows_insert_and_open(case):
+    _, _, _, dock, _, _, _ = case
+    view = dock.view
+    footer = view.layout().itemAt(view.layout().count() - 1).layout()
+    buttons = [footer.itemAt(i).widget() for i in range(1, footer.count())]
+    assert [button.text() for button in buttons] == ["Insert into Assembly", "Open"]
+    assert all(button.isVisible() and button.isEnabled() for button in buttons)
+
+
 def test_recent_keeps_old_snapshot_and_missing_pin_does_not_fall_back(case):
     _, _, _, dock, wait, _, _ = case
     view = dock.view
@@ -230,9 +239,10 @@ def test_my_checkouts_shows_expired_status_and_opens_without_closing_panel(case)
     assert "expired checkout" in view.results.topLevelItem(1).text(3)
     view.results.setCurrentItem(view.results.topLevelItem(1))
     wait(lambda: view.open_button.isEnabled())
-    view.request_open()
+    view.open_button.click()
     assert requests[0]["revision"]["id"] == "A"
     assert requests[0]["actor_id"] == "alice"
+    assert "intent" not in requests[0]
     assert dock.isVisible() and not view.finishing and not view.isEnabled()
     job.done = True
     wait(lambda: view.open_job is None)
@@ -243,7 +253,7 @@ def test_hiding_and_toolbar_reuse_keep_one_panel_and_logout_clears_it(case):
     _, host, client, dock, wait, _, _ = case
     view = dock.view
     view.favorite.click()
-    dock.hide()
+    dock.close()
     assert not dock.isVisible()
     again = browser_panel.show_browser(
         host, client, "alice", view.root, lambda: view.root, lambda _: None

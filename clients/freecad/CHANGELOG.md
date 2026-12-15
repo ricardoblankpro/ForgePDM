@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.38.2 — 2026-12-14
+
+- Simplify the FreeCAD browser footer to Insert into Assembly and Open. Remove Open As Saved. Checkout actions are available in the ForgePDM Documents menu, and the dock close control hides the browser.
+
 ## 0.38.1 — 2026-12-13
 
 - Support native FreeCAD Assembly rigid-group joints in BOM / Mass. Each linked component in the group contributes its own occurrence.

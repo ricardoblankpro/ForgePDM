@@ -8,6 +8,9 @@ from .open_model import snapshot_label, snapshots, validate_workspace
 from .ui import QtCore, QtGui, QtWidgets
 
 
+OPEN_HELP = "Open uses the selected revision’s working copy. Uploaded CAD selects the preview."
+
+
 class SourceTabs(QtWidgets.QTabBar):
     def currentData(self):
         return self.tabData(self.currentIndex())
@@ -164,9 +167,7 @@ class OpenDialog(QtWidgets.QDialog):
         workspace_row.addWidget(self.change_workspace)
         form.addRow("Workspace", workspace_row)
         layout.addLayout(form)
-        defaults = QtWidgets.QLabel(
-            "Open uses the latest upload of each recorded revision. Open As Saved uses the exact selected upload and its recorded components."
-        )
+        defaults = QtWidgets.QLabel(OPEN_HELP)
         defaults.setWordWrap(True)
         layout.addWidget(defaults)
         self.defaults = defaults
@@ -179,7 +180,6 @@ class OpenDialog(QtWidgets.QDialog):
         self.open_button = QtWidgets.QPushButton("Open")
         self.open_button.setObjectName("forgepdm_open_button")
         self.open_button.setEnabled(False)
-        close = QtWidgets.QPushButton("Hide" if on_open else "Cancel")
         self.insert_button = QtWidgets.QPushButton("Insert into Assembly")
         self.insert_button.setObjectName("forgepdm_insert_button")
         self.insert_button.setVisible(on_insert is not None)
@@ -187,23 +187,10 @@ class OpenDialog(QtWidgets.QDialog):
         self.insert_button.clicked.connect(lambda: self.request_open(inserting=True))
         buttons.addWidget(self.insert_button)
         buttons.addWidget(self.open_button)
-        self.as_saved = QtWidgets.QPushButton("Open As Saved")
-        self.as_saved.setEnabled(False)
-        self.as_saved.clicked.connect(lambda: self.request_open(as_saved=True))
-        buttons.addWidget(self.as_saved)
-        self.edit_button = QtWidgets.QPushButton("Check Out")
-        self.edit_button.setObjectName("forgepdm_edit_button")
-        self.edit_button.setVisible(on_open is not None)
-        self.edit_button.setEnabled(False)
-        self.edit_button.clicked.connect(lambda: self.request_open(editing=True))
-        self.cancel_checkout_button = QtWidgets.QPushButton("Cancel Check Out…")
-        self.cancel_checkout_button.setObjectName("forgepdm_cancel_checkout_button")
-        self.cancel_checkout_button.setVisible(on_open is not None)
-        self.cancel_checkout_button.setEnabled(False)
-        self.cancel_checkout_button.clicked.connect(lambda: self.request_open(cancelling=True))
-        buttons.addWidget(self.edit_button)
-        buttons.addWidget(self.cancel_checkout_button)
-        buttons.addWidget(close)
+        if on_open is None:
+            close = QtWidgets.QPushButton("Cancel")
+            close.clicked.connect(self.reject)
+            buttons.addWidget(close)
         layout.addLayout(buttons)
         for button in self.findChildren(QtWidgets.QPushButton):
             button.setAutoDefault(False)
@@ -226,7 +213,6 @@ class OpenDialog(QtWidgets.QDialog):
         self.older.clicked.connect(self.load_older)
         self.change_workspace.clicked.connect(self.change_root)
         self.open_button.clicked.connect(self.request_open)
-        close.clicked.connect(self.reject)
         self.source.currentChanged.connect(self.changed)
         self.refresh.clicked.connect(self.search)
         self.favorite.clicked.connect(self.toggle_favorite)
@@ -388,11 +374,11 @@ class OpenDialog(QtWidgets.QDialog):
         source = self.source.currentData()
         self.clear_recent.setVisible(source == "recent")
         self.defaults.setText(
-            "Recent Items keeps the exact revision and uploaded snapshot previously opened."
+            "Recent Items selects the previously opened revision and its upload preview."
             if source == "recent"
             else "My Checkouts shows your active and expired leases. Opening does not renew or acquire checkout."
             if source == "checkouts"
-            else "Open uses the latest upload of each recorded revision. Open As Saved uses the exact selected upload and its recorded components."
+            else OPEN_HELP
         )
         options = {"number_series": self.series.currentData(), "limit": 50, "offset": self.offset}
         if source == "catalog":
@@ -620,13 +606,6 @@ class OpenDialog(QtWidgets.QDialog):
     def ready(self, *_):
         available = bool(self.snapshot.currentData()) and self.item is not None
         self.open_button.setEnabled(available)
-        self.as_saved.setEnabled(available)
-        self.edit_button.setEnabled(available and self.on_open is not None)
-        self.cancel_checkout_button.setEnabled(
-            self.item is not None
-            and self.revision.currentData() is not None
-            and self.on_open is not None
-        )
         self.insert_button.setEnabled(
             available and self.on_insert is not None and self.item["number"].startswith(("P", "A"))
         )
@@ -689,15 +668,12 @@ class OpenDialog(QtWidgets.QDialog):
         except Exception as error:
             self.status.setText(str(error))
 
-    def request_open(
-        self, _checked=False, *, inserting=False, editing=False, cancelling=False, as_saved=False
-    ):
+    def request_open(self, _checked=False, *, inserting=False):
         if self.finishing:
             return
-        if not self.open_button.isEnabled() and inserting:
-            return
-        if not self.open_button.isEnabled() and not cancelling:
-            self.open_when_ready = True
+        if not self.open_button.isEnabled():
+            if not inserting:
+                self.open_when_ready = True
             return
         self.open_when_ready = False
         try:
@@ -709,7 +685,7 @@ class OpenDialog(QtWidgets.QDialog):
         except Exception as error:
             self.status.setText(str(error))
             return
-        dataset, record = self.snapshot.currentData() or (None, None)
+        dataset, record = self.snapshot.currentData()
         self.selection = {
             "item": self.item,
             "revision": self.revision.currentData(),
@@ -717,10 +693,6 @@ class OpenDialog(QtWidgets.QDialog):
             "file": record,
             "workspace": root,
         }
-        if as_saved:
-            self.selection["intent"] = "as_saved"
-        if editing or cancelling:
-            self.selection["intent"] = "cancel_checkout" if cancelling else "edit"
         if self.actor_id:
             self.selection["actor_id"] = self.actor_id
         if self.on_open is not None:
