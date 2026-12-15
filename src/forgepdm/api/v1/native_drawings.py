@@ -34,6 +34,7 @@ def publish(
     references_json: Annotated[str, Form(max_length=10_000_000)] = "[]",
     change_note: Annotated[str, Form(max_length=2000)] = "",
     expected_baseline_json: Annotated[str | None, Form(max_length=256)] = None,
+    automatic_bom_json: Annotated[str | None, Form(max_length=5_000_000)] = None,
 ):
     try:
         return request.app.state.checkin_service.check_in_bundle(
@@ -54,6 +55,7 @@ def publish(
             references=json.loads(references_json),
             change_note=change_note,
             keep_checkout=request.url.path.endswith("/save-native-with-drawings"),
+            bom_candidate=json.loads(automatic_bom_json) if automatic_bom_json else None,
         )
     except NotFound as error:
         raise HTTPException(404, str(error)) from error

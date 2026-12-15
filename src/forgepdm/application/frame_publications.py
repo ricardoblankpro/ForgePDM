@@ -188,6 +188,7 @@ class MemberV3(MemberV2):
 
 class IntentV3(IntentV2):
     format: int = Field(default=3, ge=3, le=3)
+    automatic_bom: dict | None = None
     members: list[MemberV3] = Field(min_length=1, max_length=1000)
 
 
@@ -304,6 +305,8 @@ class FramePublicationService:
         )
         if "expected_baseline" not in payload:
             intent.pop("expected_baseline", None)
+        if "automatic_bom" not in payload:
+            intent.pop("automatic_bom", None)
         encoded = json.dumps(intent, sort_keys=True, separators=(",", ":"), allow_nan=False)
         fingerprint = hashlib.sha256((revision_id + encoded).encode()).hexdigest()
         with self.database.connection() as c:
@@ -813,6 +816,8 @@ class FramePublicationService:
                             keep_checkout=intent["keep_checkout"],
                             drawing_pages=intent["drawing_pages"],
                             drawing_source=drawings,
+                            bom_candidate=intent.get("automatic_bom"),
+                            frame_bom_members=manifest["members"],
                         )
                 else:
                     frame = publisher.check_in(
@@ -828,6 +833,8 @@ class FramePublicationService:
                         source=incoming,
                         references=intent["references"],
                         keep_checkout=intent["keep_checkout"],
+                        bom_candidate=intent.get("automatic_bom"),
+                        frame_bom_members=manifest["members"],
                     )
             manifest.update(
                 source_dataset_id=frame["dataset"]["id"],

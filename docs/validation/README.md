@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Automatic BOM publication
+
+- [Native publication, saved exclusions, FrameForge replay, migration and live installation](automatic-bom-2026-12-13.json)
+
 ## Native rigid groups and linear link arrays in BOM review
 
 - [Native pattern fixture, live BOM review and addon installation](native-rigid-group-linear-array-bom-2026-12-13.json)

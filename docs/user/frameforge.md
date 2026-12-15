@@ -151,10 +151,11 @@ several occurrences share one representative P-item.
 
 ## BOM, drawings and assemblies
 
-After frame publication, explicitly review **BOM / Mass… → Update from CAD**.
-The engineering BOM uses published member quantities and exact pins. Publication
-does not synchronize that BOM. Finished mass uses final solid volume and captured
-density; FrameForge ApproxWeight remains a separate estimate.
+The engineering BOM uses published member quantities and exact pins. Frame
+publication updates the BOM when [Automatic BOM](bom.md#automatic-updates-on-publication)
+is enabled for the frame revision. For a manual BOM, use **BOM / Mass… → Update
+from CAD** after publishing. Finished mass uses final solid volume and captured
+density. FrameForge ApproxWeight remains a separate estimate.
 
 Member tree rows show the managed P-number/revision/occurrence and description.
 These projections do not save or dirty published frames. A member checkout alone

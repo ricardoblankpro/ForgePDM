@@ -120,14 +120,18 @@ class PublicationPreferencesPage:
         )
         text.setWordWrap(True)
         layout.addWidget(text)
+        self.automatic_bom = QtWidgets.QCheckBox("Automatically update BOMs for new assemblies")
+        layout.addWidget(self.automatic_bom)
         layout.addStretch()
         self.loadSettings()
 
     def loadSettings(self):
         self.enabled.setChecked(settings.automatic_pdf_default())
+        self.automatic_bom.setChecked(settings.automatic_bom_default())
 
     def saveSettings(self):
         settings._parameters().SetBool("AutomaticDrawingPDFsDefault", self.enabled.isChecked())
+        settings._parameters().SetBool("AutomaticBOMDefault", self.automatic_bom.isChecked())
 
 
 class ConnectionPreferencesPage:

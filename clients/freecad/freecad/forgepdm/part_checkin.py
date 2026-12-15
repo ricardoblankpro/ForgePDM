@@ -240,6 +240,7 @@ def checkin(
     keep_checkout=False,
     drawings=None,
     expected_checkout=None,
+    bom_candidate=None,
 ):
     result = resume(client, path, revision_id, item_id, actor_id, keep_checkout=keep_checkout)
     if result is not None:
@@ -266,6 +267,10 @@ def checkin(
                 bool(operation.get("keep_checkout")) != keep_checkout
                 or ws.digest(path)[0] != operation["content_hash"]
                 or operation.get("drawing_pages") != (drawings or {}).get("pages")
+                or (
+                    (operation.get("automatic_bom") or {}).get("policy_version")
+                    != (bom_candidate or {}).get("policy_version")
+                )
             )
         ):
             operation = None
@@ -307,6 +312,10 @@ def checkin(
             from .editing import baseline
 
             operation["expected_baseline"] = baseline(value["entry"])
+            if bom_candidate is not None:
+                from .automatic_bom import for_snapshot
+
+                operation["automatic_bom"] = for_snapshot(bom_candidate, saved["content_hash"])
             if keep_checkout:
                 operation["keep_checkout"] = True
             if thumbnail:

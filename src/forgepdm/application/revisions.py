@@ -455,6 +455,9 @@ class RevisionService:
                         now.isoformat(),
                     ),
                 )
+            from forgepdm.application import automatic_bom
+
+            automatic_bom.inherit(connection, previous_id, revision_id)
             connection.execute(
                 "INSERT INTO revision_reference_mass SELECT ?,payload_json FROM revision_reference_mass WHERE revision_id=?",
                 (revision_id, previous_id),

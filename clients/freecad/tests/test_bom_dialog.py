@@ -26,13 +26,14 @@ def case(monkeypatch):
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     key = str(uuid4())
     main_thread = get_ident()
-    state = dict(lines=[], writes=0, fail=False)
+    state = dict(lines=[], writes=0, fail=False, policy=None, configured=None)
     threads = []
     ref = dict(
         object_name="Bolt",
         property_name="LinkedObject",
         target_revision_id=key,
         component_label="S000001-A",
+        policy_key="LinkedObject:source",
     )
     mass = dict(mass_kg="0.08075", known_mass_kg="0.08075", issues=[])
 
@@ -57,12 +58,18 @@ def case(monkeypatch):
             "views": {key: deepcopy(rows) for key in ("direct", "indented", "flattened")},
             "mass": mass,
             "structure_complete": True,
+            "automatic_bom": state["policy"],
         }
 
-    def prepare():
+    def prepare(configure=False):
         assert get_ident() == main_thread
         yield Request("Verifying", request_result, (None,))
-        return dict(prepared=dict(references=[ref]), snapshot=dict(lines=deepcopy(state["lines"])))
+        references = [ref]
+        if configure:
+            references.append(dict(ref, object_name="Array[1]", policy_key="array:instance"))
+        return dict(
+            prepared=dict(references=references), snapshot=dict(lines=deepcopy(state["lines"]))
+        )
 
     def mutate(proposal):
         threads.append(get_ident())
@@ -86,12 +93,17 @@ def case(monkeypatch):
         assert get_ident() == main_thread
         yield Request("Applying", mutate, (proposal,), mutates=True, cancellable=False)
 
+    def configure(plan, proposal, exclusions):
+        yield Request("Saving", request_result, (None,), mutates=True)
+        state["configured"] = exclusions, [line.quantity for line in proposal]
+        state["policy"] = dict(enabled=True, version=2, exclusions=exclusions)
+
     class Client:
         def bom_revision_updates(self, lines):
             threads.append(get_ident())
             return {key: "B"}
 
-    dialog = BOMDialog(None, "A000001", Client(), load, prepare, apply)
+    dialog = BOMDialog(None, "A000001", Client(), load, prepare, apply, configure=configure)
     dialog.show()
 
     def wait(predicate):
@@ -184,3 +196,26 @@ def test_view_selection_keeps_root_quantities_and_direct_review(case):
         assert dialog.tree.topLevelItemCount() == 1
         assert dialog.tree.topLevelItem(0).text(5) == "1"
     assert state["writes"] == 1
+
+
+def test_automatic_setup_remembers_source_exclusion_and_shows_status(case):
+    dialog, state, wait, _ = case
+    state["policy"] = {
+        "enabled": False,
+        "version": 0,
+        "exclusions": [],
+        "result": {"status": "needs_review", "reason": "Review previous lines"},
+    }
+    dialog.refresh_button.click()
+    wait(lambda: dialog.job is None)
+    assert "BOM needs review" in dialog.automatic_status.text()
+    dialog.configure_button.click()
+    wait(lambda: dialog.job is None and dialog.plan is not None)
+    assert dialog.scroll.isVisible()
+    dialog.checks[0][0].setChecked(False)
+    dialog.apply_button.click()
+    wait(lambda: dialog.job is None and state["configured"] is not None)
+    assert state["configured"] == (["LinkedObject:source"], [1])
+    dialog.update_button.click()
+    wait(lambda: dialog.job is None and dialog.plan is not None)
+    assert [box.isChecked() for box, _ in dialog.checks] == [False, True]

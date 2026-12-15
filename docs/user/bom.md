@@ -35,6 +35,23 @@ cycle, invalid/excessive quantity, more than 10,000 visits or depth above 64
 rejects the report rather than returning silently truncated totals. Quantities
 retain Decimal precision; display rounding does not change calculations.
 
+## Automatic updates on publication
+
+Enable **Automatically update BOMs for new assemblies** under **Edit → Preferences
+→ ForgePDM → Publication** to apply the mode at new-item registration. The
+preference starts off. **BOM / Mass → Automatic BOM…** enables or configures an
+existing assembly after reviewing its current and proposed direct lines. Use
+**Choose components…** to remember exclusions, such as a reference link used
+only to drive a pattern. **Use Manual BOM** returns the revision to manual review.
+A new revision inherits the rules and validates them on its first publication.
+
+An enabled revision updates from the published CAD on **Upload** or **Check In**,
+including assembly-wide operations and FrameForge publication. **BOM needs
+review** means the CAD was published and the previous BOM was retained. Reopen
+the review with an owned checkout to resolve the reported cause. A manual BOM edit
+from another workflow or an ambiguous remembered exclusion pauses automatic
+updates until the BOM is reviewed again.
+
 ## Review changes from CAD
 
 1. Save/upload the assembly and changed managed components. Hold an owned
@@ -65,7 +82,7 @@ FrameForge section faces and other consumed modeling helpers are handled by the
 still require review.
 
 Synchronization replaces the direct engineering BOM, regardless of the selected
-report view. It is independent of native Upload/Check In. Revision pins, saved
+report view. Revision pins, saved
 snapshot evidence, document/session state, checkout and optimistic server tokens
 are revalidated. A failed/stale proposal must be prepared again; it is not
 retried automatically. Inspect manually maintained lines before replacement.

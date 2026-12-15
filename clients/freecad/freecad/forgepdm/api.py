@@ -507,6 +507,21 @@ class ForgePDMClient:
             "GET", "/api/v1/revisions/" + self._quote(revision_id) + "/checkout"
         )
 
+    def automatic_bom(self, revision_id):
+        try:
+            return self._json_request(
+                "GET", "/api/v1/revisions/" + self._quote(revision_id) + "/bom/automatic"
+            )
+        except ForgePDMError as error:
+            if error.status == 404 and str(error) == "Not Found":
+                return None
+            raise
+
+    def configure_automatic_bom(self, revision_id, settings):
+        return self._json_request(
+            "PUT", "/api/v1/revisions/" + self._quote(revision_id) + "/bom/automatic", settings
+        )
+
     def bom_snapshot(self, revision_id):
         return self._json_request(
             "GET", "/api/v1/revisions/" + self._quote(revision_id) + "/bom/snapshot"
@@ -625,6 +640,8 @@ class ForgePDMClient:
         patterned = []
         for ref, captured in zip(bound, links):
             ref["component_label"] = captured.get("component_label", ref["target_revision_id"])
+            if "policy_key" in captured:
+                ref["policy_key"] = captured["policy_key"]
             occurrences = captured.get("array_occurrences", ())
             if occurrences:
                 if pins_by_occurrence.get((ref["object_name"], ref["property_name"])) != tuple(
@@ -633,11 +650,37 @@ class ForgePDMClient:
                     raise WorkspaceError(
                         "Linear link array source differs from its uploaded pin; upload again"
                     )
-                patterned.extend(dict(ref, object_name=name) for name in occurrences)
+                for name in occurrences:
+                    row = dict(ref, object_name=name)
+                    if "array_keys" in captured:
+                        row["policy_key"] = captured["array_keys"][name]
+                    patterned.append(row)
         return {
             "references": bound + patterned + embedded + frame_references,
             "source_hash": current,
         }
+
+    def configure_cad_bom(self, path, revision_id, references, plan, lines, exclusions):
+        from . import workspace
+
+        prepared = self.prepare_cad_bom(path, revision_id, references)
+        if prepared["source_hash"] != plan["prepared"]["source_hash"]:
+            raise workspace.WorkspaceError("The assembly changed; prepare the BOM review again")
+        entry = workspace.binding(path, self.base_url)["entry"]
+        return self.configure_automatic_bom(
+            revision_id,
+            {
+                "enabled": True,
+                "version": plan["policy"]["version"],
+                "exclusions": exclusions,
+                "source_dataset_id": entry["dataset_id"],
+                "review": {
+                    "lines": lines,
+                    "expected_token": plan["snapshot"]["token"],
+                    "expected_checkout_id": plan["snapshot"]["checkout_id"],
+                },
+            },
+        )
 
     def synchronize_cad_bom(self, path, revision_id, references, source_hash, lines, snapshot):
         prepared = self.prepare_cad_bom(path, revision_id, references)
@@ -821,6 +864,8 @@ class ForgePDMClient:
             fields.append(("expected_baseline_json", json.dumps(operation["expected_baseline"])))
         if operation.get("references"):
             fields.append(("references_json", json.dumps(operation["references"], sort_keys=True)))
+        if "automatic_bom" in operation:
+            fields.append(("automatic_bom_json", json.dumps(operation["automatic_bom"])))
         suffix = (
             "checkin-native-with-references" if operation.get("references") else "checkin-native"
         )
@@ -867,12 +912,28 @@ class ForgePDMClient:
         return abandon(self, path, revision_id, item_id, actor_id)
 
     def checkin_part(
-        self, path, revision_id, item_id, actor_id, references=(), preview=None, drawings=None
+        self,
+        path,
+        revision_id,
+        item_id,
+        actor_id,
+        references=(),
+        preview=None,
+        drawings=None,
+        bom_candidate=None,
     ):
         from .part_checkin import checkin
 
         return checkin(
-            self, path, revision_id, item_id, actor_id, references, preview, drawings=drawings
+            self,
+            path,
+            revision_id,
+            item_id,
+            actor_id,
+            references,
+            preview,
+            drawings=drawings,
+            bom_candidate=bom_candidate,
         )
 
     def native_drawing_capabilities(self):
@@ -901,7 +962,15 @@ class ForgePDMClient:
         return resume(self, path, revision_id, item_id, actor_id, keep_checkout=True)
 
     def save_native_with_drawings(
-        self, path, revision_id, item_id, actor_id, references, preview, drawings
+        self,
+        path,
+        revision_id,
+        item_id,
+        actor_id,
+        references,
+        preview,
+        drawings,
+        bom_candidate=None,
     ):
         from .part_checkin import checkin
 
@@ -915,6 +984,7 @@ class ForgePDMClient:
             preview,
             keep_checkout=True,
             drawings=drawings,
+            bom_candidate=bom_candidate,
         )
 
     def download_file(self, file_id, destination, expected_hash=None, expected_size=None):

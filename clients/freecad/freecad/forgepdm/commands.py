@@ -438,6 +438,8 @@ def _refresh_automatic_balloons(document, *, allow_staging=False):
 
 
 def _upload_native(client, document, path, references):
+    from . import automatic_bom
+
     if cad.capture(document) != references:
         raise workspace.WorkspaceError(
             "CAD references changed while preparing the upload. Review/save the document before retrying."
@@ -446,11 +448,17 @@ def _upload_native(client, document, path, references):
     yield from _authorize_tree_labels(client, document)
     yield from _prepare_description(client, document, metadata)
     tree_labels.refresh(document)
+    automatic_bom.assign_array_ids(document)
     yield from _refresh_automatic_balloons(document)
     _save_document(document)
+    bom_candidate = yield from automatic_bom.prepare(client, document)
     drawings = yield from _prepare_automatic_drawings(client, document, references)
     preview = thumbnail_render.optional(document)
-    if drawings is not None or working_cache.is_cached(path, client.base_url):
+    if (
+        drawings is not None
+        or bom_candidate is not None
+        or working_cache.is_cached(path, client.base_url)
+    ):
         result = yield Request(
             "Publishing native CAD…",
             client.save_native_with_drawings,
@@ -463,6 +471,7 @@ def _upload_native(client, document, path, references):
                 preview,
                 drawings,
             ),
+            kwargs={"bom_candidate": bom_candidate} if bom_candidate is not None else {},
             mutates=True,
         )
         result = dict(
@@ -470,6 +479,7 @@ def _upload_native(client, document, path, references):
             local_changes_remain=result.get("local_changes_remain"),
             thumbnail_warning=result.get("thumbnail_warning"),
             drawings=result.get("drawings"),
+            automatic_bom=result.get("automatic_bom"),
         )
     else:
         result = yield Request(
@@ -1079,9 +1089,13 @@ class UploadCommand(Command):
                 mutates=True,
             )
             if recovered is not None:
+                from . import automatic_bom
+
+                message = automatic_bom.message(recovered.get("automatic_bom"))
                 information(
                     "ForgePDM",
-                    "The previous upload and its drawing PDFs were confirmed. Current local edits were preserved; your checkout is retained.",
+                    "The previous upload and its drawing PDFs were confirmed. Current local edits were preserved; your checkout is retained."
+                    + ("\n" + message if message else ""),
                 )
                 return
             yield from _editable(client, metadata)
@@ -1121,9 +1135,12 @@ class UploadCommand(Command):
                 RevisionLabel="A",
                 ServerUrl=client.base_url,
             )
-            from . import automatic_drawings
+            from . import automatic_bom, automatic_drawings
 
             automatic_drawings.initialize_new(document)
+            yield from automatic_bom.initialize(
+                __import__(__name__, fromlist=["*"]), client, document
+            )
             path = _register_cache_path(
                 client, document, workspace.binding(path, client.base_url, False)["root"]
             )
@@ -1134,13 +1151,19 @@ class UploadCommand(Command):
                 )
             )
         result = yield from _upload_native(client, document, path, references)
+        from . import automatic_bom
+
+        bom_message = automatic_bom.message(result.get("automatic_bom"))
         information(
             "ForgePDM",
-            "Uploaded CAD and {} drawing PDF(s). Your checkout is retained.".format(
-                len(result["drawings"]["pages"])
+            (
+                "Uploaded CAD and {} drawing PDF(s). Your checkout is retained.".format(
+                    len(result["drawings"]["pages"])
+                )
+                if result.get("drawings")
+                else "Uploaded the managed CAD snapshot and its exact references."
             )
-            if result.get("drawings")
-            else "Uploaded the managed CAD snapshot and its exact references.",
+            + ("\n" + bom_message if bom_message else ""),
         )
 
 
@@ -1283,6 +1306,11 @@ class CheckInCommand(Command):
                 )
                 recovered = None
             if recovered is not None:
+                from . import automatic_bom
+
+                message = automatic_bom.message(recovered.get("automatic_bom"))
+                if message:
+                    information("ForgePDM", message)
                 if recovered.get("thumbnail_warning"):
                     warning("ForgePDM", recovered["thumbnail_warning"])
                 tree_observer.revoke_revision(revision_id)
@@ -1318,8 +1346,12 @@ class CheckInCommand(Command):
         yield from _authorize_tree_labels(client, document)
         tree_labels.refresh(document)
         yield from _prepare_description(client, document, metadata)
+        from . import automatic_bom
+
+        automatic_bom.assign_array_ids(document)
         yield from _refresh_automatic_balloons(document)
         _save_document(document)
+        bom_candidate = yield from automatic_bom.prepare(client, document)
         drawings = yield from _prepare_automatic_drawings(client, document, references)
         preview = thumbnail_render.optional(document)
         result = yield Request(
@@ -1328,7 +1360,10 @@ class CheckInCommand(Command):
             else "Checking in verified CAD snapshot…",
             client.checkin_part,
             (path, revision_id, metadata.ItemId, actor_id, references, preview),
-            kwargs={"drawings": drawings} if drawings is not None else {},
+            kwargs={
+                **({"drawings": drawings} if drawings is not None else {}),
+                **({"bom_candidate": bom_candidate} if bom_candidate is not None else {}),
+            },
             mutates=True,
         )
         if result.get("thumbnail_warning") or preview is None:
@@ -1338,6 +1373,9 @@ class CheckInCommand(Command):
                 or "CAD checked in successfully; its preview is unavailable.",
             )
         tree_observer.revoke_revision(revision_id)
+        bom_message = automatic_bom.message(result.get("automatic_bom"))
+        if bom_message:
+            information("ForgePDM", bom_message)
         if result.get("local_changes_remain") or cad.document_modified(document):
             warning(
                 "ForgePDM",
@@ -2232,6 +2270,7 @@ class ShowBOMCommand(Command):
     needs_document = True
 
     def action(self):
+        from . import automatic_bom
         from .bom_ui import BOMDialog
 
         client = Session.require_client()
@@ -2246,14 +2285,20 @@ class ShowBOMCommand(Command):
             if Session.client is not client:
                 raise RuntimeError("Session changed; reopen BOM / Mass")
             _guard_document(name, revision_id)
+            if hasattr(client, "automatic_bom"):
+                report["automatic_bom"] = yield Request(
+                    "Loading automatic BOM settings…", client.automatic_bom, (revision_id,)
+                )
             return report
 
-        def prepare():
+        def prepare(configure=False):
             current = _guard_document(name, revision_id)
             if cad.document_modified(current):
                 raise RuntimeError("Save/upload the assembly before updating its BOM")
             references, path = (
-                cad.capture_bom(current, include_linear_arrays=True),
+                automatic_bom.capture(current)
+                if configure
+                else cad.capture_bom(current, include_linear_arrays=True),
                 current.FileName,
             )
             prepared = yield Request(
@@ -2289,7 +2334,52 @@ class ShowBOMCommand(Command):
                 cancellable=False,
             )
 
-        dialog = BOMDialog(_main_window(), metadata.ItemNumber, client, load, prepare, apply)
+        def configure(plan, proposal, exclusions):
+            current = _guard_document(name, revision_id)
+            if (
+                Session.client is not client
+                or cad.document_modified(current)
+                or current.FileName != plan["path"]
+                or automatic_bom.capture(current) != plan["references"]
+            ):
+                raise RuntimeError("CAD or session changed during review; prepare again")
+            yield Request(
+                "Saving automatic BOM settings…",
+                client.configure_cad_bom,
+                (
+                    plan["path"],
+                    revision_id,
+                    plan["references"],
+                    plan,
+                    [line.as_payload() for line in proposal],
+                    exclusions,
+                ),
+                mutates=True,
+                cancellable=False,
+            )
+
+        def disable(policy):
+            if Session.client is not client:
+                raise RuntimeError("Session changed; reopen BOM / Mass")
+            _guard_document(name, revision_id)
+            yield Request(
+                "Disabling automatic BOM updates…",
+                client.configure_automatic_bom,
+                (revision_id, {"enabled": False, "version": policy["version"]}),
+                mutates=True,
+                cancellable=False,
+            )
+
+        dialog = BOMDialog(
+            _main_window(),
+            metadata.ItemNumber,
+            client,
+            load,
+            prepare,
+            apply,
+            configure=configure,
+            disable=disable,
+        )
         execute_dialog(dialog)
         # Keep the command a workflow without blocking any HTTP calls on the GUI thread.
         yield from ()
@@ -3959,13 +4049,19 @@ class UploadAssemblyGraphCommand(Command):
                 raise workspace.WorkspaceError(
                     "Native references differ from the reviewed publication graph"
                 )
+            from . import automatic_bom
+
+            bom_candidate = yield from automatic_bom.prepare(client, doc)
             drawings = yield from _prepare_automatic_drawings(client, doc, refs)
             preview = thumbnail_render.optional(doc)
             yield Request(
                 "Publishing " + plan["nodes"][path]["identity"]["item_number"] + "…",
                 managed_session.publish_step,
                 (client, plan, path, refs, preview),
-                kwargs={"drawings": drawings} if drawings is not None else {},
+                kwargs={
+                    **({"drawings": drawings} if drawings is not None else {}),
+                    **({"bom_candidate": bom_candidate} if bom_candidate is not None else {}),
+                },
                 mutates=True,
                 cancellable=False,
             )

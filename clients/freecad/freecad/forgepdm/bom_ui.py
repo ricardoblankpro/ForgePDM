@@ -1,6 +1,6 @@
 """Persistent BOM viewer with asynchronous requests and one combined CAD review."""
 
-from . import bom
+from . import automatic_bom, bom
 from .assembly_mass import summary
 from .jobs import Request, WorkflowJob
 from .mass_display import format_mass
@@ -8,7 +8,9 @@ from .ui import QtCore, QtWidgets
 
 
 class BOMDialog(QtWidgets.QDialog):
-    def __init__(self, parent, number, client, load, prepare, apply):
+    def __init__(
+        self, parent, number, client, load, prepare, apply, *, configure=None, disable=None
+    ):
         super().__init__(parent)
         self.setWindowTitle("ForgePDM BOM / Mass — " + number)
         self.resize(900, 700)
@@ -16,6 +18,8 @@ class BOMDialog(QtWidgets.QDialog):
         self.prepare_workflow, self.apply_workflow = prepare, apply
         self.job = self.notice_job = None
         self.plan = None
+        self.configure_workflow, self.disable_workflow = configure, disable
+        self.policy = None
         self.lines = []
         self.report = None
         self.retired_notices = []
@@ -57,6 +61,10 @@ class BOMDialog(QtWidgets.QDialog):
         self.status = QtWidgets.QLabel("Loading published BOM…")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
+        self.automatic_status = QtWidgets.QLabel()
+        self.automatic_status.setWordWrap(True)
+        self.automatic_status.hide()
+        layout.addWidget(self.automatic_status)
         self.review = QtWidgets.QGroupBox("CAD proposal — replaces the direct engineering BOM")
         review_layout = QtWidgets.QVBoxLayout(self.review)
         explanation = QtWidgets.QLabel(
@@ -85,6 +93,14 @@ class BOMDialog(QtWidgets.QDialog):
         self.update_button = QtWidgets.QPushButton("Update from CAD")
         self.update_button.clicked.connect(self.prepare)
         row.addWidget(self.update_button)
+        self.configure_button = QtWidgets.QPushButton("Automatic BOM…")
+        self.configure_button.clicked.connect(lambda: self.prepare(configure=True))
+        self.configure_button.hide()
+        row.addWidget(self.configure_button)
+        self.disable_button = QtWidgets.QPushButton("Use Manual BOM")
+        self.disable_button.clicked.connect(self.disable)
+        self.disable_button.hide()
+        row.addWidget(self.disable_button)
         self.refresh_button = QtWidgets.QPushButton("Refresh published BOM")
         self.refresh_button.clicked.connect(self.reload)
         row.addWidget(self.refresh_button)
@@ -103,6 +119,8 @@ class BOMDialog(QtWidgets.QDialog):
             finished(result)
 
         self.update_button.setEnabled(False)
+        self.configure_button.setEnabled(False)
+        self.disable_button.setEnabled(False)
         self.refresh_button.setEnabled(False)
         self.apply_button.setEnabled(False)
         self.view.setEnabled(False)
@@ -126,6 +144,8 @@ class BOMDialog(QtWidgets.QDialog):
             if self.job.done:
                 job, self.job = self.job, None
                 self.update_button.setEnabled(True)
+                self.configure_button.setEnabled(True)
+                self.disable_button.setEnabled(True)
                 self.refresh_button.setEnabled(True)
                 self.view.setEnabled(True)
                 if job.error:
@@ -164,6 +184,18 @@ class BOMDialog(QtWidgets.QDialog):
         if getattr(self.client, "description_language", None) != self.description_language:
             return
         self.report = result
+        self.policy = result.get("automatic_bom")
+        self.configure_button.setVisible(
+            self.policy is not None and self.configure_workflow is not None
+        )
+        self.disable_button.setVisible(
+            bool(self.policy and self.policy["enabled"] and self.disable_workflow)
+        )
+        self.automatic_status.setVisible(self.policy is not None)
+        if self.policy is not None:
+            mode = "Automatic BOM enabled." if self.policy["enabled"] else "Manual BOM."
+            result_text = automatic_bom.message(self.policy.get("result"))
+            self.automatic_status.setText(" ".join(filter(None, (mode, result_text))))
         self.lines = result["views"]["indented"]
         self.mass.setText(summary(result["mass"]))
         self.updates = {}
@@ -238,14 +270,34 @@ class BOMDialog(QtWidgets.QDialog):
         )
         self.tree.setToolTip("")
 
-    def prepare(self):
+    def disable(self):
+        def update():
+            yield from self.disable_workflow(self.policy)
+            return (yield from self.load_workflow())
+
+        self.plan = None
+        self.review.hide()
+        self.start(update(), self.loaded)
+
+    def prepare(self, *, configure=False):
         self.plan = None
         self.review.hide()
         self.status.setText("Verifying saved/uploaded CAD and checkout…")
-        self.start(self.prepare_workflow(), self.prepared)
+        configure = configure or bool(self.policy and self.policy["enabled"])
+
+        def prepared(plan):
+            if configure:
+                plan["policy"] = self.policy
+            self.prepared(plan)
+
+        workflow = self.prepare_workflow(True) if configure else self.prepare_workflow()
+        self.start(workflow, prepared)
 
     def prepared(self, plan):
         self.plan = plan
+        policy = plan.get("policy")
+        exclusions = set(policy["exclusions"]) if policy else set()
+        self.apply_button.setText("Save Automatic BOM" if policy else "Apply BOM changes")
         self.review.setEnabled(True)
         content = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(content)
@@ -256,13 +308,13 @@ class BOMDialog(QtWidgets.QDialog):
                     ref["object_name"], ref.get("component_label", ref["target_revision_id"])
                 )
             )
-            check.setChecked(True)
+            check.setChecked(ref.get("policy_key") not in exclusions)
             check.toggled.connect(self.recalculate)
             layout.addWidget(check)
             self.checks.append((check, ref))
         self.scroll.setWidget(content)
-        self.choose.setChecked(False)
-        self.scroll.hide()
+        self.choose.setChecked(policy is not None)
+        self.scroll.setVisible(policy is not None)
         self.review.show()
         self.recalculate()
 
@@ -312,13 +364,22 @@ class BOMDialog(QtWidgets.QDialog):
             if unchanged
             else "Review the proposed replacement. Exact revision pins are preserved."
         )
-        self.apply_button.setEnabled(not unchanged)
+        if self.plan.get("policy"):
+            self.status.setText("Review and save the rules for future automatic BOM updates.")
+        self.apply_button.setEnabled(not unchanged or bool(self.plan.get("policy")))
 
     def apply(self):
         unchanged, destructive = bom.replacement_status(
             self.plan["snapshot"]["lines"], self.proposal
         )
-        if unchanged:
+        configuring = self.plan.get("policy") is not None
+        if unchanged and not configuring:
+            return
+        keys = [ref.get("policy_key", "") for check, ref in self.checks if not check.isChecked()]
+        if configuring and any(not key or key.startswith("untracked:") for key in keys):
+            self.status.setText(
+                "Save and upload CAD to assign stable identities before excluding these occurrences."
+            )
             return
         if destructive:
             answer = QtWidgets.QMessageBox.question(
@@ -334,14 +395,21 @@ class BOMDialog(QtWidgets.QDialog):
         self.status.setText("Applying reviewed BOM changes…")
 
         def update():
-            yield from self.apply_workflow(self.plan, self.proposal)
+            if configuring:
+                yield from self.configure_workflow(self.plan, self.proposal, keys)
+            else:
+                yield from self.apply_workflow(self.plan, self.proposal)
             return (yield from self.load_workflow())
 
         def finished(result):
             self.plan = None
             self.review.hide()
             self.loaded(result)
-            self.status.setText("BOM changes applied. Published BOM and mass refreshed.")
+            self.status.setText(
+                "Automatic BOM settings saved."
+                if configuring
+                else "BOM changes applied. Published BOM and mass refreshed."
+            )
 
         self.start(update(), finished)
 

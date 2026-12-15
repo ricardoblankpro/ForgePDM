@@ -480,6 +480,19 @@ CREATE TABLE file_model_previews (
 );
 """,
     ),
+    (
+        24,
+        """
+CREATE TABLE revision_automatic_bom (
+ revision_id TEXT PRIMARY KEY REFERENCES item_revisions(id),
+ version INTEGER NOT NULL, enabled INTEGER NOT NULL, exclusions_json TEXT NOT NULL,
+ accepted_token TEXT NOT NULL
+);
+CREATE TABLE dataset_automatic_bom (
+ dataset_id TEXT PRIMARY KEY REFERENCES datasets(id), result_json TEXT NOT NULL
+);
+""",
+    ),
 )
 
 

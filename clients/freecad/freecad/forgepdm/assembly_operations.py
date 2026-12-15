@@ -207,6 +207,11 @@ def publish(c, client, document, checkin):
         for doc in cad.dependency_documents(document):
             if doc.FileName in dirty:
                 c.tree_observer.allow_edit(doc, rows[doc.FileName]["lease"], client, c.Session.user)
+                if getattr(doc.getObject("ForgePDM_Metadata"), "ItemNumber", "").startswith("A"):
+                    from . import automatic_bom
+
+                    c.tree_labels.refresh(doc)
+                    automatic_bom.assign_array_ids(doc)
                 c._save_document(doc)
         nodes = cad.capture_graph(document)
         plan = yield Request(
@@ -235,10 +240,23 @@ def publish(c, client, document, checkin):
     finally:
         c.FreeCAD.setActiveDocument(document.Name)
     graph.acknowledge_graph(plan)
-    c.information("ForgePDM", "Assembly operation completed.")
+    from . import automatic_bom
+
+    messages = [
+        "{} — {}".format(plan["nodes"][path]["identity"]["item_number"], message)
+        for path in plan["order"]
+        if (
+            message := automatic_bom.message(
+                (plan["steps"][path].get("result") or {}).get("automatic_bom")
+            )
+        )
+    ]
+    c.information("ForgePDM", "\n".join(["Assembly operation completed.", *messages]))
 
 
 def publish_node(c, client, plan, path):
+    from . import automatic_bom
+
     step = plan["steps"][path]
     node = plan["nodes"][path]
     rid = node["identity"]["revision_id"]
@@ -298,14 +316,21 @@ def publish_node(c, client, plan, path):
                 else:
                     yield from c._authorize_tree_labels(client, doc, allow_staging=True)
                     yield from c._refresh_automatic_balloons(doc, allow_staging=True)
+                    if getattr(doc.getObject("ForgePDM_Metadata"), "ItemNumber", "").startswith(
+                        "A"
+                    ):
+                        c.tree_labels.refresh(doc)
+                        automatic_bom.assign_array_ids(doc)
                     c._save_document(doc)
                     refs = cad.capture(doc)
+                    candidate = yield from automatic_bom.prepare(client, doc)
                     drawings = yield from c._prepare_automatic_drawings(client, doc, refs)
                     preview = c.thumbnail_render.optional(doc)
                     yield Request(
                         "Publishing " + node["identity"]["item_number"] + "…",
                         graph.publish_step,
                         (client, plan, path, refs, preview, drawings),
+                        kwargs={"bom_candidate": candidate} if candidate is not None else {},
                         mutates=True,
                         cancellable=False,
                     )

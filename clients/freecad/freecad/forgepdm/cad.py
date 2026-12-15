@@ -409,6 +409,7 @@ def capture_bom(
     *,
     allow_modified_components=False,
     include_linear_arrays=False,
+    publication_frame=None,
 ):
     """Capture candidate direct occurrences; internal links resolve to external pins.
 
@@ -423,9 +424,24 @@ def capture_bom(
 
     from . import frameforge
 
-    frame_references, frame_ignored = frameforge.capture_bom(
-        document, allow_incomplete=allow_incomplete
-    )
+    if publication_frame is None:
+        frame_references, frame_ignored = frameforge.capture_bom(
+            document, allow_incomplete=allow_incomplete
+        )
+    else:
+        authoring = frameforge.inspect(document)
+        frame_references = [
+            dict(
+                object_name=row["object_name"],
+                property_name="PDMFrameIdentity",
+                occurrence_id=row["occurrence_id"],
+            )
+            for member in publication_frame
+            for row in member["occurrences"]
+        ]
+        frame_ignored = set(authoring["authoring"]) | {
+            row["object_name"] for row in authoring["members"]
+        }
     internal = insertion.internal_names(document, validate=not allow_incomplete)
     ignored, assembly_components, array_occurrences = _builtin_bom_context(
         document,

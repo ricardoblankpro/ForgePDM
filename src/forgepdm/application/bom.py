@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from uuid import uuid4
@@ -56,6 +57,7 @@ class BOMService:
         *,
         expected_token=None,
         expected_checkout_id=None,
+        connection=None,
     ) -> list[dict]:
         prepared: list[tuple[str, Decimal, int]] = []
         positions: set[int] = set()
@@ -74,7 +76,8 @@ class BOMService:
             prepared.append((component_revision_id, quantity, position))
 
         now = datetime.now(UTC)
-        with self.database.transaction() as connection:
+        transaction = self.database.transaction() if connection is None else nullcontext(connection)
+        with transaction as connection:
             self.authorization.require_edit_revision(user, parent_revision_id, connection)
             checkout = self.revisions.require_checkout_owner(user, parent_revision_id, connection)
             if expected_checkout_id is not None and checkout.id != expected_checkout_id:

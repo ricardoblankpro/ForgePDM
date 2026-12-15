@@ -8,9 +8,9 @@ documents, sessions, checkouts or installed versions.
 
 ## Delivery
 
-- Addon: **0.38.2**
-- Backend package: **0.8.1**
-- Database schema: **23**
+- Addon: **0.39.1**
+- Backend package: **0.9.0**
+- Database schema: **24**
 
 These versions are independent. The backend is AGPL-3.0-or-later and the
 Workbench LGPL-2.1-or-later. Licensing, maintainer contact and public Addon Index
@@ -27,7 +27,7 @@ the monorepo root is not an installable Addon Manager source.
 | Descriptions and mass | One revision description; manual or M-assigned P text, manual A/M/generic S text and structured Fasteners text. Frozen physical material/density and P/S mass evidence feed revision-pinned assembly rollups. See [materials](docs/user/materials.md). |
 | Languages | Reviewed English/pt-BR descriptions, original fallback, Unicode search, local Fasteners proposals and independent translation approval/history. See [languages](docs/user/localization.md). |
 | FrameForge | Editable A master, derived finished-member P snapshots, automatic grouping before numbering, Keep separate, explicit divergence review and atomic master/member publication. See [frames](docs/user/frameforge.md). |
-| BOMs and drawings | Shared Direct/Indented/Flattened reports, explicit reviewed engineering BOM replacement, frozen customizable TechDraw tables, linked balloons and source-pinned manual/automatic PDFs. See [BOMs](docs/user/bom.md) and [drawings](docs/user/drawings.md). |
+| BOMs and drawings | Shared Direct/Indented/Flattened reports, optional BOM updates on CAD publication, reviewed manual replacement, frozen customizable TechDraw tables, linked balloons and source-pinned manual/automatic PDFs. See [BOMs](docs/user/bom.md) and [drawings](docs/user/drawings.md). |
 | Browsing | Persistent FreeCAD browser, Recent/Favorites/My Checkouts, contextual native status/descriptions, web catalog/administration and exact-source thumbnails/3D previews. See [web](docs/user/web.md) and [3D inspection](docs/user/web-3d.md). |
 | Recovery | Durable native/revision/graph/PDF intents, immutable history, online matched SQLite/blob backups, new-directory restore and Linux backup/drill timers. See [server recovery](docs/operations/server.md#recovery) and [backups](docs/operations/backups.md). |
 
@@ -42,8 +42,9 @@ the monorepo root is not an installable Addon Manager source.
   A graph publishes child-first through several transactions; a frame publication
   commits its master/members/configured PDFs together. Recover interrupted intent
   before preparing another operation.
-- Publishing CAD does not synchronize the engineering BOM. Drawing tables remain
-  frozen until explicitly updated. Existing P-numbers never merge automatically;
+- CAD publication synchronizes the engineering BOM when enabled for the revision.
+  A BOM review failure preserves the prior BOM while publishing the CAD. Drawing
+  tables remain frozen until explicitly updated. Existing P-numbers never merge automatically;
   automatic identical-member reuse is limited to the same frame.
 - Preserve engineering documents, unsaved edits, sessions, workspace recovery
   bundles and database/blob data during development and installation. Never infer
@@ -51,11 +52,27 @@ the monorepo root is not an installable Addon Manager source.
 
 ## Latest verification
 
-Addon **0.38.2** keeps **Insert into Assembly** and **Open** in the browser
+Addon **0.39.1** keeps **Insert into Assembly** and **Open** in the browser
 footer. The dock close control hides the browser, and checkout commands are in
-the **ForgePDM → Documents** menu. **Uploaded CAD** selects the preview.
-All **956 addon tests with real Qt** passed, along with repository documentation,
-lint, manifest and archive checks.
+the **ForgePDM → Documents** menu. **Uploaded CAD** selects the preview for the
+selected revision. The addon is installed in **v26-3 and v1-1**. The running
+FreeCAD **26.3.0 / Qt 6.11.3**
+session verified the footer buttons, dock close/reopen, retained browser
+selection and login, and the open document's saved hash and modified flag.
+
+The current checkout passes **648 backend**, **957 addon with real Qt**, and
+**23 web** tests, along with lint, formatting, documentation, manifest and
+addon archive checks.
+
+Addon **0.39.0** and backend **0.9.0** support per-revision automatic BOMs on
+CAD publication. A review failure records a status on the new CAD dataset and
+retains the prior BOM. The preference for newly registered assemblies defaults to
+off in a fresh profile. Native FreeCAD **26.3.0** exercised ordinary and bulk publication,
+remembered array-source exclusion, and FrameForge recovery. Migration from
+schema 23 passed on a verified copy of the workstation database. The addon is
+installed in both local profiles and reloaded in the live session. See the
+[BOM guide](docs/user/bom.md#automatic-updates-on-publication) and
+[validation evidence](docs/validation/automatic-bom-2026-12-13.json).
 
 Addon **0.38.1** recognizes built-in Assembly rigid-group joints as constraints
 during **BOM / Mass → Update from CAD**. It includes unsuppressed instances of

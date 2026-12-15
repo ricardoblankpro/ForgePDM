@@ -578,7 +578,10 @@ def workflow(c, document, *, keep_checkout, force_review=False, graph_checkout=N
     if not (yield from c._associate_fasteners(client, document)):
         return None
     yield from c._prepare_description(client, document, meta)
+    from . import automatic_bom
+
     c.tree_labels.refresh(document)
+    automatic_bom.assign_array_ids(document)
     yield from c._refresh_automatic_balloons(
         document, **({"allow_staging": True} if graph_checkout else {})
     )
@@ -651,6 +654,7 @@ def workflow(c, document, *, keep_checkout, force_review=False, graph_checkout=N
             fabrication=row,
             volume_mm3=row["finished_volume_mm3"],
         )
+    bom_candidate = yield from automatic_bom.prepare(client, document, selected)
     references = cad.capture(document)
     bound = yield Request(
         "Freezing external frame reference pins…", ws.bind_references, (client, references)
@@ -691,6 +695,8 @@ def workflow(c, document, *, keep_checkout, force_review=False, graph_checkout=N
         references=[{k: v for k, v in row.items() if k != "target_path"} for row in bound],
         drawing_pages=drawing_pages,
     )
+    if bom_candidate is not None:
+        intent["automatic_bom"] = automatic_bom.for_snapshot(bom_candidate, source_hash)
     # Optional derivatives are frozen beside the exact frame bundle for replay.
     from . import model_preview
     import json
@@ -734,8 +740,10 @@ def workflow(c, document, *, keep_checkout, force_review=False, graph_checkout=N
         c.tree_observer.revoke_revision(rid)
     c.information(
         "ForgePDM",
-        "Frame and {} fabricated member part(s) published. Review engineering BOM synchronization separately.".format(
-            len(selected)
+        "Frame and {} fabricated member part(s) published. ".format(len(selected))
+        + (
+            automatic_bom.message(result["frame"].get("automatic_bom"))
+            or "Review engineering BOM synchronization separately."
         ),
     )
     return result

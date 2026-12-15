@@ -81,6 +81,10 @@ def save_report_view(value):
     _parameters().SetString("DefaultBOMReportView", value)
 
 
+def automatic_bom_default():
+    return _parameters().GetBool("AutomaticBOMDefault", False)
+
+
 def automatic_pdf_default():
     return _parameters().GetBool("AutomaticDrawingPDFsDefault", True)
 

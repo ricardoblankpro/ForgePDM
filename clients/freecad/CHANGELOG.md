@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.39.1 — 2026-12-14
+
+- Include the FreeCAD browser simplification from 0.38.2.
+
+## 0.39.0
+
+- Add optional revision-managed automatic engineering BOM synchronization on CAD publication, with reusable occurrence exclusions and a published review status. Requires backend 0.9.0 for automatic updates.
+
 ## 0.38.2 — 2026-12-14
 
 - Simplify the FreeCAD browser footer to Insert into Assembly and Open. Remove Open As Saved. Checkout actions are available in the ForgePDM Documents menu, and the dock close control hides the browser.

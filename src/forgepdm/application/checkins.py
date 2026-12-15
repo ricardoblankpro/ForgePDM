@@ -7,8 +7,9 @@ from contextlib import ExitStack
 from uuid import UUID, uuid4
 from zipfile import BadZipFile, ZipFile
 
-from forgepdm.application import native_baseline
+from forgepdm.application import automatic_bom, native_baseline
 from forgepdm.application import revisions as revision_clock
+from forgepdm.application.bom import BOMService
 from forgepdm.application.datasets import _media_type, _safe_filename
 from forgepdm.application.descriptions import persist_native_description, read_native_description
 from forgepdm.application.drawings import (
@@ -85,6 +86,8 @@ class CheckInService:
         drawing_pages=None,
         drawing_source=None,
         expected_baseline=None,
+        bom_candidate=None,
+        frame_bom_members=(),
     ):
         operation_id = str(UUID(operation_id))
         revision_id = str(UUID(revision_id))
@@ -112,6 +115,8 @@ class CheckInService:
         }
         if expected_baseline is not None:
             intent["expected_baseline"] = native_baseline.normalize(expected_baseline)
+        if bom_candidate is not None:
+            intent["automatic_bom"] = bom_candidate
         if references:
             intent["references"] = references
         if keep_checkout:
@@ -257,6 +262,16 @@ class CheckInService:
                     drawing_result = drawing_service.record(
                         connection, user, revision_id, drawing_intent, *assets, now
                     )
+                bom_result = automatic_bom.publish(
+                    BOMService(self.database, self.authorization, self.revisions),
+                    connection,
+                    user,
+                    revision_id,
+                    dataset_id,
+                    references,
+                    bom_candidate,
+                    frame_bom_members,
+                )
                 if not keep_checkout:
                     connection.execute(
                         "UPDATE checkouts SET released_at=?,release_reason='checked in',version=version+1 WHERE id=?",
@@ -320,6 +335,8 @@ class CheckInService:
                         ],
                     },
                 }
+                if bom_result is not None:
+                    result["automatic_bom"] = bom_result
                 if drawing_result is not None:
                     result["drawings"] = drawing_result
                 connection.execute(

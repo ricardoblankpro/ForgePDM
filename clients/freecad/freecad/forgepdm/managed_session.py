@@ -355,7 +355,7 @@ def recover_step(client, plan, path):
     return _record_published_step(client, plan, path, result, operation.get("references", []))
 
 
-def publish_step(client, plan, path, refs, preview=None, drawings=None):
+def publish_step(client, plan, path, refs, preview=None, drawings=None, bom_candidate=None):
     from . import part_checkin
 
     recovered = recover_step(client, plan, path)
@@ -384,6 +384,7 @@ def publish_step(client, plan, path, refs, preview=None, drawings=None):
             else {}
         ),
         **({"drawings": drawings} if drawings is not None else {}),
+        **({"bom_candidate": bom_candidate} if bom_candidate is not None else {}),
     )
     value = ws.binding(step["working_path"], client.base_url, False)
     operation = part_checkin._load(

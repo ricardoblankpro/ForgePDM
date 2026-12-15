@@ -24,6 +24,7 @@ from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
+from forgepdm.application import automatic_bom
 from forgepdm.application.auth import AuthenticationError, AuthService
 from forgepdm.application.authorization import AuthorizationService
 from forgepdm.application.bom import BOMService
@@ -543,6 +544,7 @@ def atomic_native_checkin(
     byte_size: int = Form(..., gt=0),
     change_note: str = Form(default="", max_length=2000),
     references_json: str = Form(default="[]", max_length=10_000_000),
+    automatic_bom_json: str | None = Form(default=None, max_length=5_000_000),
     user: User = Depends(current_user),
 ):
     try:
@@ -566,6 +568,7 @@ def atomic_native_checkin(
             change_note=change_note,
             references=references,
             keep_checkout=request.url.path.endswith("/save-native-with-references"),
+            bom_candidate=json.loads(automatic_bom_json) if automatic_bom_json else None,
         )
     except NotFound as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
@@ -794,6 +797,76 @@ def replace_bom(
         raise HTTPException(status_code=409, detail=str(error)) from error
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+class AutomaticBOMRequest(BaseModel):
+    enabled: bool
+    version: int = Field(ge=0)
+    exclusions: list[str] = Field(default_factory=list, max_length=10000)
+    review: SynchronizeBOMRequest | None = None
+    source_dataset_id: UUID | None = None
+    initialize: bool = False
+
+
+@router.get("/revisions/{revision_id}/bom/automatic")
+def get_automatic_bom(
+    revision_id: UUID,
+    user: User = Depends(current_user),
+    bom: BOMService = Depends(get_bom_service),
+):
+    try:
+        with bom.database.connection() as connection:
+            bom.authorization.require_read_revision(user, str(revision_id), connection)
+            return automatic_bom.read(connection, str(revision_id))
+    except NotFound as error:
+        raise HTTPException(404, str(error)) from error
+    except Forbidden as error:
+        raise HTTPException(403, str(error)) from error
+
+
+@router.put("/revisions/{revision_id}/bom/automatic")
+def set_automatic_bom(
+    revision_id: UUID,
+    payload: AutomaticBOMRequest,
+    user: User = Depends(current_user),
+    bom: BOMService = Depends(get_bom_service),
+):
+    review = payload.review
+    try:
+        if len(set(payload.exclusions)) != len(payload.exclusions) or any(
+            not key or len(key) > 180 for key in payload.exclusions
+        ):
+            raise ValueError("Invalid automatic BOM exclusions")
+        return automatic_bom.configure(
+            bom,
+            user,
+            str(revision_id),
+            enabled=payload.enabled,
+            version=payload.version,
+            exclusions=payload.exclusions,
+            initialize=payload.initialize,
+            source_dataset_id=str(payload.source_dataset_id) if payload.source_dataset_id else None,
+            snapshot={
+                "expected_checkout_id": str(review.expected_checkout_id),
+                "expected_token": review.expected_token,
+            }
+            if review
+            else None,
+            lines=[
+                dict(line.model_dump(), component_revision_id=str(line.component_revision_id))
+                for line in review.lines
+            ]
+            if review
+            else None,
+        )
+    except NotFound as error:
+        raise HTTPException(404, str(error)) from error
+    except Forbidden as error:
+        raise HTTPException(403, str(error)) from error
+    except Conflict as error:
+        raise HTTPException(409, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
 
 
 @router.get("/revisions/{revision_id}/bom/snapshot")

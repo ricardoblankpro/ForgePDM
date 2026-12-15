@@ -77,3 +77,15 @@ selectable. The native dependency graph still records the single external
 source link, and publishing a BOM still uses the existing reviewed transaction.
 See the [FreeCAD linear link array implementation](https://github.com/FreeCAD/FreeCAD/blob/main/src/Mod/Part/App/LinkArrayLinear.cpp)
 for native placement generation and instance suppression.
+
+
+## Automatic CAD-managed BOMs (addon 0.39.0)
+
+Explicitly enabled revisions supersede the recurring review requirement. The
+server stores the reviewed occurrence exclusions and accepted BOM token by
+revision. Native publication carries frozen occurrence evidence with its replay
+intent and resolves component pins against the new CAD manifest. Within the
+publication transaction, a savepoint isolates BOM validation and replacement
+from CAD publication. A BOM review failure preserves the previous engineering
+lines and records the outcome with the new dataset and receipt. Checkout release
+and native publication recovery follow their existing contracts.

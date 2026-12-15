@@ -107,10 +107,10 @@ when an older server cannot accept a preview.
    manifest and evidence, then releases the checkout. When [automatic drawing
    PDFs](drawings.md#publish-pdfs-automatically-with-cad) are enabled, CAD and all
    pages are stored together before checkout is released. Check In does not prompt
-   for a change note; an omitted note preserves the revision note.
+   for a change note. An omitted note preserves the revision note. For assemblies,
+   see [BOM updates on publication](bom.md#automatic-updates-on-publication).
 5. **Release Current Revision** makes a checked-in Working revision immutable. An assembly's
-   direct components must already be Released. Upload/check-in does not
-   synchronize the engineering BOM; use [BOM review](bom.md) separately.
+   direct components must already be Released.
 
 A failed response may leave a durable operation journal. Retry the command to
 recover the original result before starting a new intent. Newer unsaved changes
@@ -235,7 +235,7 @@ Open **Edit → Preferences → ForgePDM**:
 
 - **Connection & account:** server URL, remembered username and timeout apply at the next login. Sign in to edit this account/server's workspace folder and description language (Original, English or Portuguese). Workspace changes do not move existing files. Language is loaded at login without opening the browser; browser language selection edits the same saved choice. Reopen Preferences if the account changes while it is open.
 - **BOM formatting:** select the starting report view (initially Indented), a saved drawing BOM preset (initially built-in Direct), and number formatting. These defaults apply to newly opened reports/new tables. Existing drawing tables keep their stored layout, number format and language. Missing/invalid preferred presets fall back visibly to built-in Direct; use Drawing BOM to save layouts.
-- **Publication:** automatic drawing PDFs default on for newly registered native documents. The document's **Automatic Drawing PDFs** command overrides this choice. Existing documents and revision copies retain their previous setting; checkout does not generate PDFs. PDF validation and atomic publication still apply.
+- **Publication:** optionally enable automatic [BOM updates](bom.md#automatic-updates-on-publication) for newly registered assemblies. Automatic drawing PDFs default on for newly registered native documents. The document's **Automatic Drawing PDFs** command overrides this choice. Existing documents and revision copies retain their previous setting; checkout does not generate PDFs. PDF validation and atomic publication still apply.
 - **3D previews:** enable or disable interactive previews for future Upload / Check In operations. See [web 3D inspection](web-3d.md); existing snapshots are not backfilled.
 
 Preferences are local to this FreeCAD installation. Passwords and bearer tokens are never stored in them. Language selects descriptions, not interface translation; missing translations retain the original text. Saved drawing tables change language only through an explicit update.

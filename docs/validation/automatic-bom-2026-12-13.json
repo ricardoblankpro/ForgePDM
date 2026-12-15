@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-13",
+  "addon": "0.39.0",
+  "backend": "0.9.0",
+  "schema": 24,
+  "native_runtime": {"freecad": "26.3.0", "qt": "6.11.3"},
+  "disposable_native_checks": [
+    "Upload counted five native linear array instances and their independent source and retained checkout.",
+    "Check In used the remembered source exclusion after the array count changed and released checkout.",
+    "Upload All and Check In All published CAD while preserving manually edited BOM lines and their IDs. The result recorded the reason for review and each operation followed its expected lease behavior.",
+    "Nested FrameForge Upload All recovered from a lost response and counted final fabricated-member revision pins with their individual quantities."
+  ],
+  "tests": {
+    "backend_suite": 647,
+    "additional_revision_inheritance_regression": "passed separately",
+    "addon_with_qt": 959,
+    "web": 23,
+    "lint_documentation_manifest_archive": "passed"
+  },
+  "installation": {
+    "database": "Schema-23 online backup verified and migrated on a disposable copy before upgrading the running backend. Item, revision, dataset, BOM and checkout counts and integrity checks matched after the test migration.",
+    "profiles": ["v26-3", "v1-1"],
+    "archive_sha256": "37c325db6a68978f1de1b5ec13bae64439ec8594103732a19abd9553f148f7e2",
+    "live": "Reloaded addon 0.39.0 and verified the automatic BOM preference, the authenticated backend 0.9.0 policy route and three open documents with matching saved hashes and modification flags. Existing assembly policy stayed manual."
+  }
+}
