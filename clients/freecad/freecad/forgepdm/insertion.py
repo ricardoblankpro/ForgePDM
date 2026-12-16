@@ -126,7 +126,7 @@ def member_placement(original):
 
 
 def source_members(document):
-    from . import frameforge
+    from . import cad, frameforge
 
     report = frameforge.inspect(document)
     if report["members"]:
@@ -136,6 +136,7 @@ def source_members(document):
             obj
             for obj in document.Objects
             if obj.TypeId == "App::Link"
+            and not cad.is_varset_link(obj)
             and obj.Name not in report["authoring"]
             and getattr(getattr(obj, "LinkedObject", None), "Document", document) is not document
         ]

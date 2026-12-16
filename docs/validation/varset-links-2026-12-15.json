@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-15",
+  "addon": "0.39.2",
+  "backend": "0.9.0",
+  "schema": 24,
+  "native_runtime": {"freecad": "26.3.0", "qt": "6.11.3"},
+  "native_http_checks": [
+    "Upload All pins the same managed VarSet owner from the assembly and a second part, using its exact revision, native dataset, file and object.",
+    "Automatic BOM counts each physical part once. The parameter link receives no occurrence identity or label.",
+    "A recomputed owner with unsaved changes is blocked from direct dependent publication.",
+    "Check In All republishes the changed parts and assembly in dependency order, preserves their BOM quantities and releases their leases.",
+    "A fresh working cache resolves the latest VarSet. Reconstructing a previous assembly upload restores its original VarSet values and geometry alongside the latest model.",
+    "3D preview renders a dependent part with a VarSet link.",
+    "FrameForge publication records the VarSet pin and counts two physical components and one fabricated member. Rigid insertion skips the parameter link."
+  ],
+  "tests": {"addon_with_qt": 960, "repository_documentation": 5},
+  "installation": {
+    "profiles": ["v26-3", "v1-1"],
+    "live": "Reloaded the installed addon in FreeCAD 26.3 with the authenticated session and engineering documents preserved. The revised working files were backed up and saved, and the normal publication review resolved their child-first dependency order."
+  }
+}

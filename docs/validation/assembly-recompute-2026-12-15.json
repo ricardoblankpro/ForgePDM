@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-15",
+  "addon": "0.39.3",
+  "backend": "0.9.0",
+  "schema": 24,
+  "runtime": {
+    "freecad": "26.3.0",
+    "qt": "6.11.3",
+    "frameforge": "0.2.1 with the earlier round-tube length correction and without the local document-context correction"
+  },
+  "local_recompute": {
+    "fixture": "Disposable copy of a managed assembly with a plate VarSet, a linked tube array and a FrameForge frame",
+    "offline_from_plate_tab": "At 1800 mm span, both legs measured 1119.050 mm and the top rail measured 1838.093 mm.",
+    "repair_from_plate_tab": "At 1700 mm span, native recompute from the plate tab left the top rail at 38.095 mm. Recompute Assembly repaired it to 1738.093 mm and returned to the plate tab.",
+    "geometry": "The plate, master sketch and tube array followed the selected span. All three trimmed solids were valid."
+  },
+  "isolated_bulk_publication": [
+    "Upload All published a native assembly with FrameForge and recorded the exact VarSet owner's dataset and file pins.",
+    "Check In All recomputed pending VarSet changes before publishing. A fresh cache loaded the new span and tube length, and exact reconstruction still loaded the previous values.",
+    "Check In All released checkouts on an unchanged configuration without adding CAD datasets."
+  ],
+  "live_installation": {
+    "profiles": ["v26-3", "v1-1"],
+    "running_addon": "0.39.3",
+    "verified": "Ran the registered Components menu command from the plate tab at the current 1300 mm span. The rail measured 1338.093 mm and all three trimmed solids were valid. The command preserved the login session, open documents, modified flags and saved file hashes.",
+    "frameforge": "Restored the two pre-context-patch files in the active profile and verified Recompute Assembly with the restored code."
+  },
+  "addon_tests_with_real_qt": 964
+}

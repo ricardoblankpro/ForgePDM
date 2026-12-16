@@ -173,7 +173,7 @@ def _projected_labels(document, metadata):
 
 
 def _records(document, metadata, projected, frame=None):
-    from . import insertion, frameforge
+    from . import cad, insertion, frameforge
 
     internal = insertion.internal_names(document)
     scope = _scopes(document)
@@ -199,6 +199,7 @@ def _records(document, metadata, projected, frame=None):
             obj.Name in internal
             or obj.Name in projected
             or obj.TypeId not in ("App::Link", "Assembly::AssemblyLink")
+            or cad.is_varset_link(obj)
         ):
             continue
         current, visited = insertion.source(obj) or obj, set()

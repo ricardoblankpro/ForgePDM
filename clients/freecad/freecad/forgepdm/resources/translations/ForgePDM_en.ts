@@ -291,6 +291,14 @@
       <translation>Highlight broken BOM balloon links on the drawing and review their problems</translation>
     </message>
     <message>
+      <source>Recompute Assembly</source>
+      <translation>Recompute Assembly</translation>
+    </message>
+    <message>
+      <source>Recompute an open assembly and its linked documents using current local edits</source>
+      <translation>Recompute an open assembly and its linked documents using current local edits</translation>
+    </message>
+    <message>
       <source>Update Components from Saved Local Changes…</source>
       <translation type="unfinished" />
     </message>

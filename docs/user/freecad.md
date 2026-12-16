@@ -194,8 +194,39 @@ and the bounded native `Assembly::AssemblyLink` adapter. Repeated occurrences an
 native subassemblies retain their own pins. Standard joints are constraints and
 do not count as BOM components. See [BOM review](bom.md#review-changes-from-cad)
 for native linear link arrays. Other array types, arbitrary proxies, general
-subelement links and cross-document expressions require separate adapters.
-Fasteners has a specific association adapter; see [components](components.md).
+subelement links and direct cross-document expressions require separate adapters.
+See [components](components.md) for the Fasteners association adapter.
+
+### Share dimensions through a VarSet
+
+Save a native VarSet in an existing managed part. Use **Make link** in each
+dependent document to link to the whole VarSet, then refer to that local link
+in expressions, such as `DesignInputs.FrameSpan - 120 mm`. ForgePDM pins the
+VarSet owner's revision and uploaded CAD file. It omits the parameter link from
+BOM quantities and occurrence numbering.
+
+Keep dependencies one-way. For example, the plate can own the dimensions while
+the tube and assembly read them. After editing the VarSet, use
+[Recompute Assembly](#recompute-an-assembly) to see the updated geometry.
+**Upload All…** and **Check In All…** recompute and publish in dependency order.
+If publishing individually, upload the VarSet owner before its dependent parts.
+ForgePDM requires a saved, published owner snapshot.
+
+### Recompute an assembly
+
+Choose **ForgePDM → Components → Recompute Assembly** from an open managed
+assembly or any open document it uses. If several open assemblies use the active
+part, ForgePDM asks which assembly to recompute. It uses your current edits and
+recomputes dependencies before their parents, with each document active during
+its own recompute. It returns to your original tab. The command works offline.
+Save the changes when you want to keep them.
+
+Use this command after changing a shared dimension in an assembly with FrameForge
+members. It rebuilds the FrameForge features in their owning document, including
+when a native recompute from another tab left incorrect geometry. **Upload All…**
+and **Check In All…** also recompute before reviewing a new publication.
+
+### Component labels
 
 Tree labels use `ITEM-REVISION|OCCURRENCE`, such as `P000001-B|2`. Occurrence
 numbers are scoped to the immediate parent and exact component revision, survive

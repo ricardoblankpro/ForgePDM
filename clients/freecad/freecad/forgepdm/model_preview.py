@@ -149,7 +149,7 @@ def capture(document, only_names=None):
         key = (obj.Document.Name, obj.Name)
         if key in stack:
             raise ValueError("Cyclic model geometry")
-        if obj.Name in exclusions.get(obj.Document.Name, set()):
+        if obj.Name in exclusions.get(obj.Document.Name, set()) or cad.is_varset_link(obj):
             return
         stack = stack | {key}
         rid = balloon_geometry.revision(obj) or inherited

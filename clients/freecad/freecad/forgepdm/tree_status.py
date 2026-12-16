@@ -91,6 +91,8 @@ def collect(client):
         if root:
             rows[(document.Name, "")] = root
         for obj in document.Objects:
+            if cad.is_varset_link(obj):
+                continue
             if obj.TypeId in ("App::Link", "Assembly::AssemblyLink"):
                 source = linked_object(obj)
                 key = target(source.Document) if source is not None else None

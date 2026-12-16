@@ -3329,6 +3329,57 @@ class LinkPhysicalMaterialCommand(Command):
         )
 
 
+class RecomputeAssemblyCommand(Command):
+    icon_name = "recompute-assembly"
+    menu_text = "Recompute Assembly"
+    tooltip = "Recompute an open assembly and its linked documents using current local edits"
+
+    def IsActive(self):
+        active = FreeCAD.ActiveDocument
+        return (
+            not Session.busy
+            and active is not None
+            and active.getObject(METADATA_OBJECT) is not None
+        )
+
+    def action(self):
+        if FreeCADGui.Control.activeDialog():
+            raise workspace.WorkspaceError(
+                "Finish the active CAD edit before recomputing the assembly."
+            )
+        active = _require_document()
+        metadata = active.getObject(METADATA_OBJECT)
+        if metadata is None:
+            raise workspace.WorkspaceError("Open a managed assembly or one of its parts first.")
+        if getattr(metadata, "ItemNumber", "").startswith("A"):
+            document = active
+        else:
+            choices = {}
+            for candidate in FreeCAD.listDocuments().values():
+                identity = candidate.getObject(METADATA_OBJECT)
+                if not getattr(identity, "ItemNumber", "").startswith("A"):
+                    continue
+                try:
+                    dependencies = cad.dependency_documents(candidate)
+                except workspace.WorkspaceError:
+                    continue
+                if active in dependencies:
+                    choices[f"{candidate.Label} ({candidate.Name})"] = candidate
+            if not choices:
+                raise workspace.WorkspaceError("Open the assembly that uses this document first.")
+            selection = (
+                next(iter(choices))
+                if len(choices) == 1
+                else ask_choice(self.menu_text, "Choose the open assembly", list(choices))
+            )
+            if selection is None:
+                return
+            document = choices[selection]
+        cad.recompute_assembly_graph(document)
+        _open_status(f"Recomputed {document.Label} and its linked documents.")
+        yield from ()
+
+
 class UpdateSavedComponentsCommand(Command):
     icon_name = "update-saved"
     menu_text = "Update Components from Saved Local Changes…"
@@ -3892,7 +3943,10 @@ class UploadAssemblyGraphCommand(Command):
         if frame_workflow.is_frame(document):
             return (
                 yield from frame_workflow.workflow(
-                    __import__(__name__, fromlist=["*"]), document, keep_checkout=not self.checkin
+                    __import__(__name__, fromlist=["*"]),
+                    document,
+                    keep_checkout=not self.checkin,
+                    recompute_dependencies=True,
                 )
             )
         yield from _editable(client, _require_metadata(document))
@@ -3919,6 +3973,7 @@ class UploadAssemblyGraphCommand(Command):
         )
         nodes = {}
         if not recovering:
+            yield from assembly_operations.recompute_for_publication(client, document)
             for dependency in cad.dependency_documents(document):
                 if dependency is not document and frame_workflow.is_frame(dependency):
                     entry = workspace.binding(dependency.FileName, client.base_url, False)["entry"]
@@ -3932,7 +3987,8 @@ class UploadAssemblyGraphCommand(Command):
                     yield from _editable(client, _require_metadata(dependency))
                     yield from _authorize_tree_labels(client, dependency)
                     yield from _refresh_automatic_balloons(dependency)
-                    _save_document(dependency)
+                    with cad.active_recompute_document(dependency):
+                        _save_document(dependency)
             nodes = cad.capture_graph(document)
             subtree_publication = yield Request(
                 "Checking saved dependency states…",

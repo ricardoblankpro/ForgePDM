@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.39.3 — 2026-12-15
+
+- Add Recompute Assembly for a managed assembly or one of its linked documents. Recompute dependencies first with each owning document active, then return to the original tab.
+- Recompute the working assembly before fresh Upload All and Check In All operations, including affected FrameForge profiles, trims and cutouts.
+
+## 0.39.2 — 2026-12-15
+
+- Preserve native links to shared VarSets as pinned CAD dependencies and omit them from BOMs, component numbering, rigid representations and 3D previews.
+
 ## 0.39.1 — 2026-12-14
 
 - Include the FreeCAD browser simplification from 0.38.2.

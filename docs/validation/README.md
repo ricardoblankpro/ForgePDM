@@ -5,6 +5,14 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Assembly recompute
+
+- [FrameForge repair, fresh bulk publication, unchanged check-in and live installation](assembly-recompute-2026-12-15.json)
+
+## Shared VarSet links
+
+- [Native working and historical retrieval, physical BOM quantities, FrameForge publication and installation](varset-links-2026-12-15.json)
+
 ## Automatic BOM publication
 
 - [Native publication, saved exclusions, FrameForge replay, migration and live installation](automatic-bom-2026-12-13.json)

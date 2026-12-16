@@ -34,6 +34,7 @@ class ForgePDMWorkbench(Gui.Workbench):
             ("ForgePDM_OpenForEditing", commands.OpenForEditingCommand),
             ("ForgePDM_CancelCheckoutAll", commands.CancelCheckoutAllCommand),
             ("ForgePDM_CancelCheckout", commands.CancelCheckoutCommand),
+            ("ForgePDM_RecomputeAssembly", commands.RecomputeAssemblyCommand),
             ("ForgePDM_UpdateSavedComponents", commands.UpdateSavedComponentsCommand),
             ("ForgePDM_ReconcileRepresentation", commands.ReconcileRepresentationCommand),
             ("ForgePDM_CheckIn", commands.CheckInCommand),
@@ -92,6 +93,7 @@ class ForgePDMWorkbench(Gui.Workbench):
             ],
             "Components": [
                 "ManageComponent",
+                "RecomputeAssembly",
                 "UpdateSavedComponents",
                 "ReconcileRepresentation",
                 "ChangeStandardPartAssociation",

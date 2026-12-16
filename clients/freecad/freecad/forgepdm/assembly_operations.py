@@ -117,6 +117,33 @@ def live_graph(document):
     ]
 
 
+def _changed_saved_documents(server, paths):
+    return {
+        path
+        for path in paths
+        if ws.digest(path)[0] != ws.binding(path, server, False)["entry"].get("working_hash")
+    }
+
+
+def recompute_for_publication(client, document):
+    documents = cad.dependency_documents(document)
+    paths = tuple(doc.FileName for doc in documents)
+    if not all(paths):
+        raise ws.WorkspaceError("Save all assembly dependencies in the working cache first.")
+    changed = yield Request(
+        "Checking saved dependency changes…", _changed_saved_documents, (client.base_url, paths)
+    )
+    if (
+        cad.dependency_documents(document) != documents
+        or tuple(doc.FileName for doc in documents) != paths
+    ):
+        raise ws.WorkspaceError(
+            "The open assembly changed during recompute preparation. Try again."
+        )
+    changed.update(doc.FileName for doc in documents if cad.document_modified(doc))
+    cad.recompute_assembly_graph(document, changed_paths=changed)
+
+
 def offer_all(c, client, doc, checkin):
     if (
         not cache.is_cached(doc.FileName, client.base_url)
@@ -164,6 +191,7 @@ def publish(c, client, document, checkin):
             (client, {}, root, actor, checkin),
         )
     else:
+        yield from recompute_for_publication(client, document)
         nodes, dirty = live_graph(document)
         rows = yield Request(
             "Reviewing assembly checkouts and dependencies…",
@@ -212,7 +240,8 @@ def publish(c, client, document, checkin):
 
                     c.tree_labels.refresh(doc)
                     automatic_bom.assign_array_ids(doc)
-                c._save_document(doc)
+                with cad.active_recompute_document(doc):
+                    c._save_document(doc)
         nodes = cad.capture_graph(document)
         plan = yield Request(
             "Freezing reviewed assembly files…",
@@ -321,7 +350,8 @@ def publish_node(c, client, plan, path):
                     ):
                         c.tree_labels.refresh(doc)
                         automatic_bom.assign_array_ids(doc)
-                    c._save_document(doc)
+                    with cad.active_recompute_document(doc):
+                        c._save_document(doc)
                     refs = cad.capture(doc)
                     candidate = yield from automatic_bom.prepare(client, doc)
                     drawings = yield from c._prepare_automatic_drawings(client, doc, refs)

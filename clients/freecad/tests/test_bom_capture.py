@@ -134,6 +134,36 @@ def test_builtin_assembly_joints_are_not_components_or_duplicate_occurrences():
     assert grounded.ObjectToGround.Name == "First"
 
 
+@pytest.mark.parametrize("in_assembly", [False, True])
+def test_native_varset_links_are_saved_dependencies_but_not_bom_occurrences(in_assembly):
+    root, assembly, _, _ = builtin_document()
+    component = next(obj for obj in root.Objects if obj.Name == "First")
+    owner = component.LinkedObject.Document
+    parameters = NS(TypeId="App::VarSet", Name="Parameters", Document=owner)
+    inputs = NS(TypeId="App::Link", Name="DesignInputs", Document=root, LinkedObject=parameters)
+    root.Objects.append(inputs)
+    if in_assembly:
+        assembly.Group.append(inputs)
+
+    assert [ref["object_name"] for ref in cad.capture_bom(root)] == ["First", "Second"]
+    assert [(ref["object_name"], ref["target_object_name"]) for ref in cad.capture(root)] == [
+        ("First", "Box"),
+        ("DesignInputs", "Parameters"),
+    ]
+
+
+def test_pending_varset_owner_edit_blocks_pin_even_after_recompute(monkeypatch):
+    root, owner, _, _ = documents()
+    owner.Label = "Plate"
+    parameters = NS(TypeId="App::VarSet", Name="Parameters", Document=owner)
+    root.Objects = [NS(TypeId="App::Link", Name="DesignInputs", LinkedObject=parameters)]
+    monkeypatch.setattr(cad, "document_modified", lambda doc: doc is owner)
+
+    with pytest.raises(WorkspaceError, match="linked VarSet owner 'Plate' has unsaved changes"):
+        cad.capture(root)
+    assert cad.capture(root, allow_modified=True)[0]["target_object_name"] == "Parameters"
+
+
 def test_builtin_rigid_group_counts_its_component_links_once_each():
     root, assembly, joints, _ = builtin_document()
     members = [obj for obj in assembly.Group if obj.TypeId == "App::Link"]

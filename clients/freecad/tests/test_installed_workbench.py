@@ -70,7 +70,7 @@ wb.Initialize()
 wb.Initialize()
 expected = [
     'ForgePDM_Login', 'ForgePDM_Logout', 'ForgePDM_ConfigureWorkspace', 'ForgePDM_RegisterStandardPart', 'ForgePDM_ChangeStandardPartAssociation', 'ForgePDM_Upload', 'ForgePDM_Checkout',
-    'ForgePDM_OpenForEditing', 'ForgePDM_CancelCheckoutAll', 'ForgePDM_CancelCheckout', 'ForgePDM_UpdateSavedComponents', 'ForgePDM_ReconcileRepresentation', 'ForgePDM_CheckIn', 'ForgePDM_UploadAssemblyGraph', 'ForgePDM_CheckInAssemblyGraph', 'ForgePDM_Release', 'ForgePDM_NewRevision',
+    'ForgePDM_OpenForEditing', 'ForgePDM_CancelCheckoutAll', 'ForgePDM_CancelCheckout', 'ForgePDM_RecomputeAssembly', 'ForgePDM_UpdateSavedComponents', 'ForgePDM_ReconcileRepresentation', 'ForgePDM_CheckIn', 'ForgePDM_UploadAssemblyGraph', 'ForgePDM_CheckInAssemblyGraph', 'ForgePDM_Release', 'ForgePDM_NewRevision',
     'ForgePDM_Download', 'ForgePDM_UpdateFromServer', 'ForgePDM_UpdateSelectedComponents', 'ForgePDM_PublishDrawings', 'ForgePDM_AutomaticDrawingPDFs', 'ForgePDM_RefreshPDMStatus', 'ForgePDM_ReviewFrameForge', 'ForgePDM_SynchronizeFrameForge', 'ForgePDM_ShowBOM', 'ForgePDM_DrawingBOM', 'ForgePDM_LinkBOMBalloon', 'ForgePDM_CheckBOMBalloonLinks', 'ForgePDM_AssignMaterials', 'ForgePDM_RegisterRawMaterial', 'ForgePDM_LinkPhysicalMaterial',
     'ForgePDM_RefreshTreeLabels', 'ForgePDM_ReplaceRevision', 'ForgePDM_ReplaceComponent', 'ForgePDM_ManageComponent',
 ]
@@ -81,13 +81,14 @@ assert wb.toolbar == ['ForgePDM_' + name for name in [
 assert set(wb.menus) == {'Session', 'Documents', 'Components', 'Lifecycle',
                          'BOM and publishing', 'Catalog and materials', 'Maintenance'}
 visible = [name for group in wb.menus.values() for name in group]
-assert len(visible) == len(set(visible)) == 32
+assert len(visible) == len(set(visible)) == 33
 assert set(visible) == set(expected) - {'ForgePDM_ReplaceRevision',
     'ForgePDM_ReplaceComponent', 'ForgePDM_UpdateSelectedComponents', 'ForgePDM_OpenForEditing'}
 assert wb.GetClassName() == 'Gui::PythonWorkbench'
 assert len(language_paths) == 1 and Path(language_paths[0]).is_dir()
 assert len(preference_pages) == 4 and all(group == 'ForgePDM' for _, group in preference_pages)
 assert all("ForgePDM_OpenForEditing" not in names for names in wb.menus.values())
+assert "ForgePDM_RecomputeAssembly" in wb.menus["Components"]
 assert registered["ForgePDM_Checkout"].GetResources()["MenuText"] == "Check Out"
 assert len(observers) == 2
 icons = []

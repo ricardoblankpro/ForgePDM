@@ -87,10 +87,15 @@ class TreeObserver:
             self.timer.start()
 
     def slotActivateDocument(self, document):
-        from . import working_cache
+        from . import cad, working_cache
         from .ui import QtCore
 
-        if Session.busy or not Session.client or not document.FileName:
+        if (
+            Session.busy
+            or cad.recompute_context_active()
+            or not Session.client
+            or not document.FileName
+        ):
             return
         if working_cache.is_cached(document.FileName, Session.client.base_url):
             name = document.Name

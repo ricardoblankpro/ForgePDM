@@ -1,6 +1,6 @@
 # Development status
 
-Current handoff, reviewed **2026-12-14**. Start with [README](README.md) and
+Current handoff, reviewed **2026-12-15**. Start with [README](README.md) and
 [Contributing](CONTRIBUTING.md). Use the [documentation index](docs/README.md)
 for task instructions. Earlier implementation reports are in
 [history](docs/history/README.md); dated results do not prove today's open
@@ -8,7 +8,7 @@ documents, sessions, checkouts or installed versions.
 
 ## Delivery
 
-- Addon: **0.39.1**
+- Addon: **0.39.3**
 - Backend package: **0.9.0**
 - Database schema: **24**
 
@@ -22,7 +22,7 @@ the monorepo root is not an installable Addon Manager source.
 | Area | Delivered behavior and owning guide |
 |---|---|
 | Metadata and storage | FastAPI/SQLite, separate immutable SHA-256 files, users/projects/shared library, audit history and exact Item/Revision/Dataset/File identity. See [domain rules](docs/development/domain-model.md). |
-| Managed editing | One working file per revision and account workspace, shared native assembly links, child-first bulk publication and recoverable cancellation. See [FreeCAD workflow](docs/user/freecad.md). |
+| Managed editing | One working file per revision and account workspace, shared native assembly and VarSet links, child-first bulk publication and recoverable cancellation. See [FreeCAD workflow](docs/user/freecad.md). |
 | Components | Shared S/M library, structured Fasteners association, purchased CAD and exact occurrence/dependency evidence. See [components](docs/user/components.md). |
 | Descriptions and mass | One revision description; manual or M-assigned P text, manual A/M/generic S text and structured Fasteners text. Frozen physical material/density and P/S mass evidence feed revision-pinned assembly rollups. See [materials](docs/user/materials.md). |
 | Languages | Reviewed English/pt-BR descriptions, original fallback, Unicode search, local Fasteners proposals and independent translation approval/history. See [languages](docs/user/localization.md). |
@@ -51,6 +51,29 @@ the monorepo root is not an installable Addon Manager source.
   a current production state from an older validation report.
 
 ## Latest verification
+
+Addon **0.39.3** adds **Recompute Assembly** and runs an ordered recompute on
+the open documents before preparing a new bulk publication. Each document is
+active during its recompute. Affected FrameForge features are explicitly touched
+before publication, while the manual command rebuilds them throughout the selected
+assembly. Interrupted publications continue from their frozen inputs. Native
+FreeCAD **26.3.0 / Qt 6.11.3** verified repair with FrameForge 0.2.1 after removing
+the local document-context patch, publication of pending VarSet edits, and
+check-in without a new upload when the files were unchanged. **964 addon tests**
+passed with real Qt. Installed in **v26-3 and v1-1** and verified in the open
+26.3 session. See [recompute an assembly](docs/user/freecad.md#recompute-an-assembly)
+and [dated validation](docs/validation/assembly-recompute-2026-12-15.json).
+
+Addon **0.39.2** supports shared native VarSets through whole-object `App::Link`
+references. The existing CAD manifest pins the VarSet owner's dataset, file and
+object. BOM capture, tree numbering, rigid component representations and preview
+geometry omit the parameter link. Native FreeCAD **26.3.0 / Qt 6.11.3** verified
+Upload All, Check In All, automatic BOM quantities, FrameForge publication,
+working-cache retrieval and exact reconstruction alongside a newer published
+design. All **960 addon tests with real Qt** passed. The addon is installed in
+**v26-3 and v1-1** and loaded in the live 26.3 session. See
+[shared dimensions](docs/user/freecad.md#share-dimensions-through-a-varset) and
+[dated validation](docs/validation/varset-links-2026-12-15.json).
 
 Addon **0.39.1** keeps **Insert into Assembly** and **Open** in the browser
 footer. The dock close control hides the browser, and checkout commands are in

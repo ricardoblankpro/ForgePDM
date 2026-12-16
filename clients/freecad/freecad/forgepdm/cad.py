@@ -1,12 +1,24 @@
 """GUI-thread FreeCAD adapter for whole-object external App::Link references."""
 
 import os
+from contextlib import contextmanager
 from pathlib import Path
 
 from . import fasteners, tree_labels
 from .workspace import WorkspaceError, _safe_path
 
 LINEAR_LINK_ARRAY = "Part::LinkArrayLinear"
+_recompute_context_depth = 0
+
+
+def is_varset_link(obj):
+    """Recognize whole native links to parameter data by the target's type."""
+    return (
+        obj.TypeId == "App::Link"
+        and getattr(obj, "Proxy", None) is None
+        and not getattr(obj, "ElementCount", 0)
+        and getattr(getattr(obj, "LinkedObject", None), "TypeId", None) == "App::VarSet"
+    )
 
 
 def document_modified(document):
@@ -14,6 +26,33 @@ def document_modified(document):
     import FreeCADGui
 
     return document.isTouched() or FreeCADGui.getDocument(document.Name).Modified
+
+
+def recompute_context_active():
+    return _recompute_context_depth > 0
+
+
+@contextmanager
+def active_recompute_document(document):
+    """Give workbench proxies their owning document and restore the user's tab."""
+    import FreeCAD as App
+
+    global _recompute_context_depth
+    previous = App.ActiveDocument
+    previous_name = previous.Name if previous is not None else ""
+    _recompute_context_depth += 1
+    try:
+        if previous is not document:
+            App.setActiveDocument(document.Name)
+        yield
+    finally:
+        try:
+            if App.ActiveDocument is not previous and (
+                not previous_name or App.listDocuments().get(previous_name) is previous
+            ):
+                App.setActiveDocument(previous_name)
+        finally:
+            _recompute_context_depth -= 1
 
 
 def settle_techdraw(document, timeout=30):
@@ -163,12 +202,18 @@ def capture(document, *, allow_modified=False):
         target_document = target.Document
         if target_document is document:
             continue
-        if not allow_modified and target_document.isTouched():
-            raise WorkspaceError(
-                "Linked component '{}' has unsaved changes. Save/upload it first.".format(
-                    target_document.Label
+        if not allow_modified:
+            if is_varset_link(obj) and document_modified(target_document):
+                raise WorkspaceError(
+                    f"The linked VarSet owner '{target_document.Label}' has unsaved changes. "
+                    "Save/upload it before publishing its dependents."
                 )
-            )
+            if target_document.isTouched():
+                raise WorkspaceError(
+                    "Linked component '{}' has unsaved changes. Save/upload it first.".format(
+                        target_document.Label
+                    )
+                )
         metadata = target_document.getObject("ForgePDM_Metadata")
         if (
             metadata is None
@@ -443,13 +488,15 @@ def capture_bom(
             row["object_name"] for row in authoring["members"]
         }
     internal = insertion.internal_names(document, validate=not allow_incomplete)
+    varset_links = {obj.Name for obj in document.Objects if is_varset_link(obj)}
+    noncomponents = frame_ignored | varset_links
     ignored, assembly_components, array_occurrences = _builtin_bom_context(
         document,
         allow_incomplete=allow_incomplete,
-        adapted_names=frame_ignored,
+        adapted_names=noncomponents,
         include_linear_arrays=include_linear_arrays,
     )
-    ignored.update(internal | frame_ignored)
+    ignored.update(internal | noncomponents)
     result = list(frame_references)
     for obj in document.Objects:
         if (
@@ -852,6 +899,22 @@ def capture_graph(document, *, allow_modified=False):
     return nodes
 
 
+def _dependency_targets(document):
+    for obj in document.Objects:
+        if obj.TypeId in ("App::Link", "Assembly::AssemblyLink"):
+            target = obj.LinkedObject
+            if (
+                target is not None
+                and not isinstance(target, tuple)
+                and target.Document is not document
+            ):
+                yield target.Document
+    for obj in fasteners.objects(document):
+        attached = fasteners.attachment(obj)
+        if attached and attached[0].Document is not document:
+            yield attached[0].Document
+
+
 def dependency_documents(document):
     """Return live documents child-first without saving or resolving new versions."""
     ordered, active, done = [], set(), set()
@@ -862,22 +925,35 @@ def dependency_documents(document):
         if doc.Name in done:
             return
         active.add(doc.Name)
-        for obj in doc.Objects:
-            if obj.TypeId in ("App::Link", "Assembly::AssemblyLink"):
-                target = obj.LinkedObject
-                if (
-                    target is not None
-                    and not isinstance(target, tuple)
-                    and target.Document is not doc
-                ):
-                    visit(target.Document)
-        for obj in fasteners.objects(doc):
-            attached = fasteners.attachment(obj)
-            if attached and attached[0].Document is not doc:
-                visit(attached[0].Document)
+        for target in _dependency_targets(doc):
+            visit(target)
         active.remove(doc.Name)
         done.add(doc.Name)
         ordered.append(doc)
 
     visit(document)
     return ordered
+
+
+def recompute_assembly_graph(document, *, changed_paths=None):
+    """Recompute live dependencies child-first, repairing stale FrameForge features."""
+    from . import frameforge
+
+    affected = set()
+    for doc in dependency_documents(document):
+        refresh_frame = (
+            changed_paths is None
+            or doc.FileName in changed_paths
+            or any(target.Name in affected for target in _dependency_targets(doc))
+        )
+        with active_recompute_document(doc):
+            if refresh_frame:
+                affected.add(doc.Name)
+                # An earlier native recompute can leave a wrongly built frame clean.
+                for obj in doc.Objects:
+                    if frameforge.kind(obj) in ("profile", "trim", "cutout"):
+                        obj.touch()
+            doc.recompute()
+            for obj in doc.Objects:
+                if set(getattr(obj, "State", ())).intersection(("Invalid", "Error")):
+                    raise WorkspaceError(f"Recompute failed for '{doc.Label}' / '{obj.Label}'.")

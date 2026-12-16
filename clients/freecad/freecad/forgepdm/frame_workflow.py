@@ -220,7 +220,15 @@ def _grouped_choices(
         return choices, proposals
 
 
-def workflow(c, document, *, keep_checkout, force_review=False, graph_checkout=None):
+def workflow(
+    c,
+    document,
+    *,
+    keep_checkout,
+    force_review=False,
+    graph_checkout=None,
+    recompute_dependencies=False,
+):
     client = Session.require_client()
     meta = c._require_metadata(document)
     name, rid, path = document.Name, meta.RevisionId, document.FileName
@@ -289,6 +297,10 @@ def workflow(c, document, *, keep_checkout, force_review=False, graph_checkout=N
     )
     if graph_checkout and any(checkout[k] != graph_checkout[k] for k in ("id", "version")):
         raise ws.WorkspaceError("Frame checkout changed after assembly review")
+    if recompute_dependencies:
+        from . import assembly_operations
+
+        yield from assembly_operations.recompute_for_publication(client, document)
     report = ff.inspect(document)
     if not report["members"]:
         raise ws.WorkspaceError(
@@ -585,7 +597,8 @@ def workflow(c, document, *, keep_checkout, force_review=False, graph_checkout=N
     yield from c._refresh_automatic_balloons(
         document, **({"allow_staging": True} if graph_checkout else {})
     )
-    c._save_document(document)
+    with cad.active_recompute_document(document):
+        c._save_document(document)
     source_hash = ws.digest(document.FileName)[0]
     saved_report = ff.inspect(document)
     for previous, saved in zip(report["members"], saved_report["members"]):
