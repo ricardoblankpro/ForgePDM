@@ -232,8 +232,14 @@ profiles; all 104 runtime files per profile remain unchanged, with no GUI restar
 - Localization covers descriptions, not interface translation. English and pt-BR
   ship initially; automatic language detection, bulk classification and external
   translation providers remain outside delivery. Supplier coverage is bounded.
-- Stock/cutting optimization and ERPNext synchronization are separate work. No
-  implementation order is agreed for the remaining features.
+- Stock/cutting optimization and ERPNext synchronization are outside current
+  delivery.
+
+Product planning was updated on **2026-12-28**. The public
+[Forge product roadmap](docs/development/roadmap.md) describes the six strategic
+milestones. The private account-level Project owns the prioritized backlog.
+Revision comparison, advisory release preflight and fabrication lists are the
+first proposed product deliveries.
 
 Use the [roadmap](docs/development/roadmap.md), [API contracts](docs/development/api.md)
 and [test tiers](docs/development/testing.md) for subsequent changes. Important

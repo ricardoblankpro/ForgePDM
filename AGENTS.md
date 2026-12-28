@@ -2,7 +2,7 @@
 
 ## Project mission
 
-Build ForgePDM, an open-source-oriented Product Data Management system with FreeCAD as its primary CAD client.
+Build ForgePDM, Forge's open-source Product Data Management application with FreeCAD as its primary CAD client. Use the [Forge product roadmap](docs/development/roadmap.md) for product direction and planned outcomes.
 
 ## Architectural references
 
@@ -39,7 +39,7 @@ Do not assume these references are identical. Document architectural differences
 
 ## Development workflow
 
-- Read `DEVELOPMENT_STATUS.md` at the start of a development session. Update it after significant changes with current behavior, validation evidence, known limitations and next steps; keep credentials and transient session details out of it.
+- Read `DEVELOPMENT_STATUS.md` at the start of a development session.
 - Inspect existing code before making changes.
 - Propose a plan before major architectural changes.
 - Implement small, testable increments.
@@ -48,6 +48,14 @@ Do not assume these references are identical. Document architectural differences
 - Document important architectural decisions.
 - Preserve database migrations, supported compatibility contracts, dated validation evidence and engineering data. Historical prototype inputs remain available in Git history.
 - Do not copy third-party source code without checking its license.
+
+## Planning and task closeout
+
+- Find the existing item in the private account-level GitHub Project **Forge — Product & Engineering Roadmap** or the repository issue tracker before recording new work. Reuse the existing item and link its issue or PR when available. Use private Project drafts for internal planning and keep confidential commercial, customer and engineering details out of public issues, PRs and files.
+- For significant development tasks, update the Project item's status, dependencies and remaining acceptance criteria as they change. Record the actual result and link the relevant change, validation and documentation before moving the item to Done. Use Review or Blocked when verification or an approval is still pending, and name the specific gap. If Project access is unavailable, report the pending update in the handoff.
+- Record checks that actually ran. Include the tested commit or versions, test tier, fixture or runtime, result and any limits that affect the claim. Put durable engineering validation in `docs/validation` and link it from the Project and current handoff. Preserve older reports and treat their results as dated evidence.
+- Update the owning user, operations, API or contributor guide when behavior changes. Update `DEVELOPMENT_STATUS.md` after significant work with delivered behavior, validation, known limits and any immediate handoff. Keep credentials and transient session details out of both. Record important architecture decisions in numbered ADRs and update the public roadmap when agreed product direction changes.
+- For parallel work, give each worktree an independent fixture, test database and FreeCAD profile as applicable. Coordinate edits to shared routes, migrations and native publication code with the integration owner.
 
 ## Repository and documentation
 
