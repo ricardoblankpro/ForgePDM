@@ -1,0 +1,113 @@
+{
+  "date": "2026-12-28",
+  "status": "passed",
+  "runtime": {
+    "guest": "Ubuntu 24.04.5 LTS x86_64 in QEMU/KVM",
+    "desktop": "Openbox on TigerVNC X11, Qt xcb",
+    "freecad": "26.3.0",
+    "qt": "6.11.3",
+    "backend_python": "3.11.12"
+  },
+  "previous_version": {
+    "source_commit": "98e304f28e83dd7eeddf33d615220fc95e2d759d",
+    "backend": "0.8.1",
+    "addon": "0.38.2",
+    "schema": 23,
+    "artifact_sha256": {
+      "ForgePDM-0.38.2.zip": "f9c1495e46904cdf308b02304b623d2c20dc29ef43ff5d21055806d5be083f9d",
+      "forgepdm-0.8.1-py3-none-any.whl": "6b9416c9172c296c1e5c3edf646c785d18ecf60b76958673052549049731258b",
+      "forgepdm-0.8.1.tar.gz": "ccef8d235772814fa9b49e504c3d5893befc2b12f496061de794690a363de944"
+    }
+  },
+  "candidate": {
+    "source_commit": "a1cf35551080673941f7bb4285a920329e9d7cd3",
+    "backend": "0.9.0",
+    "addon": "0.39.3",
+    "schema": 24,
+    "artifact_sha256": {
+      "ForgePDM-0.39.3.zip": "24bad4eab652ab53ef9208308955131b63d6ec4777f4aba252dfd105edea1922",
+      "forgepdm-0.9.0-py3-none-any.whl": "3270864cb04ae4535caa05a800cf95d6b0a8f62adbfbd8162a841be3ccdfa928",
+      "forgepdm-0.9.0.tar.gz": "149ac7060304effcdfb7efc2a569cd337e32ca83f55de94797ce0867dd448c28"
+    }
+  },
+  "fixture": "Disposable managed assembly with one native box component and an external App::Link. A has 1000 mm³ volume and one pinned component A. Candidate B has 2500 mm³ volume and one pinned component B.",
+  "phases": {
+    "baseline": {
+      "schema": 23,
+      "revision_labels": [
+        "A"
+      ],
+      "integrity_check": "ok",
+      "foreign_key_violations": 0,
+      "assembly_a_exact_manifest_and_file_hashes": true,
+      "assembly_a_bom": "one component A"
+    },
+    "upgraded_before_writes": {
+      "schema": 24,
+      "revision_labels": [
+        "A"
+      ],
+      "integrity_check": "ok",
+      "foreign_key_violations": 0,
+      "assembly_a_exact_manifest_and_file_hashes": true,
+      "assembly_a_bom": "one component A"
+    },
+    "upgraded_after_release_b": {
+      "schema": 24,
+      "revision_labels": [
+        "A",
+        "B"
+      ],
+      "integrity_check": "ok",
+      "foreign_key_violations": 0,
+      "assembly_a_exact_manifest_and_file_hashes": true,
+      "assembly_a_bom": "one component A"
+    },
+    "rollback": {
+      "schema": 23,
+      "revision_labels": [
+        "A"
+      ],
+      "integrity_check": "ok",
+      "foreign_key_violations": 0,
+      "assembly_a_exact_manifest_and_file_hashes": true,
+      "assembly_a_bom": "one component A"
+    }
+  },
+  "native_checks": {
+    "baseline": [
+      "Correct Workbench is installed in the isolated graphical VM profile",
+      "Logged in through the visible Workbench dialog",
+      "Released assembly A with exact component A pins on the previous version"
+    ],
+    "upgraded": [
+      "Correct Workbench is installed in the isolated graphical VM profile",
+      "Logged in through the visible Workbench dialog",
+      "Browser Open recovered original released A pins, BOM and 1000 mm³ geometry",
+      "Candidate published and released a new B with exact component B pins"
+    ],
+    "rollback": [
+      "Correct Workbench is installed in the isolated graphical VM profile",
+      "Logged in through the visible Workbench dialog",
+      "Browser Open recovered original released A pins, BOM and 1000 mm³ geometry",
+      "The restored catalog matches the pre-upgrade revision set"
+    ]
+  },
+  "candidate_fresh_profile_started_with_backend_stopped": true,
+  "checkout_evidence": {
+    "upgraded": {
+      "assembly_revisions_with_checkout_and_checkin": [
+        "A",
+        "B"
+      ]
+    },
+    "restored": {
+      "assembly_revisions_with_checkout_and_checkin": [
+        "A"
+      ]
+    }
+  },
+  "backup_verified_before_upgrade_and_after_rollback_restore": true,
+  "upgraded_schema_24_store_preserved_separately_from_restored_schema_23_store": true,
+  "scope": "One supported guest runtime, with scripted interaction through the actual graphical Workbench. The independent clean installation and final candidate CI are tracked under the prerelease initiative."
+}

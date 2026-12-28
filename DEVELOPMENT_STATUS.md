@@ -68,8 +68,15 @@ isolated restore. See [Compose evidence](docs/validation/compose-backend-2026-12
 A fresh Ubuntu 24.04.5 desktop VM passed graphical installation, the A/B
 release cycle and reopening released revision A with the browser's **Open**
 action. The [VM rehearsal](docs/validation/prerelease-vm-2026-12-28.json)
-verified A's original geometry, BOM and recorded component pins. VM upgrade
-and rollback, independent installation and final candidate CI remain open.
+verified A's original geometry, BOM and recorded component pins. The
+[upgrade and rollback rehearsal](docs/validation/prerelease-upgrade-rollback-2026-12-28.json)
+migrated backend **0.8.1** schema **23** to backend **0.9.0** schema **24**
+and upgraded the Workbench from **0.38.2** to **0.39.3**. The candidate
+reopened A and released B. A separate restore of the verified pre-upgrade
+backup reopened A with its original BOM, pins, CAD bytes and geometry using
+the previous version pair. Workbench startup with the backend stopped also
+passed on a clean profile in this VM. Independent installation and final
+candidate CI remain prerelease gates.
 
 Addon **0.39.3** adds **Recompute Assembly** and runs an ordered recompute on
 the open documents before preparing a new bulk publication. Each document is

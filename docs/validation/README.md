@@ -8,6 +8,7 @@ See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPM
 ## First public prerelease preparation
 
 - [Graphical Ubuntu VM A/B walkthrough and opening released revision A](prerelease-vm-2026-12-28.json)
+- [Graphical upgrade from schema 23 and rollback from a verified backup](prerelease-upgrade-rollback-2026-12-28.json)
 - [Clean native Workbench startup and exact A/B revision cycle](prerelease-native-2026-12-28.json)
 - [Native publication retry and restored historical assembly retrieval](prerelease-recovery-2026-12-28.json)
 - [Compose persistence, backup and isolated restore](compose-backend-2026-12-28.json)
