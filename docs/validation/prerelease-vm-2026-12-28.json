@@ -1,6 +1,6 @@
 {
   "date": "2026-12-28",
-  "status": "blocked",
+  "status": "passed_for_supported_revision_workflow",
   "candidate_commit": "e0a8c2bf65478b19747e3743c28c5623cfac8f8f",
   "backend": "0.9.0",
   "addon": "0.39.3",
@@ -27,11 +27,11 @@
     "Created revision B, adopted component B through the graphical replacement review, applied the reviewed BOM and released B with the exact newer pins and 2500 mm³ geometry.",
     "Used the browser to open revision A in a fresh workspace. Open retrieved the latest released A snapshot with its original BOM, component pins and 1000 mm³ geometry."
   ],
-  "blocker": {
-    "expected": "The public walkthrough can open an explicitly selected uploaded CAD snapshot and its recorded dependencies.",
+  "additional_observation": {
     "reproduction": "In the browser select assembly revision A, select its earlier upload under Uploaded CAD, then use the available opening action.",
     "observed": "The installed candidate has no Open As Saved action. Open uses the revision working configuration and loaded the later A dataset and its 7 mm link placement. The earlier selected dataset was not opened.",
-    "origin": "The Open Manager simplification at 98e304f removed the Open As Saved button and the browser's as_saved dispatch. The underlying exact-open workflow was independently exercised by the offscreen prerelease fixture."
+    "scope": "The original report marked earlier-upload selection as a blocker. The owner confirmed that Open As Saved was intentionally removed in 98e304f. The release check uses Open on the released revision and this additional observation does not change its result."
   },
-  "scope_limit": "The graphical VM walkthrough used scripted Qt widget interaction with the real Workbench dialogs and browser. The guest run did not exercise upgrade or rollback or replace the independent tester or candidate CI."
+  "scope_limit": "The graphical VM walkthrough used scripted Qt widget interaction with the real Workbench dialogs and browser. The guest run did not exercise upgrade or rollback or replace the independent tester or candidate CI.",
+  "followup_host_rehearsal": "The updated offscreen runner repeated the A/B cycle with the same wheel and ZIP. It selected released revision A in the browser, clicked Open, and verified the original BOM, geometry and component pins in a fresh workspace."
 }

@@ -36,8 +36,9 @@ to follow only the public [prerelease walkthrough](prerelease-rehearsal.md).
 - **Clean install.** Install the candidate packages, start the backend with a
   new database and file store, and connect from a fresh FreeCAD profile.
 - **Revision cycle.** Publish and release assembly revision A, create B,
-  change a component and verify the expected BOM. Reopen A and verify its
-  original component revision and CAD file pins and expected geometry.
+  change a component and verify the expected BOM. Select released revision A
+  in the browser and use **Open** in a fresh workspace. Verify the expected
+  geometry, BOM and recorded component revision and CAD file pins for A.
 - **Recovery.** Interrupt a disposable publication and verify that retry
   recovers the intended result without duplicate publication. Back up the
   test database and blobs, restore into an isolated target and reopen the

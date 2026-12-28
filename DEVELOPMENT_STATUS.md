@@ -65,12 +65,11 @@ runs the backend and web workspace on loopback with persistent SQLite and CAD
 storage. The disposable Linux/amd64 test verified bootstrap, authentication,
 exact retrieval after container recreation and retrieval from a verified
 isolated restore. See [Compose evidence](docs/validation/compose-backend-2026-12-28.json).
-A fresh Ubuntu 24.04.5 desktop VM passed graphical installation and the A/B
-release cycle. The [VM rehearsal](docs/validation/prerelease-vm-2026-12-28.json)
-found a blocker for exact retrieval. The browser can reopen the latest release
-of revision A, but selecting an earlier upload changes only its preview. The
-**Open As Saved** control is absent. Resolve the exact-upload path before the
-independent install and final candidate CI. VM upgrade and rollback remain open.
+A fresh Ubuntu 24.04.5 desktop VM passed graphical installation, the A/B
+release cycle and reopening released revision A with the browser's **Open**
+action. The [VM rehearsal](docs/validation/prerelease-vm-2026-12-28.json)
+verified A's original geometry, BOM and recorded component pins. VM upgrade
+and rollback, independent installation and final candidate CI remain open.
 
 Addon **0.39.3** adds **Recompute Assembly** and runs an ordered recompute on
 the open documents before preparing a new bulk publication. Each document is

@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from time import monotonic, sleep
 from unittest.mock import patch
 
 
@@ -27,7 +28,7 @@ def startup(app, gui, case):
 
 def revision_cycle(app, gui, case, url, password):
     """Execute registered command workflows with deterministic dialog responses."""
-    from freecad.forgepdm import commands, settings, tasks, ui, workspace
+    from freecad.forgepdm import browser_panel, commands, settings, tasks, ui, workspace
     from freecad.forgepdm.jobs import Context
     from freecad.forgepdm.session import Session
 
@@ -191,18 +192,34 @@ def revision_cycle(app, gui, case, url, password):
                 app.closeDocument(document.Name)
             historical_root = case / "historical"
             historical_root.mkdir()
-            drive(
-                commands._open_selected_configuration(
-                    client,
-                    {
-                        "intent": "as_saved",
-                        "item": {"number": original["item_number"]},
-                        "revision": {"id": assembly_a_pin[0], "label": "A"},
-                        "dataset": {"id": assembly_a_pin[1]},
-                        "file": {"id": assembly_a_pin[2]},
-                        "workspace": str(historical_root),
-                    },
-                )
+            settings.save_workspace(historical_root, url, Session.user["id"])
+            command("Download")
+            browser = browser_panel._dock.view
+            browser.query.setText(original["item_number"])
+
+            def wait_for(predicate, label):
+                deadline = monotonic() + 20
+                while monotonic() < deadline:
+                    ui.QtWidgets.QApplication.processEvents()
+                    if predicate():
+                        return
+                    sleep(0.02)
+                raise AssertionError(f"{label}: {browser.status.text()}")
+
+            def revision_indexes():
+                return [
+                    i
+                    for i in range(browser.revision.count())
+                    if (browser.revision.itemData(i) or {}).get("id") == assembly_a_pin[0]
+                ]
+
+            wait_for(revision_indexes, "Released revision A did not load")
+            browser.revision.setCurrentIndex(revision_indexes()[0])
+            wait_for(browser.open_button.isEnabled, "Browser Open did not become available")
+            browser.open_button.click()
+            wait_for(
+                lambda: app.ActiveDocument is not None and not Session.busy,
+                "Browser did not open revision A",
             )
             reopened = app.ActiveDocument
             assert pin(reopened) == assembly_a_pin
@@ -210,7 +227,7 @@ def revision_cycle(app, gui, case, url, password):
             assert abs(reopened.Component.Shape.Volume - 1000) < 1e-6
             verify_bom(assembly_a_pin, part_a_pin)
             checks.append(
-                "Reopened exact A in a fresh workspace with its original BOM, pins and geometry"
+                "Browser Open retrieved released A in a fresh workspace with its BOM, pins and geometry"
             )
             for document in list(app.listDocuments()):
                 app.closeDocument(document)

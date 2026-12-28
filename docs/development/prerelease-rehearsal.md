@@ -5,11 +5,6 @@ and FreeCAD combination and use throwaway data. The
 [release checkpoint](releasing.md#first-public-prerelease) owns acceptance and
 the independent tester sign-off.
 
-The [graphical VM rehearsal](../validation/prerelease-vm-2026-12-28.json)
-found that the current candidate lacks **Open As Saved**. Step 4 remains a
-release check. The available **Open** action opens the working configuration
-of the selected revision even when an earlier upload is selected for preview.
-
 ## Independent walkthrough
 
 Start in a clean desktop VM with FreeCAD, Python and uv installed. Install the
@@ -43,9 +38,11 @@ The [managed FreeCAD workflow](../user/freecad.md) owns the command semantics.
    revision of the same item** and select the checked-in part B snapshot.
    Upload, synchronize the BOM, check in and release assembly B. Confirm
    one part revision B in the BOM and a 25 mm box length in the assembly.
-4. Close the test documents. From the Workbench browser, select the recorded
-   assembly A snapshot and open it **As Saved**. Confirm one part A in the BOM
-   and the original 10 mm box length. Compare its pins with the recorded ones.
+4. Close the test documents and use **Set Workspace…** to select a new,
+   empty workspace. In the Workbench browser, choose **A — released** in the
+   **Revision** field and click **Open**. **Uploaded CAD** selects the preview.
+   Confirm one part A in the BOM, the original 10 mm box length and the pins you
+   recorded for the released assembly in step 2.
 
 To read the exact pins from the currently open assembly, run this read-only
 check in FreeCAD's Python console. Compare its output after steps 2 and 4.
@@ -82,7 +79,7 @@ python clients/freecad/tools/validation/prerelease_rehearsal.py \
 
 The runner starts the packaged Workbench once without a backend and then
 exercises the revision cycle against the installed wheel. It enters scripted
-dialog choices and bypasses the visual browser selection for the **As Saved**
-assertion. Its report covers the actual Workbench workflows and native geometry
-in an offscreen FreeCAD process. The independent walkthrough covers the
-interactive desktop and installation experience.
+dialog choices, selects revision A in the Workbench browser and clicks **Open**.
+Its report covers the Workbench workflows and native geometry in an offscreen
+FreeCAD process. The independent walkthrough covers the interactive desktop
+and installation experience.
