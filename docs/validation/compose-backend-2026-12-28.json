@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-28",
+  "backend": "0.9.0",
+  "schema": 24,
+  "runtime": {
+    "platform": "linux/amd64",
+    "docker_desktop_engine": "28.1.1",
+    "docker_compose": "2.35.1-desktop.1",
+    "python": "3.11.18",
+    "sqlite": "3.40.1",
+    "dependency_build_tool": "uv 0.7.8",
+    "local_image_digest": "sha256:5b0254fdb66d2a50a2ea2c6fea3166fdc93b5b07e62ece48e7a577bca6824a2d"
+  },
+  "fixture": "Fresh Compose project with dedicated named volumes, a disposable administrator and project, and one synthetic native CAD dataset.",
+  "checks": {
+    "locked_non_editable_backend_image_build": true,
+    "non_root_loopback_service_with_healthy_api_and_web_assets": true,
+    "documented_cli_account_and_project_bootstrap_with_api_login": true,
+    "authenticated_dataset_upload_and_exact_byte_retrieval": true,
+    "new_container_read_same_dataset_id_hash_and_bytes": true,
+    "backup_volume_retained_verified_bundle_across_container_recreation": true,
+    "verified_backup_export_outside_volume": true,
+    "isolated_restore_drill": true,
+    "restored_backend_authentication_and_exact_dataset_retrieval": true,
+    "disposable_containers_and_volumes_removed": true
+  },
+  "automated": {
+    "backend_api_and_backup_tests_passed": 27,
+    "repository_documentation_tests_passed": 5,
+    "addon_packaging_tests_passed": 17,
+    "documentation_and_manifest_checks": true
+  },
+  "scope_limit": "Backend deployment rehearsal on one local Docker Desktop installation. The fixture tests storage and API behavior with synthetic bytes. Native FreeCAD, external installation and production deployment require separate acceptance."
+}
