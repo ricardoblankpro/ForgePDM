@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-28",
+  "artifact_source_commit": "a28f1726231cd975793fa25a7f7c8f2b234439fb",
+  "environment": "Ubuntu 22.04.5 LTS x86_64, kernel 6.8.0-149-generic, same-workstation isolated FreeCAD process",
+  "backend": {
+    "version": "0.9.0",
+    "python": "3.11.13",
+    "wheel_sha256": "3270864cb04ae4535caa05a800cf95d6b0a8f62adbfbd8162a841be3ccdfa928",
+    "dependency_versions": {
+      "fastapi": "0.170.1",
+      "pydantic": "2.14.4",
+      "uvicorn": "0.58.0"
+    }
+  },
+  "workbench": {
+    "version": "0.39.3",
+    "freecad": "26.3.0",
+    "python": "3.13.18",
+    "qt": "6.11.3",
+    "zip_sha256": "bd82b7e42b0432966ed2eb67f9b502118bf443e16c630200441b15836273c0dd"
+  },
+  "fixture": "One native Part::Box component and one external App::Link in a disposable managed assembly",
+  "status": "passed",
+  "checks": [
+    "Started and activated the installed Workbench ZIP with an empty FreeCAD profile and no fixture backend running.",
+    "Installed the candidate backend wheel in a separate Python environment and authenticated with the registered Workbench command against a new loopback database and file store.",
+    "Published, checked in, and released assembly A with one released component A. Compared its BOM and exact dataset/file reference. Confirmed volume 1000 mm³.",
+    "Used the registered New Revision and Manage Component workflows to create and adopt component B. Synchronized assembly B's BOM and released it. Confirmed one component B, its exact dataset/file reference, and volume 2500 mm³.",
+    "Closed the working documents and reopened assembly A from its exact published snapshot in a new workspace. Confirmed assembly and component revision/dataset/file pins, unchanged BOM, and the original 1000 mm³ geometry."
+  ],
+  "limits": [
+    "Offscreen GUI with scripted dialog decisions. The exact-open workflow was exercised directly after choosing the snapshot in the fixture. Interactive browser selection and rendering are outside this evidence.",
+    "Clean desktop VM, independent external tester, and publication interruption/backup restore are separate prerelease checks."
+  ]
+}
