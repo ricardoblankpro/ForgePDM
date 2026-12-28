@@ -1,0 +1,9 @@
+**
+!LICENSE
+!pyproject.toml
+!uv.lock
+!src/
+!src/forgepdm/
+!src/forgepdm/**
+**/__pycache__/
+**/*.py[cod]

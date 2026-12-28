@@ -37,6 +37,48 @@ including numeric passwords.
 `tools/open-web-gui.sh` is an optional Linux convenience launcher for an existing
 local installation. It starts a loopback server only if needed and opens `/app/`.
 
+## Optional Docker Compose setup
+
+With Docker and the Compose plugin installed, run these commands from the
+ForgePDM source root. Compose builds the backend from this checkout and waits for
+its health check. Install the Workbench separately in your native FreeCAD
+[installation](../user/install.md).
+
+```sh
+docker compose up -d --build --wait
+docker compose exec backend forgepdm create-user admin "Administrator" --role admin
+docker compose exec backend forgepdm create-project PRJ-001 "First project"
+```
+
+Bootstrap the user and project once. The CLI prompts for the password. Open the
+web workspace at `http://127.0.0.1:8000/app/` and use
+`http://127.0.0.1:8000` as the Workbench's server URL. Set `FORGEPDM_PORT` in
+your shell before starting Compose if you need a different local port, and use
+that port in both URLs.
+
+The service publishes only on the host's loopback interface. The
+`server-data` named volume contains both the SQLite database and the immutable
+CAD file store. Keep the same Compose project name during container recreation
+and upgrades to reuse that volume. `docker compose down` stops and removes the
+container while retaining the named volumes.
+
+Run the normal ForgePDM backup commands inside the backend container. The
+separate `server-backups` volume keeps completed bundles across container
+recreation. The drill restores into a disposable directory inside the container.
+
+```sh
+docker compose exec backend forgepdm backup-create --destination /backups
+docker compose exec backend forgepdm backup-drill /backups --latest --scratch-root /tmp/forgepdm-drills
+docker compose cp backend:/backups/BACKUP_DIRECTORY ./BACKUP_DIRECTORY
+```
+
+Replace `BACKUP_DIRECTORY` with the completed bundle name returned by
+`backup-create`. Retain verified copies outside the Docker installation. Follow
+[the backup guide](backups.md#restore-for-an-actual-recovery) for recovery and
+cutover. Before an upgrade, back up the data, move to the reviewed source
+revision, then run `docker compose up -d --build --wait` again with the same
+project name and check the updated service.
+
 ## Configuration
 
 Paths are resolved relative to the server working directory. Preserve existing
