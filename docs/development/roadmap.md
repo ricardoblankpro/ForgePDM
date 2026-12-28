@@ -37,9 +37,18 @@ owns versions, delivered behavior and current limits. Use the
   infrastructure. Preserve historical pins, migration and replay guarantees as
   adapters and workflows evolve.
 
+## Next delivery
+
+Prepare the **first public ForgePDM prerelease**. The go/no-go checkpoint is
+an independent clean installation and a complete FreeCAD assembly revision
+cycle using the exact release candidate. Rehearse with disposable data in a
+fresh virtual machine on the workstation, then have an independent tester
+follow the public instructions. The [prerelease checklist](releasing.md#first-public-prerelease)
+owns the acceptance criteria.
+
 ## Strategic milestones
 
-These outcomes are planned. The first deliveries are revision comparison,
+These outcomes are planned. The first product feature deliveries are revision comparison,
 advisory release preflight and a fabrication list. The fabrication list advances
 the manufacturing milestone early by using existing FrameForge evidence.
 

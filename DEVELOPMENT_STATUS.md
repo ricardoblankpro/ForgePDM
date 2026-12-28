@@ -238,8 +238,10 @@ profiles; all 104 runtime files per profile remain unchanged, with no GUI restar
 Product planning was updated on **2026-12-28**. The public
 [Forge product roadmap](docs/development/roadmap.md) describes the six strategic
 milestones. The private account-level Project owns the prioritized backlog.
-Revision comparison, advisory release preflight and fabrication lists are the
-first proposed product deliveries.
+The next delivery is the [first public prerelease](docs/development/releasing.md#first-public-prerelease)
+with a clean install, exact revision-cycle and recovery checkpoint. Revision
+comparison, advisory release preflight and fabrication lists are the first
+proposed product feature deliveries.
 
 Use the [roadmap](docs/development/roadmap.md), [API contracts](docs/development/api.md)
 and [test tiers](docs/development/testing.md) for subsequent changes. Important

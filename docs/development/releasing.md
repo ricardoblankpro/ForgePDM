@@ -26,6 +26,33 @@ and checksums to the workflow run. It does not publish a GitHub Release, modify
 a distribution branch or submit an Addon Index entry. Backend package, addon
 and schema versions are independent identifiers; update only those that change.
 
+## First public prerelease
+
+Use one supported Linux and FreeCAD combination with a disposable sample
+assembly and an exact, matched backend and Workbench candidate. Rehearse from
+an empty desktop VM, then ask a tester outside the development workstation
+to follow only the public installation and walkthrough instructions.
+
+- **Clean install.** Install the candidate packages, start the backend with a
+  new database and file store, and connect from a fresh FreeCAD profile.
+- **Revision cycle.** Publish and release assembly revision A, create B,
+  change a component and verify the expected BOM. Reopen A and verify its
+  original component revision and CAD file pins and expected geometry.
+- **Recovery.** Interrupt a disposable publication and verify that retry
+  recovers the intended result without duplicate publication. Back up the
+  test database and blobs, restore into an isolated target and reopen the
+  original configuration there.
+- **Publication evidence.** Verify CI on the exact candidate commit. Record
+  package versions, checksums, tested runtime, walkthrough, known limits and
+  the issue-report link. Resolve any open blocker involving data loss,
+  incorrect revision pins or failure of the documented workflow.
+
+A desktop VM covers installation and the full FreeCAD workflow. A temporary
+FreeCAD profile and separate backend data are useful for faster native regression
+checks. A backend container can make the server setup reproducible. Keep
+FreeCAD and its Workbench installed natively in the VM or on the host so the
+test covers the supported client setup.
+
 ## Licensing, contact and distribution
 
 The owner selected LGPL-2.1-or-later for the Workbench and AGPL-3.0-or-later for
