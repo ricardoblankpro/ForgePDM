@@ -31,7 +31,7 @@ and schema versions are independent identifiers; update only those that change.
 Use one supported Linux and FreeCAD combination with a disposable sample
 assembly and an exact, matched backend and Workbench candidate. Rehearse from
 an empty desktop VM, then ask a tester outside the development workstation
-to follow only the public installation and walkthrough instructions.
+to follow only the public [prerelease walkthrough](prerelease-rehearsal.md).
 
 - **Clean install.** Install the candidate packages, start the backend with a
   new database and file store, and connect from a fresh FreeCAD profile.
@@ -49,7 +49,8 @@ to follow only the public installation and walkthrough instructions.
 
 A desktop VM covers installation and the full FreeCAD workflow. A temporary
 FreeCAD profile and separate backend data are useful for faster native regression
-checks. A backend container can make the server setup reproducible. Keep
+checks. The [optional Docker Compose backend](../operations/server.md#optional-docker-compose-setup)
+provides a reproducible local server setup. Keep
 FreeCAD and its Workbench installed natively in the VM or on the host so the
 test covers the supported client setup.
 

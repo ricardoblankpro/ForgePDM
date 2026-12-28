@@ -5,6 +5,12 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## First public prerelease preparation
+
+- [Clean native Workbench startup and exact A/B revision cycle](prerelease-native-2026-12-28.json)
+- [Native publication retry and restored historical assembly retrieval](prerelease-recovery-2026-12-28.json)
+- [Compose persistence, backup and isolated restore](compose-backend-2026-12-28.json)
+
 ## Assembly recompute
 
 - [FrameForge repair, fresh bulk publication, unchanged check-in and live installation](assembly-recompute-2026-12-15.json)

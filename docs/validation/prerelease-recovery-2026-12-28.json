@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-28",
+  "tested_source": "a28f172",
+  "backend": "0.9.0",
+  "addon": "0.39.3",
+  "schema": 24,
+  "runtime": {
+    "host": "Ubuntu 22.04.5 LTS x86_64",
+    "freecad": "26.3.0",
+    "qt": "6.11.3",
+    "backend_python": "3.11.13"
+  },
+  "artifact_sha256": {
+    "ForgePDM-0.39.3.zip": "bd82b7e42b0432966ed2eb67f9b502118bf443e16c630200441b15836273c0dd",
+    "forgepdm-0.9.0-py3-none-any.whl": "3270864cb04ae4535caa05a800cf95d6b0a8f62adbfbd8162a841be3ccdfa928",
+    "forgepdm-0.9.0.tar.gz": "660de5b12558d2546b3caabba070694c163d6dcf66042dc1dae30ccd8ac48491"
+  },
+  "native_recovery": {
+    "harness": "clients/freecad/tools/validation/automatic_drawing_publication_gui.py",
+    "scope": "Extracted Workbench in a fresh offscreen FreeCAD profile against a disposable loopback backend installed from the wheel. The launch script skipped duplicate workbench registration when the isolated profile already loaded it.",
+    "checks_passed": 18,
+    "observations": [
+      "After the server committed an Upload, the harness suppressed its HTTP response. The registered Upload action recovered that publication without adding another CAD dataset or PDF publication.",
+      "Recovery preserved newer unsaved CAD and acknowledged the original frozen source intent.",
+      "Native graph Upload and Check In committed source-pinned PDFs, and Check In released the root checkout."
+    ]
+  },
+  "isolated_restore": [
+    "Created and verified a matched SQLite and CAD blob backup with the packaged CLI.",
+    "Restored into a new directory and started a separate packaged backend from the restored data.",
+    "Authenticated to the restored backend and read an earlier assembly publication and its exact component manifest. The assembly and pinned component file hashes matched the original database."
+  ],
+  "automated": {
+    "backend_tests_passed": 648,
+    "targeted_addon_recovery_tests_passed": 29,
+    "web_tests_passed": 23
+  },
+  "scope_limit": "Host-side recovery rehearsal on a disposable fixture. The restored historical package was verified over HTTP. Fresh desktop VM and independent workstation acceptance are separate release gates."
+}

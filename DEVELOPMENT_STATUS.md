@@ -1,6 +1,6 @@
 # Development status
 
-Current handoff, reviewed **2026-12-15**. Start with [README](README.md) and
+Current handoff, reviewed **2026-12-28**. Start with [README](README.md) and
 [Contributing](CONTRIBUTING.md). Use the [documentation index](docs/README.md)
 for task instructions. Earlier implementation reports are in
 [history](docs/history/README.md); dated results do not prove today's open
@@ -51,6 +51,22 @@ the monorepo root is not an installable Addon Manager source.
   a current production state from an older validation report.
 
 ## Latest verification
+
+The first prerelease rehearsal installed the backend wheel and Workbench ZIP
+in disposable environments. An offscreen FreeCAD **26.3.0 / Qt 6.11.3** run
+released assembly A and B and reopened A with its original BOM, exact pins
+and geometry. A separate native run recovered a lost Upload response without
+duplicate CAD or PDFs, then verified historical pins and CAD file hashes on
+a restored backend. See the [walkthrough](docs/development/prerelease-rehearsal.md)
+and [rehearsal and recovery evidence](docs/validation/README.md#first-public-prerelease-preparation).
+
+The [optional Docker Compose setup](docs/operations/server.md#optional-docker-compose-setup)
+runs the backend and web workspace on loopback with persistent SQLite and CAD
+storage. The disposable Linux/amd64 test verified bootstrap, authentication,
+exact retrieval after container recreation and retrieval from a verified
+isolated restore. See [Compose evidence](docs/validation/compose-backend-2026-12-28.json).
+A clean desktop VM run, independent install and candidate CI remain prerelease
+gates.
 
 Addon **0.39.3** adds **Recompute Assembly** and runs an ordered recompute on
 the open documents before preparing a new bulk publication. Each document is
