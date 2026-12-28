@@ -5,6 +5,11 @@ and FreeCAD combination and use throwaway data. The
 [release checkpoint](releasing.md#first-public-prerelease) owns acceptance and
 the independent tester sign-off.
 
+The [graphical VM rehearsal](../validation/prerelease-vm-2026-12-28.json)
+found that the current candidate lacks **Open As Saved**. Step 4 remains a
+release check. The available **Open** action opens the working configuration
+of the selected revision even when an earlier upload is selected for preview.
+
 ## Independent walkthrough
 
 Start in a clean desktop VM with FreeCAD, Python and uv installed. Install the

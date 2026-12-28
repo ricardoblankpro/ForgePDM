@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-28",
+  "status": "blocked",
+  "candidate_commit": "e0a8c2bf65478b19747e3743c28c5623cfac8f8f",
+  "backend": "0.9.0",
+  "addon": "0.39.3",
+  "schema": 24,
+  "runtime": {
+    "guest": "Ubuntu 24.04.5 LTS x86_64 in QEMU/KVM",
+    "guest_image": "ubuntu-24.04-server-cloudimg-amd64.img",
+    "guest_image_sha256": "ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2",
+    "desktop": "Openbox on TigerVNC X11, Qt xcb, Mesa llvmpipe",
+    "backend_python": "3.11.12",
+    "freecad": "26.3.0",
+    "qt": "6.11.3"
+  },
+  "artifact_sha256": {
+    "ForgePDM-0.39.3.zip": "24bad4eab652ab53ef9208308955131b63d6ec4777f4aba252dfd105edea1922",
+    "forgepdm-0.9.0-py3-none-any.whl": "3270864cb04ae4535caa05a800cf95d6b0a8f62adbfbd8162a841be3ccdfa928",
+    "forgepdm-0.9.0.tar.gz": "c40842235ee2924eccf377c4833c7dfc65e3a6185d8ea15853500eab03609cd2"
+  },
+  "fixture": "A two-revision managed assembly with one linked box. Assembly revision A has multiple uploads, one before and one after moving its link 7 mm on X. Component revision B increases box length from 10 mm to 25 mm.",
+  "passed": [
+    "Verified the candidate checksums in the fresh guest. Installed the backend wheel into a new Python environment, bootstrapped a disposable account and project, and checked backend health.",
+    "Installed the Workbench ZIP in the guest's default fresh FreeCAD profile. Used the visible login and workspace dialogs with the packaged Workbench.",
+    "Used registered commands and the graphical BOM dialog to publish, check in and release assembly A with the component A revision, dataset and file pins and the original 1000 mm³ geometry.",
+    "Created revision B, adopted component B through the graphical replacement review, applied the reviewed BOM and released B with the exact newer pins and 2500 mm³ geometry.",
+    "Used the browser to open revision A in a fresh workspace. Open retrieved the latest released A snapshot with its original BOM, component pins and 1000 mm³ geometry."
+  ],
+  "blocker": {
+    "expected": "The public walkthrough can open an explicitly selected uploaded CAD snapshot and its recorded dependencies.",
+    "reproduction": "In the browser select assembly revision A, select its earlier upload under Uploaded CAD, then use the available opening action.",
+    "observed": "The installed candidate has no Open As Saved action. Open uses the revision working configuration and loaded the later A dataset and its 7 mm link placement. The earlier selected dataset was not opened.",
+    "origin": "The Open Manager simplification at 98e304f removed the Open As Saved button and the browser's as_saved dispatch. The underlying exact-open workflow was independently exercised by the offscreen prerelease fixture."
+  },
+  "scope_limit": "The graphical VM walkthrough used scripted Qt widget interaction with the real Workbench dialogs and browser. The guest run did not exercise upgrade or rollback or replace the independent tester or candidate CI."
+}
