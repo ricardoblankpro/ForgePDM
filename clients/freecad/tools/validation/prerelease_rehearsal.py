@@ -161,8 +161,11 @@ def run(args, case):
                 server.wait()
 
     def digest(path):
+        sha256 = hashlib.sha256()
         with path.open("rb") as stream:
-            return hashlib.file_digest(stream, "sha256").hexdigest()
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                sha256.update(block)
+        return sha256.hexdigest()
 
     dependencies = subprocess.check_output(
         ["uv", "pip", "list", "--python", str(python), "--format", "json"],
