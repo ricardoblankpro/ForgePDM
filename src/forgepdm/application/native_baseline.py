@@ -16,20 +16,20 @@ def normalize(value):
     return result
 
 
-def require(connection, revision_id, expected):
-    expected = normalize(expected)
-    if expected is None:
-        return
+def latest(connection, revision_id):
     row = connection.execute(
         "SELECT d.id AS dataset_id,df.file_id FROM datasets d JOIN dataset_files df ON df.dataset_id=d.id "
         "WHERE d.revision_id=? AND d.dataset_type='native_cad' ORDER BY d.created_at DESC,d.rowid DESC,df.rowid DESC LIMIT 1",
         (revision_id,),
     ).fetchone()
-    actual = (
-        {"dataset_id": row["dataset_id"], "file_id": row["file_id"]}
-        if row
-        else {"dataset_id": None, "file_id": None}
-    )
+    return dict(row) if row else None
+
+
+def require(connection, revision_id, expected):
+    expected = normalize(expected)
+    if expected is None:
+        return
+    actual = latest(connection, revision_id) or {"dataset_id": None, "file_id": None}
     if actual != expected:
         raise Conflict(
             "A newer native snapshot exists. Check Out and use the latest server snapshot before publishing."
