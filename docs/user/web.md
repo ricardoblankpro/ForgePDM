@@ -26,6 +26,40 @@ to see the [thumbnail](freecad.md#snapshot-previews) for a specific upload.
 Choose **Open 3D view** for [interactive inspection](web-3d.md). Files remain
 available for download when a preview is missing.
 
+## Compare revisions
+
+In the item header, choose **Compare revisions**. This appears when an item
+has at least two revisions. Choose **From** and **To** to set the direction.
+The report opens with the previous and selected revisions, or A and its
+successor when viewing the first revision.
+
+- **CAD files** default to the latest upload on each side. To compare earlier
+  uploads, choose their timestamps and file IDs, then click **Compare**.
+  A file change means the SHA-256 hashes differ. Geometry requires a separate
+  inspection. Expand the hash to see the exact file and dataset.
+- **Direct BOM** shows changes in component revision, position and quantity.
+  Expand the source details for each revision's BOM report token. The stored
+  engineering BOM is read at comparison time, even for an older CAD upload.
+- **Other documents** includes all attachments on the two revisions. A change
+  in file contents appears as a removal and an addition. Expand a drawing
+  PDF to see its source CAD file.
+
+## Run release preflight
+
+Choose **Release preflight** on the revision you intend to release. The report
+checks Working state, active checkout, component release status, required
+material descriptions and available CAD evidence. It flags direct BOM lines
+without matching component revision references and outstanding automatic BOM
+reviews. Check quantities and geometry separately.
+
+Select **Require a current drawing PDF** to check that at least one published
+page refers to the latest native CAD dataset and file. Review the **Drawings**
+tab for coverage of individual sheets.
+
+Resolve findings in the owning workflow and choose **Run again**. The report
+is advisory. Release still requires the usual permissions and the explicit
+**Release Current Revision** command in FreeCAD.
+
 ## Accounts and projects
 
 Use **My checkouts** to review leases and expiry. All users can change their

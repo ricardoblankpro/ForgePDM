@@ -112,7 +112,6 @@ def serve(directory):
     injection = item(
         "part",
         '<img src=x onerror="window.webInjected=true">',
-        description="A name rendered as plain text.",
     )
     for index in range(23):
         item("part", f"Mounting component {index + 1:02}")

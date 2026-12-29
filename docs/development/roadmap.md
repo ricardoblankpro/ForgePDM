@@ -7,14 +7,10 @@ The walkthrough covers installing the server and FreeCAD Workbench, revising
 a component and reopening the original assembly with its saved geometry
 and bill of materials (BOM).
 
-## Proposed improvements
+## Revision review
 
-- **Revision comparison** — Compare two revisions of an item to see changes
-  to files, components and BOM quantities.
-- **Release checks** — Flag inconsistencies between the assembly, its BOM
-  and its documents before a user releases a revision.
-- **FrameForge fabrication lists** — Generate a list of members, quantities,
-  sections and cut lengths from a specific frame snapshot.
+Backend 0.10.0 adds [revision comparison and advisory release checks](../user/web.md#compare-revisions)
+to the web workspace. Alpha 1 uses backend 0.9.0.
 
 ## Future integration
 

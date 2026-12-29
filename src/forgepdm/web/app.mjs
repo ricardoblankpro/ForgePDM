@@ -1,3 +1,4 @@
+import { reviewActions } from "./review.mjs";
 import { bomViews, reportRows, reportMass, reportSummary } from "./bom-report.mjs";
 import { materialsUI } from "./materials.mjs";
 import { managementUI } from "./management.mjs";
@@ -303,6 +304,7 @@ function renderDetail() {
     el("div", { class: "detail-title-line" }, el("h2", {}, item.number),
       el("div", { class: "revision-picker" }, el("label", { for: "revision-picker" }, "Viewing"), picker)),
     el("p", { class: "detail-name" }, revision.localized_description ? (revision.localized_description.text || "No description assigned.") : revision.description_record?.description || item.name));
+  header.append(reviewActions(state, { el, button, dataTable, dateLabel, request, loading, showError }));
   const notice = revision.id !== item.current_revision_id ? el("div", { class: "revision-note" },
     `Viewing recorded revision ${revision.label}. Current revision ${item.current_revision.label} is available. `,
     button(`View ${item.current_revision.label} →`, () => navigate(item.id, item.current_revision_id), { class: "text-button" })) : null;

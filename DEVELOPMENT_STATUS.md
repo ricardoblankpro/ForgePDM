@@ -7,7 +7,7 @@ lists current workflows.
 ## Delivery
 
 - Addon: **0.39.3**
-- Backend package: **0.9.0**
+- Backend package: **0.10.0**
 - Database schema: **24**
 
 [Alpha 1](https://github.com/ricardoblankpro/ForgePDM/releases/tag/v0.9.0-alpha.1)

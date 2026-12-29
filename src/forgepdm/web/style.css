@@ -42,3 +42,44 @@ textarea{font:inherit;border:1px solid #d7dfe8;border-radius:6px;padding:11px 12
 .model-layout {display:flex;flex-wrap:wrap;gap:12px}.model-viewport {flex:3;min-width:280px;height:420px;overflow:hidden}.model-viewport canvas {display:block;width:100%;height:100%}.model-tree {flex:1;min-width:200px;max-height:420px;overflow:auto}.model-tree button {text-align:left;overflow-wrap:anywhere}.model-controls {display:flex;flex-wrap:wrap;gap:6px}.model-viewport:fullscreen {height:100vh;width:100vw}
 
 .thumbnail-image.preview-image-hidden {display:none}.model-preview {margin-top:12px}.model-tree > div,.model-tree details > div {display:flex;gap:6px;align-items:center;margin:5px 0}.model-tree details {margin-left:10px}.model-tree button[aria-pressed="true"] {border-color:#287b74;background:#e4f3f1}
+
+.review-actions, .review-controls, .review-dialog header, .review-check {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.review-actions { margin-top: 16px; }
+.review-actions .secondary { padding: 8px 12px; font-size: 12px; }
+.review-dialog {
+  width: min(1000px, 95vw);
+  max-height: 90dvh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.review-dialog::backdrop { background: #15213199; }
+.review-dialog header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: white;
+  justify-content: space-between;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.review-dialog h2 { margin: 0; font-size: 18px; }
+.review-controls { background: var(--bg); padding: 16px 22px; align-items: end; }
+.review-check { align-self: center; margin-right: auto; }
+.review-side { flex: 1 1 230px; min-width: 0; }
+.review-side label { display: grid; gap: 6px; font-weight: 600; }
+.review-side select { width: 100%; min-width: 0; padding: 9px; font-size: 13px; }
+.review-side > select { margin-top: 8px; }
+.review-result { padding: 20px 22px; line-height: 1.5; }
+.review-result summary { cursor: pointer; color: var(--teal); font-weight: 600; }
+.review-result .data-table { font-size: 13px; }
+.review-result .data-table th { color: #506174; font-size: 11px; }
+.review-result .data-table td { min-width: 95px; }

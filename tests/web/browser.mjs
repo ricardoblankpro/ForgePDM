@@ -81,6 +81,24 @@ try {
   await page.waitForFunction(revision => document.querySelector("#revision-picker")?.value === revision, config.sub.revision);
   check("where-used opens exact parent revision");
   await openItem(config.part, config.part.new_revision);
+  const review = page.getByRole("dialog");
+  await page.getByRole("button", { name: "Compare revisions" }).click();
+  await review.getByRole("table", { name: "Document comparison" }).filter({ hasText: "inspection.txt" }).waitFor();
+  check("comparison starts on the previous and selected revisions",
+    await review.getByLabel("From revision", { exact: true }).inputValue() === config.part.revision &&
+    await review.getByLabel("To revision", { exact: true }).inputValue() === config.part.new_revision);
+  await review.getByLabel("From revision", { exact: true }).selectOption(config.part.new_revision);
+  check("identical revisions clear the report and disable Compare",
+    await review.getByRole("button", { name: "Compare", exact: true }).isDisabled() &&
+    !((await review.innerText()).includes("inspection.txt")));
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Release preflight" }).click();
+  await review.getByText(/PDF freshness was skipped/).waitFor();
+  await review.getByRole("checkbox").check();
+  await review.getByText(/Publish a PDF/).waitFor();
+  check("preflight updates PDF findings for the selected revision",
+    (await review.innerText()).includes("Revision B"));
+  await review.getByRole("button", { name: "Close" }).click();
   await page.getByRole("tab", { name: "Files & datasets", exact: true }).click();
   await page.getByRole("heading", { name: "No files attached" }).waitFor();
   check("dataset list belongs to selected B rather than older A");

@@ -7,7 +7,6 @@ from conftest import TEST_PASSWORD, create_item
 from fastapi.testclient import TestClient
 from test_drawings import PDF, bundle, drawing_case  # noqa: F401
 
-from forgepdm.api.v1.comparison import router
 from forgepdm.application.bom_reports import bom_report
 from forgepdm.application.comparison import compare_revisions
 from forgepdm.domain.entities import DatasetType, Forbidden, LifecycleState
@@ -155,7 +154,6 @@ def test_api_rejects_wrong_or_inaccessible_inputs(backend):
     unrelated = create_item(b)
     viewer = b.users["viewer"]
     app = create_app(b.database.path)
-    app.include_router(router)
     with TestClient(app) as client:
 
         def read(left, right, **params):

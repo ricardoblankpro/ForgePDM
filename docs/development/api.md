@@ -16,6 +16,28 @@ Catalog reads use `/projects`, `/items`, `/items/{id}/revisions` and
 filters and paging respect project/library permissions. Requests for an exact
 historical revision do not substitute the current revision.
 
+## Revision review
+
+Both endpoints require authentication and run in a single read transaction.
+An unavailable or unauthorized input returns 404. The
+[web guide](../user/web.md#compare-revisions) explains the report scope.
+
+- `GET /revisions/{revision_id}/compare?other_revision_id={uuid}` compares
+  two distinct revisions of one item (409 for an invalid pair). Optional
+  `file_id` and `other_file_id` select native CAD files on the left and right.
+  Each defaults to the latest native upload for its revision. The response
+  separates `left`, `right`, `cad_status`, `bom` and `documents`. Assembly
+  `bom_token` values identify the observed reports. Direct rows pair by item
+  and position, then by item if one unmatched row remains on each side.
+  Ambiguous rows appear as additions and removals. Other attachments match
+  by dataset type and content hash, preserving duplicates.
+- `GET /revisions/{revision_id}/release-preflight?require_pdf=false` returns
+  revision identity, lifecycle state, latest native `source`, `require_pdf`,
+  `passed` and ordered `findings` with code, area and message. Set
+  `require_pdf=true` to require at least one published page bound to the
+  exact latest CAD dataset and file. An expired checkout no longer blocks
+  release. The read leaves leases and lifecycle state intact.
+
 ## Stored BOM and reports
 
 `/revisions/{id}/bom?recursive=true` is the existing nested structure contract;
