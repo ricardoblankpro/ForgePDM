@@ -1,70 +1,25 @@
-# Forge product roadmap
+# ForgePDM roadmap
 
-ForgePDM manages product data for FreeCAD. The wider Forge roadmap connects
-approved requirements to CAD, fabrication and inspection, with traceable
-inputs and human approval for consequential actions.
+## Current focus
 
-## Verified baseline
+Test [Alpha 1](prerelease-rehearsal.md) on additional Linux workstations.
+The walkthrough covers installing the server and FreeCAD Workbench, revising
+a component and reopening the original assembly with its saved geometry
+and bill of materials (BOM).
 
-The [development handoff](../../DEVELOPMENT_STATUS.md) lists versions and pilot limits. See [validation](../validation/README.md) for tested
-workflows and [architecture](architecture.md) for system boundaries.
+## Proposed improvements
 
-## Product and architecture principles
+- **Revision comparison** — Compare two revisions of an item to see changes
+  to files, components and BOM quantities.
+- **Release checks** — Flag inconsistencies between the assembly, its BOM
+  and its documents before a user releases a revision.
+- **FrameForge fabrication lists** — Generate a list of members, quantities,
+  sections and cut lengths from a specific frame snapshot.
 
-- Build open interoperability around stable identifiers, documented APIs,
-  versioned formats and explicit units. Prefer existing open-source tools and
-  standards when they meet the engineering need.
-- Keep core applications open source and allow specialized commercial solutions
-  to build on them. The current package licenses are defined in
-  [Licensing](../../LICENSING.md). Keep confidential customer and commercial
-  information in private planning records.
-- Keep engineering policy, permissions and transactions in the owning
-  application. Use modular CAD, ERP, manufacturing, quality and AI adapters.
-  Keep AI provider selection independent of engineering policy and records.
-- Use deterministic engineering validation with exact inputs, versioned rules
-  and traceable results. Require an authorized person to approve releases and
-  consequential external actions. Assistants can retrieve evidence or prepare
-  proposals through scoped interfaces.
-- Deliver a usable increment on a real workflow before extracting shared
-  infrastructure. Preserve historical pins, migration and replay guarantees as
-  adapters and workflows evolve.
+## Future integration
 
-## Next delivery
+Explore sending a released ForgePDM BOM to ERPNext for review, with explicit
+mappings for item codes and units of measure.
 
-The first public alpha invites independent testing. Collect clean installation
-and assembly revision results from other workstations using the
-[walkthrough](prerelease-rehearsal.md) and [release checklist](releasing.md#first-public-prerelease).
-
-## Strategic milestones
-
-The first proposed features are revision comparison, advisory release checks
-and a fabrication list based on FrameForge evidence.
-
-| Milestone | Engineering outcome |
-| --- | --- |
-| Professional PDM | Compare exact revisions, see BOM and document changes, and review deterministic consistency findings before a release. |
-| Engineering intelligence and validation | Explain which authorized assemblies and CAD consumers are affected by a change, and expose exact-source reads through a read-only MCP adapter. |
-| Parametric engineering automation | Validate managed inputs and generate two independently reviewable variants of a revisioned frame template. Reopen a prior publication with its original inputs and geometry. |
-| Design-to-manufacturing integration | Produce a source-pinned fabrication list and transfer one reviewed released BOM to an ERPNext draft with explicit item and unit mappings and a reconcilable receipt. |
-| Industrial orchestration through ForgeCore | Coordinate one proven validation, packaging and ERP handoff with human approval, exact inputs, and recovery after interruption. Extend the orchestration contract as additional workflows need it. |
-| End-to-end requirements-to-product automation | Trace approved requirements for one product family through parameters, CAD, validation, release, fabrication and inspection. Route failed checks to an engineer for review. |
-
-## Development strategy
-
-The private GitHub Project *Forge — Product & Engineering Roadmap* tracks
-priorities and dependencies. Link existing public engineering issues and
-keep commercial and customer details private. Define the problem, expected
-outcome, dependencies, estimate and reproducible acceptance fixture for
-each near-term delivery.
-
-Product development owns engineering workflows. Operational reliability
-covers recovery, distribution and deployment. Architecture owns shared
-contracts, Integrations owns adapters, and Commercialization owns private
-pilot evaluation. Use separate worktrees and fixtures for parallel tasks.
-Coordinate API, migration and native publication changes before merging.
-
-Secondary work includes drawing pagination and advanced balloon support,
-historical preview backfill, broader supplier and platform coverage, stock and
-cutting optimization, effectivity and variants, PostgreSQL deployment, and
-additional CAD clients. Track it against the milestone it enables. Earlier phase
-plans and implementations are [historical records](../history/README.md).
+See the [user guides](../README.md#user-guides) for available features and
+[development status](../../DEVELOPMENT_STATUS.md) for versions and known limits.

@@ -1,9 +1,9 @@
 # Contributing to ForgePDM
 
 Read the [handoff](DEVELOPMENT_STATUS.md), [architecture](docs/development/architecture.md)
-and applicable `AGENTS.md`. Check the [issue tracker](https://github.com/ricardoblankpro/ForgePDM/issues)
-for existing work. Maintainers also track priorities in the private
-[roadmap project](docs/development/roadmap.md#development-strategy).
+and applicable `AGENTS.md`. See the [ForgePDM roadmap](docs/development/roadmap.md)
+for proposed features and check the [issue tracker](https://github.com/ricardoblankpro/ForgePDM/issues)
+for existing work.
 
 ## Set up
 

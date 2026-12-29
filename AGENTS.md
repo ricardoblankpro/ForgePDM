@@ -2,7 +2,7 @@
 
 ## Project mission
 
-Build ForgePDM, Forge's open-source Product Data Management application with FreeCAD as its primary CAD client. Use the [Forge product roadmap](docs/development/roadmap.md) for product direction and planned outcomes.
+Build ForgePDM, an open-source Product Data Management application with FreeCAD as its primary CAD client. Use the [ForgePDM roadmap](docs/development/roadmap.md) for product direction and planned outcomes.
 
 ## Architectural references
 
@@ -51,7 +51,7 @@ Do not assume these references are identical. Document architectural differences
 
 ## Planning and task closeout
 
-- Find the existing item in the private account-level GitHub Project **Forge — Product & Engineering Roadmap** or the repository issue tracker before recording new work. Reuse the existing item and link its issue or PR when available. Use private Project drafts for internal planning and keep confidential commercial, customer and engineering details out of public issues, PRs and files.
+- Find the existing item in the private account-level GitHub Project for ForgePDM or the repository issue tracker before recording new work. Reuse the existing item and link its issue or PR when available. Use private Project drafts for internal planning and keep confidential commercial, customer and engineering details out of public issues, PRs and files.
 - For significant development tasks, update the Project item's status, dependencies and remaining acceptance criteria as they change. Record the actual result and link the relevant change, validation and documentation before moving the item to Done. Use Review or Blocked when verification or an approval is still pending, and name the specific gap. If Project access is unavailable, report the pending update in the handoff.
 - Record checks that actually ran. Include the tested commit or versions, test tier, fixture or runtime, result and any limits that affect the claim. Put durable engineering validation in `docs/validation` and link it from the Project and current handoff. Preserve older reports and treat their results as dated evidence.
 - Update the owning user, operations, API or contributor guide when behavior changes. Update `DEVELOPMENT_STATUS.md` after significant work with delivered behavior, validation, known limits and any immediate handoff. Keep credentials and transient session details out of both. Record important architecture decisions in numbered ADRs and update the public roadmap when agreed product direction changes.
