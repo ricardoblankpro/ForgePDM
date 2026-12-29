@@ -5,15 +5,21 @@ The Workbench lets you publish a model and control who can edit it. The server
 stores each uploaded file and its component references. A web workspace lets
 you browse projects, inspect models and manage accounts.
 
+## Try Alpha 1
+
+[Download the wheel, Workbench ZIP and checksums](https://github.com/ricardoblankpro/ForgePDM/releases/tag/v0.9.0-alpha.1)
+and follow the [sample assembly walkthrough](docs/development/prerelease-rehearsal.md).
+We welcome independent installation reports from Linux users with FreeCAD 26.3.
+Use disposable models and a fresh workspace.
+
 ## Start locally
 
 This local pilot uses one server with SQLite and a separate CAD file store.
-Keep the server on loopback. If you already have an account and server URL,
-start at step 2. For a source installation, open a terminal in the repository
-root. If you need a checkout with Compose support, use the review branch.
+Keep the server on loopback. If you have an account and server URL, start at
+step 2. For a source installation, run the commands from the repository root.
 
 ```sh
-git clone --branch prerelease/preparation https://github.com/ricardoblankpro/ForgePDM.git
+git clone --branch v0.9.0-alpha.1 https://github.com/ricardoblankpro/ForgePDM.git
 cd ForgePDM
 ```
 
@@ -25,9 +31,6 @@ cd ForgePDM
 3. **Publish a part.** [Save, upload and check in a model](docs/user/freecad.md#create-edit-and-publish-cad).
    Then [insert it into an assembly](docs/user/freecad.md#insert-components-from-the-browser)
    and [review the BOM](docs/user/bom.md#review-changes-from-cad).
-
-Testing the prerelease from a wheel and ZIP? Follow the
-[standalone sample assembly walkthrough](docs/development/prerelease-rehearsal.md).
 
 ## Find your way
 

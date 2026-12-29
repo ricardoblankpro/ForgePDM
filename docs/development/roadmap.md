@@ -31,10 +31,9 @@ workflows and [architecture](architecture.md) for system boundaries.
 
 ## Next delivery
 
-The **first public ForgePDM prerelease** awaits an independent clean install
-and assembly revision cycle outside the development workstation. Use the
-[walkthrough](prerelease-rehearsal.md) with the exact candidate identified in
-the [release checklist](releasing.md#first-public-prerelease).
+The first public alpha invites independent testing. Collect clean installation
+and assembly revision results from other workstations using the
+[walkthrough](prerelease-rehearsal.md) and [release checklist](releasing.md#first-public-prerelease).
 
 ## Strategic milestones
 

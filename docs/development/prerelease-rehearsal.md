@@ -1,9 +1,9 @@
-# Rehearse the first prerelease
+# Test ForgePDM Alpha 1
 
-Use the exact wheel and Workbench ZIP under review. Choose one supported Linux
-and FreeCAD combination and use throwaway data. The
-[release checkpoint](releasing.md#first-public-prerelease) owns acceptance and
-the independent tester sign-off.
+Download the wheel, Workbench ZIP and `SHA256SUMS` from
+[Alpha 1](https://github.com/ricardoblankpro/ForgePDM/releases/tag/v0.9.0-alpha.1).
+Use disposable data. We welcome reports from testers installing ForgePDM
+on a separate workstation for the first time.
 
 ## Independent walkthrough
 

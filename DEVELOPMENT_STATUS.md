@@ -10,10 +10,10 @@ lists current workflows.
 - Backend package: **0.9.0**
 - Database schema: **24**
 
-The [first prerelease candidate](https://github.com/ricardoblankpro/ForgePDM/commit/1ce3e0a6050527e2dc0ea2753f9a0541030d41e9)
-is in review. **Independent installation remains open.** A tester on a separate
-workstation needs to run the [A/B walkthrough](docs/development/prerelease-rehearsal.md)
-with the candidate wheel and ZIP. See [release criteria](docs/development/releasing.md#first-public-prerelease).
+[Alpha 1](https://github.com/ricardoblankpro/ForgePDM/releases/tag/v0.9.0-alpha.1)
+invites independent testing. The owner approved collecting the separate-workstation
+check after publication. Record results from the [A/B walkthrough](docs/development/prerelease-rehearsal.md)
+against the tagged wheel and ZIP. [Release criteria](docs/development/releasing.md#first-public-prerelease)
 
 ## Current behavior
 

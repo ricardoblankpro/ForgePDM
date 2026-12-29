@@ -24,14 +24,13 @@ step. Version the backend, addon and schema independently.
 
 ## First public prerelease
 
-Candidate [`1ce3e0a`](../validation/prerelease-candidate-2026-12-29.json)
-passed CI and the packaged native rehearsal. The remaining check is an
-independent install and revision cycle on another workstation. Use the
-[exact candidate artifacts](https://github.com/ricardoblankpro/ForgePDM/actions/runs/52525135163/artifacts/18144609854)
-and [public walkthrough](prerelease-rehearsal.md).
-
-For each candidate, rehearse on a fresh Linux desktop VM with native FreeCAD
-and a disposable assembly, then repeat the first two checks independently.
+For [Alpha 1](https://github.com/ricardoblankpro/ForgePDM/releases/tag/v0.9.0-alpha.1),
+independent desktop testing follows publication. The earlier
+[review build](../validation/prerelease-candidate-2026-12-29.json) covered
+installation, revision handling and recovery on disposable fixtures.
+Use the tagged release assets for the [public walkthrough](prerelease-rehearsal.md).
+Record the first two checks on a separate workstation and report failures
+with the exact release tag and runtime.
 
 - **Clean install.** Install the candidate packages, start the backend with a
   new database and file store, and connect from a fresh FreeCAD profile.
