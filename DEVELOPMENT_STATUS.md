@@ -43,6 +43,13 @@ to adopt a later revision. See [working files](docs/user/freecad.md) and
 
 ## Latest verification
 
+Backend **0.10.0** adds [Compare revisions and Release preflight](docs/user/web.md#compare-revisions)
+in the web item header. Validation passed **660 backend**, **24 web**,
+**29 browser** and **17 packaging** checks. CAD comparison uses file hashes.
+The optional PDF check requires at least one page from the latest upload.
+[Validation and scope](docs/validation/revision-reports-2026-12-29.json)
+
+
 The [documentation audit](docs/validation/documentation-review-2026-12-29.json)
 covers the source guides and packaged manuals. The [delivery archive](docs/history/delivery-reports-2026-12-04-to-2026-12-28.md)
 retains the older workflow and installation reports.

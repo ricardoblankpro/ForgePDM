@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-29",
+  "commit": "944fdfeaf04c40729b588250895b7529a0736cb6",
+  "backend": "0.10.0",
+  "addon": "0.39.3",
+  "schema": 24,
+  "automated": {
+    "backend": 660,
+    "web": 24,
+    "addon_packaging": 17,
+    "browser": 29,
+    "chrome": "159.0.8154.58",
+    "checks": "Passed backend Ruff lint and formatting, documentation, wheel and addon ZIP builds."
+  },
+  "comparison": "Direct BOM fixture with changed quantity, successor revision and unchanged position. Selected earlier CAD versus latest, duplicate attachments, pinned PDF, split rows, authentication and permissions.",
+  "preflight": "Consistent CAD/BOM and PDF, deterministic replay, stale and missing PDF, pending review, absent and invalid references, legacy uploads, lifecycle and checkout, restricted access.",
+  "browser": "Disposable viewer fixture plus a separate copy of the native Alpha 1 A/B assembly fixture on loopback. Verified initial pair, earlier file ID, invalid pair handling, release and optional PDF findings, rerun, close, navigation, sign-out and desktop/mobile layout.",
+  "installed": "Verified backup before restart. Live health, OpenAPI version and routes, served web files, session and engineering rows against backup, SQLite integrity and foreign keys passed. Updated and checked both installed manuals.",
+  "limits": "Comparison reads stored BOMs at observation time and checks file hashes. Preflight is advisory. PDF coverage requires one current page when requested. No geometry or complete sheet verification."
+}

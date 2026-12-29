@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Revision review
+
+- [Web comparison and advisory release preflight](revision-reports-2026-12-29.json)
+
 ## First public prerelease preparation
 
 - [Exact candidate CI, verified artifacts, native cycle and Compose restore](prerelease-candidate-2026-12-29.json)
