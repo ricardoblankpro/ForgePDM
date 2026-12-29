@@ -7,61 +7,119 @@ the independent tester sign-off.
 
 ## Independent walkthrough
 
-Start in a clean desktop VM with FreeCAD, Python and uv installed. Install the
-wheel in a throwaway directory, substituting the actual candidate path.
+Use a clean Linux x86_64 desktop with FreeCAD 26.3.0, Python 3.11 and uv.
+The graphical rehearsal used Ubuntu 24.04.5 and Qt 6.11.3. Put the candidate
+wheel, Workbench ZIP and `SHA256SUMS` in a new `~/forgepdm-prerelease` directory.
+Run the following commands and confirm that **both** named files report `OK`.
+
+```sh
+cd ~/forgepdm-prerelease
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+Install the wheel and initialize the disposable server from that same
+directory. Choose a temporary password when prompted.
 
 ```sh
 uv venv --python 3.11 backend
-uv pip install --python backend/bin/python /absolute/path/to/forgepdm-candidate.whl
+uv pip install --python backend/bin/python ./forgepdm-0.9.0-py3-none-any.whl
 . backend/bin/activate
+export FORGEPDM_DATABASE="$PWD/metadata.sqlite3"
+export FORGEPDM_FILE_ROOT="$PWD/files"
+export FORGEPDM_SUPPLIER_LOOKUP=0
+forgepdm create-user reviewer "Prerelease reviewer" --role admin
+forgepdm create-project PRJ-QA "Prerelease sample"
+uvicorn forgepdm.main:app --host 127.0.0.1 --port 8000
 ```
 
-Use the [local server bootstrap](../operations/server.md) from that directory.
-Invoke the installed `forgepdm` and `uvicorn` commands directly and omit
-`--app-dir src`. Create the disposable project as **PRJ-QA**. Follow
-[Workbench installation and connection](../user/install.md) with the ZIP.
-The [managed FreeCAD workflow](../user/freecad.md) owns the command semantics.
+Leave the server running. In the clean FreeCAD profile, open **View → Panels →
+Python console** and evaluate `App.getUserAppDataDir()` to find the profile
+directory. Quit FreeCAD, then extract `ForgePDM-0.39.3.zip` into a new
+`Mod/ForgePDM` under that directory. Confirm that `Mod/ForgePDM/package.xml`
+exists. Restart FreeCAD, switch to the **ForgePDM** workbench and use **Log In**
+with `http://127.0.0.1:8000` and the reviewer credentials. Choose an empty
+workspace folder with **ForgePDM → Session → Set Workspace…**.
 
-1. Create a 10 × 10 × 10 mm box in a new document and save it as **Sample
-   Part**. Use **Create / Upload…**, choose **part** and **PRJ-QA**, then use
+### Publish and reopen the sample
+
+1. In FreeCAD's Python console, create and save the disposable part.
+
+   ```python
+   from pathlib import Path
+
+   sample = Path.home() / "forgepdm-prerelease"
+   part = App.newDocument("SamplePart")
+   box = part.addObject("Part::Box", "Box")
+   box.Length = box.Width = box.Height = 10
+   part.recompute()
+   part.saveAs(str(sample / "SamplePart.FCStd"))
+   ```
+
+   Use **Create / Upload…**, choose **part** and **PRJ-QA**, then use
    **Check In Current Revision** and **Release Current Revision**.
-2. Create a new document named **Sample Assembly** with one external
-   `App::Link` to the managed box. Register it as an **assembly** in
-   **PRJ-QA** and
-   [synchronize its BOM from CAD](../user/bom.md#review-changes-from-cad).
-   Select the box occurrence and confirm that the BOM contains one part
-   revision A. Check in and release assembly A. Record its revision, dataset
-   and file and the pinned component snapshot.
-3. Use **Create Next Revision** on the part. Change the box length to 25 mm,
-   then check in and release part B. Use **Create Next Revision** on assembly
-   A. On the selected box link, choose **Manage Component… → Adopt a newer
-   revision of the same item** and select the checked-in part B snapshot.
-   Upload, synchronize the BOM, check in and release assembly B. Confirm
-   one part revision B in the BOM and a 25 mm box length in the assembly.
-4. Close the test documents and use **Set Workspace…** to select a new,
-   empty workspace. In the Workbench browser, choose **A — released** in the
-   **Revision** field and click **Open**. **Uploaded CAD** selects the preview.
-   Confirm one part A in the BOM, the original 10 mm box length and the pins you
-   recorded for the released assembly in step 2.
+2. With the managed part A active, create and save the sample assembly.
 
-To read the exact pins from the currently open assembly, run this read-only
-check in FreeCAD's Python console. Compare its output after steps 2 and 4.
+   ```python
+   part_a = App.ActiveDocument
+   assembly = App.newDocument("SampleAssembly")
+   assembly.saveAs(str(sample / "SampleAssembly.FCStd"))
+   link = assembly.addObject("App::Link", "Component")
+   link.setLink(part_a.Box)
+   assembly.recompute()
+   assembly.save()
+   ```
+
+   Use **Create / Upload…** and choose **assembly** and **PRJ-QA**. Open
+   **BOM / Mass… → Update from CAD**, keep the box occurrence included, and
+   apply the proposed direct BOM with one part A. Check in and release
+   assembly A. With assembly A active, run the pin check below and record
+   the output and the assembly item number.
+3. Activate part A and use **Create Next Revision** with a change note. Set
+   the new revision's box length to 25 mm, for example with
+   `App.ActiveDocument.Box.Length = 25` followed by
+   `App.ActiveDocument.recompute()`. Check in and release part B. Activate
+   assembly A and use **Create Next Revision** with a change note. Select its
+   box link in the model tree and choose **Manage Component… → Adopt a newer
+   revision of the same item**. Select the checked-in part B snapshot and
+   approve the replacement. Upload, update and apply the direct BOM, then
+   check in and release assembly B. Confirm one part B in the BOM and
+   2500 mm³ in the pin check.
+4. Close the sample documents and use **Set Workspace…** to select a second
+   empty folder. Use **Open from ForgePDM…**, search for the assembly item,
+   select released revision A in **Revision** and click **Open**. Confirm
+   one part A in the BOM. Repeat the pin check and compare with step 2.
+   The assembly and component pins must match and the box must have its
+   original volume of 1000 mm³. **Uploaded CAD** selects the preview.
+
+Use this read-only check in FreeCAD's Python console with the managed assembly
+active.
 
 ```python
 from freecad.forgepdm.workspace import binding
 
 assembly = App.ActiveDocument
-entry = binding(assembly.FileName, assembly.ForgePDM_Metadata.ServerUrl)["entry"]
-print([entry[key] for key in ("revision_id", "dataset_id", "file_id")])
-print([
+server = assembly.ForgePDM_Metadata.ServerUrl
+entry = binding(assembly.FileName, server)["entry"]
+keys = ("revision_id", "dataset_id", "file_id")
+print("Assembly:", [entry[key] for key in keys])
+recorded = [
     [ref[key] for key in ("target_revision_id", "target_dataset_id", "target_file_id")]
     for ref in entry["references"]
-])
+]
+component = assembly.Component.LinkedObject.Document
+linked = binding(component.FileName, server)["entry"]
+print("Recorded component:", recorded)
+print("Opened component:", [linked[key] for key in keys])
+assert recorded == [[linked[key] for key in keys]]
+print("Volume in mm³:", assembly.Component.Shape.Volume)
 ```
 
-Record the candidate checksums, FreeCAD/Python/Qt and OS versions, observed BOM
-and pins, and any divergence. Use the [backup procedure](../operations/backups.md)
-and the release checkpoint for the additional recovery and publication checks.
+Record the candidate checksums, OS and FreeCAD/Python/Qt versions, observed BOM,
+pins and volume, and any divergence. Report reproducible problems with the
+disposable sample and the step that failed in the [ForgePDM issue tracker](https://github.com/ricardoblankpro/ForgePDM/issues/new).
+Keep credentials, workstation paths and engineering data out of reports. See
+the [release checkpoint](releasing.md#first-public-prerelease) for recovery and
+publication acceptance.
 
 ## Automated workstation rehearsal
 
