@@ -1,21 +1,13 @@
 # Forge product roadmap
 
-Forge aims to connect customer requirements, engineering, CAD, product data
-management, ERP, AI agents, manufacturing and quality. The long-term goal is a
-requirements-to-product workflow that can generate engineering outputs, validate
-them against approved inputs, and carry their traceability through fabrication
-and inspection. ForgePDM is the first open-source core application. FreeCAD is
-its primary CAD client.
+ForgePDM manages product data for FreeCAD. The wider Forge roadmap connects
+approved requirements to CAD, fabrication and inspection, with traceable
+inputs and human approval for consequential actions.
 
 ## Verified baseline
 
-ForgePDM is a local pilot. It already manages exact revisions and CAD snapshots,
-checkout and recovery, direct BOM where-used, FrameForge members and fabrication
-evidence, shared VarSets and ordered recompute, source-pinned drawing PDFs, and
-isolated backup restores. The [development handoff](../../DEVELOPMENT_STATUS.md)
-owns versions, delivered behavior and current limits. Use the
-[validation index](../validation/README.md) for dated evidence and the
-[architecture guide](architecture.md) for current implementation boundaries.
+The [development handoff](../../DEVELOPMENT_STATUS.md) lists versions and pilot limits. See [validation](../validation/README.md) for tested
+workflows and [architecture](architecture.md) for system boundaries.
 
 ## Product and architecture principles
 
@@ -39,18 +31,15 @@ owns versions, delivered behavior and current limits. Use the
 
 ## Next delivery
 
-Prepare the **first public ForgePDM prerelease**. The go/no-go checkpoint is
-an independent clean installation and a complete FreeCAD assembly revision
-cycle using the exact release candidate. Rehearse with disposable data in a
-fresh virtual machine on the workstation, then have an independent tester
-follow the public instructions. The [prerelease checklist](releasing.md#first-public-prerelease)
-owns the acceptance criteria.
+The **first public ForgePDM prerelease** awaits an independent clean install
+and assembly revision cycle outside the development workstation. Use the
+[walkthrough](prerelease-rehearsal.md) with the exact candidate identified in
+the [release checklist](releasing.md#first-public-prerelease).
 
 ## Strategic milestones
 
-These outcomes are planned. The first product feature deliveries are revision comparison,
-advisory release preflight and a fabrication list. The fabrication list advances
-the manufacturing milestone early by using existing FrameForge evidence.
+The first proposed features are revision comparison, advisory release checks
+and a fabrication list based on FrameForge evidence.
 
 | Milestone | Engineering outcome |
 | --- | --- |
@@ -63,23 +52,18 @@ the manufacturing milestone early by using existing FrameForge evidence.
 
 ## Development strategy
 
-Detail near-term work with a problem, a bounded outcome, dependencies, an estimate
-and a reproducible acceptance fixture. Plan the next horizon as initiatives.
-Keep long-term outcomes flexible and schedule them when dependencies and evidence
-support a delivery. The private account-level GitHub Project *Forge — Product &
-Engineering Roadmap* owns active priorities, work items, progress and milestones.
-Use the existing GitHub issue for publicly tracked engineering work and link it
-from the Project. Project visibility does not change repository issue visibility.
+The private GitHub Project *Forge — Product & Engineering Roadmap* tracks
+priorities and dependencies. Link existing public engineering issues and
+keep commercial and customer details private. Define the problem, expected
+outcome, dependencies, estimate and reproducible acceptance fixture for
+each near-term delivery.
 
-Product development owns engineer-facing workflows. Operational reliability owns
-recovery, distribution, supported platforms and multiuser readiness. Architecture
-owns contracts shared by concrete capabilities. Integrations owns adapters such
-as MCP and ERPNext. Commercialization owns private pilot evaluation and commercial
-decisions. Use independent Git worktrees for bounded changes with isolated
-fixtures. Coordinate shared API wiring, schema changes and native publication
-code before merging.
+Product development owns engineering workflows. Operational reliability
+covers recovery, distribution and deployment. Architecture owns shared
+contracts, Integrations owns adapters, and Commercialization owns private
+pilot evaluation. Use separate worktrees and fixtures for parallel tasks.
+Coordinate API, migration and native publication changes before merging.
 
-Existing limits remain in the [development handoff](../../DEVELOPMENT_STATUS.md).
 Secondary work includes drawing pagination and advanced balloon support,
 historical preview backfill, broader supplier and platform coverage, stock and
 cutting optimization, effectivity and variants, PostgreSQL deployment, and

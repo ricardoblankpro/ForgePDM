@@ -1,12 +1,14 @@
 # Contributing to ForgePDM
 
-Read the [current handoff](DEVELOPMENT_STATUS.md), [architecture](docs/development/architecture.md)
-and applicable `AGENTS.md` before changes. Use the [documentation index](docs/README.md)
-for current behavior; dated phase reports are historical records.
+Read the [handoff](DEVELOPMENT_STATUS.md), [architecture](docs/development/architecture.md)
+and applicable `AGENTS.md`. Check the [issue tracker](https://github.com/ricardoblankpro/ForgePDM/issues)
+for existing work. Maintainers also track priorities in the private
+[roadmap project](docs/development/roadmap.md#development-strategy).
 
 ## Set up
 
-Use Python 3.11+, uv and Node.js for the pure web tests:
+Run these commands from the repository root with Python 3.11+ and uv.
+CI uses Python 3.11 and Node.js 22 for the web tests.
 
 ```sh
 uv sync --group dev --locked
@@ -34,7 +36,7 @@ supplier/fastener research sources when reorganizing files.
 
 ## Verify
 
-Run the same tiers used by CI, from the repository root:
+Run the base CI checks from the repository root. Add tests for new domain rules.
 
 ```sh
 uv run --group dev --locked ruff check src tools tests/test_repository_docs.py
@@ -49,34 +51,22 @@ uv run --project clients/freecad --extra dev --locked python clients/freecad/too
 uv run --group dev --locked python tools/check_docs.py
 ```
 
-The explicit backend/tooling lint baseline is E4/E7/E9/F/I; the addon retains
-its E4/E7/E9/F baseline. Stronger lint policy changes are reviewed separately.
-
-See [test tiers](docs/development/testing.md) for optional real Qt, browser and
-native acceptance. Base pytest skips Qt modules when PySide6 is absent; report
-that separately from native FreeCAD evidence. Do not run GUI harnesses against
-another person's engineering data. New domain rules need automated tests.
+CI also runs selected [Qt tests](docs/development/testing.md#optional-qt)
+in an isolated environment. Base pytest skips Qt modules when PySide6 is
+absent. Report these skips and any [native FreeCAD checks](docs/development/testing.md#native-acceptance)
+separately.
 
 ## Documentation and review
 
-Keep README an overview/quick start. Maintain current user behavior in `docs/user`,
-operations in `docs/operations`, and contributor references in `docs/development`.
-Use one authoritative guide per rule and link to it. Do not append a new behavior
-below contradictory old instructions. The current handoff owns delivery versions
-and recent validation counts; historical guides retain their recorded versions.
+- Update the owning guide in `docs/user`, `docs/operations` or `docs/development`.
+  Packaging generates the installed manuals from source.
+- Record major decisions in numbered ADRs and completed plans in `docs/history`.
+  Preserve superseded decisions and dated evidence.
+- For significant changes, update the handoff and record the tested commit,
+  runtime, fixture, results and limits in `docs/validation`.
+- In a PR, describe behavior, compatibility and checks. For bugs, include
+  versions, the failing step, error and a disposable reproduction. Remove
+  credentials and private engineering content.
 
-Use numbered ADRs for important decisions; record supersession rather than
-rewriting their rationale. Move completed plans and chronological engineering logs
-to `docs/history`. Keep dated evidence under `docs/validation` with its original
-scope. Source user guides are included in the addon package automatically; do not
-maintain another manual inside the client directory.
-
-Describe the concrete change, compatibility boundaries and relevant verification
-in a PR. Reproduce issues with addon/backend/schema and FreeCAD/Python/Qt/OS
-versions, the failing command, error and a minimal disposable file when possible.
-Remove credentials and private engineering content before sharing reproductions.
-Use the repository's [issue tracker](https://github.com/ricardoblankpro/ForgePDM/issues).
-
-The server uses AGPL-3.0-or-later; the Workbench uses LGPL-2.1-or-later. See
-[licensing boundaries](LICENSING.md) and discuss third-party code/assets before copying them. Public release requirements live in
-[the release guide](docs/development/releasing.md).
+Review [licensing boundaries](LICENSING.md) before copying third-party code
+or assets. See [release preparation](docs/development/releasing.md) for distribution.

@@ -1,50 +1,47 @@
 # Install the FreeCAD addon
 
-The Workbench is a client of a separately running ForgePDM server. Install the
-server using [the operations guide](../operations/server.md), or obtain its URL
-and an account from your administrator. Current versions and verified runtime
-coverage are recorded in [development status](../../DEVELOPMENT_STATUS.md).
+Get your server URL, username and password from your administrator or
+[set up a local server](../operations/server.md). Install the Workbench on
+the desktop running FreeCAD. It uses FreeCAD’s bundled Python and Qt.
 
 ## Build and install
 
-From the source repository root:
+**Already have the Workbench ZIP?** Go straight to step 1. To build a ZIP
+from source, install [uv](https://docs.astral.sh/uv/) and run these commands
+from the repository root. The build prints the archive path.
 
 ```sh
 uv run --project clients/freecad --extra dev --locked python clients/freecad/tools/addon.py check
 uv run --project clients/freecad --extra dev --locked python clients/freecad/tools/addon.py build
 ```
 
-Use the archive path printed by the build command. Preserve open edits, back up
-the existing addon, then extract into a fresh `Mod/ForgePDM` directory. The layout
-must include:
+1. In FreeCAD, open **View → Panels → Python console**. Run
+   `App.getUserAppDataDir()` to find the active profile. Check this path
+   again after changing FreeCAD versions.
+2. Save your edits and quit FreeCAD. For upgrades, back up the existing
+   Workbench and preferences outside the profile. Keep the previous FreeCAD
+   executable until you verify the upgrade.
+3. Extract the ZIP into a fresh `Mod/ForgePDM` directory under the profile.
+   Check that these paths exist without an extra nested folder.
 
-```text
-Mod/ForgePDM/package.xml
-Mod/ForgePDM/freecad/forgepdm/init_gui.py
-```
-
-Avoid an extra nested ForgePDM folder. Find the active user directory from
-FreeCAD's Python console with `App.getUserAppDataDir()` and use its `Mod` folder.
-Keep CAD workspaces outside the addon installation. Replace an installation
-rather than overlaying old files; restart FreeCAD after a normal upgrade.
-
-FreeCAD releases can use different versioned profile directories. After updating
-FreeCAD, check `App.getUserAppDataDir()` again before installing or inspecting the
-addon. Back up preferences/addons and retain the previous FreeCAD executable until
-the new runtime is validated. Keep workspaces and engineering files separate from
-both the addon folder and the profile migration.
+   ```text
+   Mod/ForgePDM/package.xml
+   Mod/ForgePDM/freecad/forgepdm/init_gui.py
+   ```
 
 ## Connect
 
-Select **View → Workbench → ForgePDM**, then **Log In**. Enter the server URL,
-username and password. The local default URL is `http://127.0.0.1:8000`.
-The password field receives keyboard focus when the login dialog opens.
-The addon remembers URL, username and timeout; passwords and bearer tokens stay
-in memory. Expired or revoked sessions require sign-in again.
+1. Start FreeCAD and select **View → Workbench → ForgePDM**.
+2. Choose **Log In** and enter your server URL, username and password.
+   The default local URL is `http://127.0.0.1:8000`.
+3. Choose **ForgePDM → Session → Set Workspace…**. For a first installation,
+   select an empty local folder outside the profile. Keep existing workspaces
+   intact during upgrades.
+4. Open **Open from ForgePDM…** to check catalog access, or
+   [publish your first part](freecad.md#create-edit-and-publish-cad).
 
-The addon uses the namespaced `freecad.forgepdm` loader and FreeCAD-provided Qt.
-It does not require the backend package or a separate Qt binding inside FreeCAD.
-A running server is needed for PDM commands, not for importing the base package.
+The Workbench remembers the URL, username and timeout. Passwords and tokens
+stay in memory. Sign in again after restarting FreeCAD or when a session expires.
 
 ## Support and distribution
 
@@ -57,4 +54,3 @@ before direct TechDraw export. Other platforms, network
 shares and runtime combinations need acceptance before being advertised as supported.
 This archive is a manual-install preview. Public Addon Index distribution still
 requires the decisions in [release preparation](../development/releasing.md).
-Continue with [the FreeCAD workflow](freecad.md).

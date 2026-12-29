@@ -48,6 +48,8 @@ See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPM
 
 ## Documentation audit
 
+- [Newcomer guides and offline manual checks](documentation-review-2026-12-29.json)
+
 - [Current handoff simplification, guide/code review, preserved historical evidence and installed offline manuals](documentation-audit-2026-12-04.json)
 
 ## Frame publication UX

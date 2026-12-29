@@ -1,10 +1,8 @@
 # Fastener selection options — research for specification-only registration
 
-Status: research inventory; the common/extended registration registry is implemented
-in addon 0.7.3. See docs/standard-parts.md for actual supported choices and limits. Research date:
-2026-11-05. Scope: broad industrial fastener vocabulary, including ISO metric,
-SAE/ASTM and specialist materials. It is not a certified exhaustive list of every
-alloy, commercial coating or permitted product/size/material/class combination.
+Research inventory from 2026-11-05 covering ISO metric, SAE/ASTM and
+specialist materials. The proposals below include combinations outside the
+supported registry. See [components](../../user/components.md) for current behavior.
 
 ## Recommended form
 

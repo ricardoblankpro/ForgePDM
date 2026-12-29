@@ -33,6 +33,22 @@ The compatibility `/drawing-bom` route projects Direct and `/assembly-mass`
 projects its shared leaf summary. These thin wrappers protect existing clients.
 See [report semantics](../user/bom.md) and ADR-022.
 
+## Automatic BOM updates
+
+`GET /revisions/{id}/bom/automatic` returns `enabled`, policy `version`,
+occurrence `exclusions` and the applicable publication `result`.
+`PUT` requires edit access, an owned checkout and the current policy version.
+To enable updates, supply the latest `source_dataset_id` and a `review` with
+the checkout ID, BOM token and proposed lines. Initial registration can use
+`initialize: true` only before any policy, native upload, BOM lines or exclusions.
+
+Native CAD and CAD/PDF multipart requests carry `automatic_bom_json`. Frame
+intents use `automatic_bom`. The candidate includes `policy_version` and
+occurrence evidence or a capture issue. Enabled publications record `current`,
+`updated` or `needs_review`. Missing evidence, a stale policy or a conflicting
+BOM edit preserves the prior BOM and records a review reason while CAD
+publishes. See [review and exclusions](../user/bom.md#automatic-updates-on-publication).
+
 ## Protected writes and recovery
 
 Dataset attachment, immutable manifest writes and check-in require exact current
@@ -251,10 +267,9 @@ when they belong to the master, with creation authorization checked for new part
 
 ## Drawing table formats
 
-These are saved native table formats, not backend/schema versions. Current new
-tables use format 8 with the shared numeric format. Readers preserve older data;
-an older addon may display the embedded SVG while refusing an edit it cannot
-round-trip safely.
+New native drawing tables use format 8. The format identifies the features
+required to edit a saved table. Earlier addons may display the embedded SVG
+but refuse edits they cannot safely preserve.
 
 | Format | Added saved contract |
 |---|---|
@@ -267,11 +282,9 @@ round-trip safely.
 | 7 | Stable `occt-brep-q12-v1` geometry evidence and protected automatic links |
 | 8 | Decimal/trailing-zero number formatting, retaining applicable prior features |
 
-The format describes required saved capabilities, not an instruction to migrate
-all historical tables. Formats 1–8 stay readable; opening, recomputing, changing
-language/preferences and publishing an old frozen intent do not retrofit them.
-Use [Drawing BOM](../user/drawings.md#insert-or-update-a-bom-table) for an authorized
-explicit update. Preserve exact row identities, notes, source/language evidence,
+Formats 1–8 remain readable. Only an explicit
+[Drawing BOM update](../user/drawings.md#insert-or-update-a-bom-table) refreshes
+a frozen table. Preserve row identities, notes, source and language evidence,
 balloon bindings and rejection of unsupported edits.
 
 ## Fasteners 0.6.03 geometry additions

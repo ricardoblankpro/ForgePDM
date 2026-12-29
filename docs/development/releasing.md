@@ -1,37 +1,37 @@
 # Release preparation
 
-The current addon ZIP is a manual-install preview. Packaging checks and pilot
-acceptance do not imply public Addon Index approval. See the [current handoff](../../DEVELOPMENT_STATUS.md)
-for tested runtimes and remaining operational limits.
+The Workbench ZIP supports manual installation. Public Addon Index submission
+requires a separate owner decision. See [current delivery](../../DEVELOPMENT_STATUS.md).
 
 ## Build a reviewable artifact
 
+Run from the repository root with Python 3.11+ and uv.
+
 ```sh
 uv run --project clients/freecad --extra dev --locked python clients/freecad/tools/addon.py check
-uv run --project clients/freecad --extra dev --locked python clients/freecad/tools/addon.py build
-uv build
+uv run --group dev --locked python tools/build_artifacts.py
+(cd dist/release && sha256sum --check SHA256SUMS)
 ```
 
-The addon command prints its exact versioned ZIP path and includes only client
-code/resources, metadata and generated current documentation. Backend code,
-prototype references, tests, development tools, caches and runtime data are
-excluded. User and operations guides have one source under `docs/user` and
-`docs/operations`; packaging maps both directories under `Documentation/` and
-fixes local links, including offline backup/restore instructions. Unshipped developer references
-link to the source repository. Inspect extracted contents and test installation
-in a fresh profile; retain deterministic hashes with release evidence.
+The builder writes a backend wheel, source archive, Workbench ZIP and
+`SHA256SUMS` to `dist/release`. Check all three hashes. The ZIP contains
+the client, metadata and offline guides generated from `docs/user` and
+`docs/operations`. Inspect the extracted layout and test a fresh profile.
 
-The manual artifact workflow runs checks and uploads versioned build artifacts
-and checksums to the workflow run. It does not publish a GitHub Release, modify
-a distribution branch or submit an Addon Index entry. Backend package, addon
-and schema versions are independent identifiers; update only those that change.
+The manual [artifact workflow](../../.github/workflows/artifacts.yml) runs
+tests and attaches these files to its run. Publishing a release is a separate
+step. Version the backend, addon and schema independently.
 
 ## First public prerelease
 
-Use one supported Linux and FreeCAD combination with a disposable sample
-assembly and an exact, matched backend and Workbench candidate. Rehearse from
-an empty desktop VM, then ask a tester outside the development workstation
-to follow only the public [prerelease walkthrough](prerelease-rehearsal.md).
+Candidate [`1ce3e0a`](../validation/prerelease-candidate-2026-12-29.json)
+passed CI and the packaged native rehearsal. The remaining check is an
+independent install and revision cycle on another workstation. Use the
+[exact candidate artifacts](https://github.com/ricardoblankpro/ForgePDM/actions/runs/52525135163/artifacts/18144609854)
+and [public walkthrough](prerelease-rehearsal.md).
+
+For each candidate, rehearse on a fresh Linux desktop VM with native FreeCAD
+and a disposable assembly, then repeat the first two checks independently.
 
 - **Clean install.** Install the candidate packages, start the backend with a
   new database and file store, and connect from a fresh FreeCAD profile.
@@ -48,12 +48,8 @@ to follow only the public [prerelease walkthrough](prerelease-rehearsal.md).
   the issue-report link. Resolve any open blocker involving data loss,
   incorrect revision pins or failure of the documented workflow.
 
-A desktop VM covers installation and the full FreeCAD workflow. A temporary
-FreeCAD profile and separate backend data are useful for faster native regression
-checks. The [optional Docker Compose backend](../operations/server.md#optional-docker-compose-setup)
-provides a reproducible local server setup. Keep
-FreeCAD and its Workbench installed natively in the VM or on the host so the
-test covers the supported client setup.
+The [optional Compose setup](../operations/server.md#optional-docker-compose-setup)
+runs the backend and web workspace. Install FreeCAD and the Workbench on the desktop.
 
 ## Licensing, contact and distribution
 

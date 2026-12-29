@@ -1,7 +1,33 @@
 # FreeCAD workflow
 
-Use the ForgePDM Workbench to operate on managed documents. The server owns PDM
-identity, permissions, revision pins and lifecycle. Display labels are not IDs.
+[Install the Workbench, log in and set a workspace](install.md) before starting.
+An **item** has a permanent number such as `P000001`. A **revision** is a
+version of the design, such as A or B. Each upload saves a **snapshot** of
+that revision. A **checkout** gives one person temporary editing rights.
+
+## Create, edit and publish CAD
+
+1. **Save a model.** Create a part in FreeCAD and save it as an FCStd file.
+2. **Register it.** Choose **Create / Upload…**, select **part** and choose
+   a project you can edit. ForgePDM opens a managed working copy at revision A
+   and gives you an eight-hour checkout. Administrators can omit the project.
+3. **Publish edits.** Save locally as you work. Use **Create / Upload…** again
+   to publish a snapshot and keep editing. Choose **Check In Current Revision**
+   when finished. It saves, publishes and releases your checkout on success.
+4. **Verify the result.** Close the saved model, choose **Open from ForgePDM…**,
+   search for the item number and open revision A. To keep editing a Working
+   revision, choose **ForgePDM → Documents → Check Out**.
+
+### Release a design and start revision B
+
+Choose **Release Current Revision** when the checked-in design is ready to
+freeze. Released revisions are immutable. For assemblies, first release each
+direct component and [review the BOM](bom.md#review-changes-from-cad).
+
+To make a change, open the latest Released revision with no unsaved edits.
+Choose **Create Next Revision**, enter a change note and edit the new Working
+copy. The original revision remains available. To use part B in an assembly,
+[adopt the new revision explicitly](#managed-editing-component-updates-and-cancellation).
 
 ## Choose the right action
 
@@ -16,114 +42,55 @@ identity, permissions, revision pins and lifecycle. Display labels are not IDs.
 | Update engineering quantities | **BOM / Mass… → Update from CAD**, after CAD publication |
 | Abandon unpublished work | From **ForgePDM → Documents**, choose **Cancel Check Out…** for the active revision or **Cancel Check Out All…** for the active assembly |
 
-For a first item: log in, set the workspace, save your model, use Create / Upload,
-then edit/save and Upload or Check In. For drawings, review the document's
-[automatic PDF setting](drawings.md#publish-pdfs-automatically-with-cad).
+When [automatic PDFs](drawings.md#publish-pdfs-automatically-with-cad) are
+enabled, the server commits the CAD and all drawing pages together. See
+[automatic BOM updates](bom.md#automatic-updates-on-publication) for assemblies.
+
+**If publication is interrupted**, retry the same command with the same
+workspace. ForgePDM recovers the original operation and preserves newer edits.
+Check for an existing item and checkout before registering again. Preserve
+[operation journals](../operations/server.md#recovery) with the workspace.
 
 ## Browse and choose a workspace
 
-**Open from ForgePDM…** opens a persistent dockable/floating browser. Search by
-item number or description and filter P/A/S items. Select the intended revision,
-then choose **Open** or **Insert into Assembly**. **Uploaded CAD** selects the
-preview. Use the dock's close control to hide the browser.
+In **Open from ForgePDM…**, search by number or description. Filter by part
+(P), assembly (A) or standard/purchased part (S). Choose a revision, then
+**Open** or **Insert into Assembly**. Closing the dock hides the browser.
 
 - **All Items** searches the authorized catalog.
 - **Recent Items** retains up to 30 exact successfully opened snapshots.
 - **Favorites** retains up to 100 local item bookmarks and resolves current access.
 - **My Checkouts** shows your server leases, including expired leases.
 
-Shortcuts are scoped to the FreeCAD profile, server and account. Clear Recent
-affects local history only. Unavailable records are omitted without deleting
-bookmarks. Missing native CAD prevents opening that snapshot. Hiding/reopening
-the browser preserves its controls; changing accounts clears protected content.
+Shortcuts belong to the profile, server and account. **Clear Recent** clears
+local history. Inaccessible bookmarks stay hidden until access returns.
 
-The browser remembers its dock position across normal FreeCAD restarts, including
-tabs alongside **Model** and **Tasks**. Without a saved position it joins the native
-Model/Tasks panel area. You can still drag it elsewhere or float it. After restarting,
-log in and choose **Open from ForgePDM…** to show it in its restored position;
-login and catalog contents are not restored automatically.
+After restarting FreeCAD, log in and choose **Open from ForgePDM…** to
+restore the browser. Its docking position is saved in the profile.
 
-Use **Session → Set Workspace…** to configure a local root per server/account.
-Choose a fresh local folder when first using addon 0.38.0. Each revision has one
-file at `working/<revision-uuid>/model.FCStd`. A workspace belongs to one server
-and account and can be used by one FreeCAD process at a time. Older workspace
-folders can be retained for recovery. Exact configurations live separately
-under `configurations/`. Keep the whole workspace together when backing it up.
+Use **Session → Set Workspace…** to choose a local folder per server and
+account. Use one FreeCAD process per workspace. When upgrading from before
+0.38.0, start with an empty folder and retain the old workspace for recovery.
+Each revision has one working file at `working/<revision-uuid>/model.FCStd`.
+Keep the entire workspace together, including `configurations/` and `.forgepdm/`.
 
 ## Tree descriptions
 
-The native tree's **Description** column follows the description language selected
-in the ForgePDM browser, as do subsequent assembly BOM reports and drawing-table
-generation. Approved translations appear where available; otherwise the original
-description is shown. **Original descriptions** always shows original text.
-
-Embedded Fasteners and links to them show the description of their exact associated
-S revision. They keep their containing document's checkout/status context. If a
-Fastener has changed size or lacks a usable catalog association, the tree shows
-its local parameters or label until the association is reviewed through the normal
-Upload/Check In workflow. It never borrows the assembly description.
-
-Hover over any populated **Description** cell to read its full text without widening
-the column. These tree presentations do not modify labels, `Label2`, description
-metadata, geometry, saved files or frozen drawing tables. An explicit unsaved source
-description remains visible until saved/reconciled; it never acquires a translation
-of different text. Language changes refresh the tree asynchronously.
+The **Description** column and new BOM reports use your selected
+[description language](localization.md). Hover to read the full text.
+Embedded Fasteners use their exact associated S revision. Check the association
+if a changed or unrecognized fastener has no managed description.
 
 ## Snapshot previews
 
-The browser shows an isometric preview of the selected **Uploaded CAD** snapshot.
-Changing revision or upload changes the image; an older selection never borrows
-the newest upload's preview. Missing or unavailable previews show a placeholder
-and do not prevent opening CAD. Changing accounts clears protected images.
+**Uploaded CAD** shows an isometric preview of one upload. **Open** uses the
+selected revision. You can open CAD even if its preview is missing.
 
-New Upload and Check In operations prepare a 384px isometric PNG after saving the
-model. Generation preserves your camera, selection, visibility, animation setting
-and saved file bytes. A dirty linked component prevents a potentially misleading
-preview. Automatic capture currently limits each model/dependency file to 256 MiB
-and uses an existing 3D view. A document without a usable 3D view gets a placeholder;
-this increment does not render drawing sheets separately.
-
-Preview failure does not undo a successful CAD upload/check-in. If a check-in
-preview remains pending, retry **Check In** to recover the same saved image while
-that operation remains current. Newer local edits are never included in that retry.
-Normal Upload reports optional preview failure but has no separate repair command.
-Previously uploaded files are not automatically opened, saved or backfilled.
-Use backend 0.1.2 or later for the thumbnail API; CAD workflows remain compatible
-when an older server cannot accept a preview.
-
-## Create, edit and publish CAD
-
-1. Save the FreeCAD document. **Create / Upload…** registers a new
-   P/A item in an editable project and prepares a managed working copy. An admin
-   may create a projectless item. New items start at Working revision A with an
-   eight-hour checkout owned by their creator.
-2. Upload managed components before their parent. The parent captures exact
-   revision/dataset/file/object references; save/upload component changes first.
-3. Use **Check Out** on an existing Working revision. ForgePDM checks the current
-   upload and reuses the cached file when available. Renewing your own checkout
-   keeps the same open document, its saved bytes and any unsaved edits.
-4. Edit and save. **Upload** publishes a native snapshot and keeps the checkout.
-   **Check In Current Revision** saves and atomically publishes the native file, dependency
-   manifest and evidence, then releases the checkout. When [automatic drawing
-   PDFs](drawings.md#publish-pdfs-automatically-with-cad) are enabled, CAD and all
-   pages are stored together before checkout is released. Check In does not prompt
-   for a change note. An omitted note preserves the revision note. For assemblies,
-   see [BOM updates on publication](bom.md#automatic-updates-on-publication).
-5. **Release Current Revision** makes a checked-in Working revision immutable. An assembly's
-   direct components must already be Released.
-
-A failed response may leave a durable operation journal. Retry the command to
-recover the original result before starting a new intent. Newer unsaved changes
-are preserved and are not silently included in an old retry. Keep journals with
-workspace backups; see [recovery](../operations/server.md#recovery).
-
-ForgePDM saves refresh external link paths to their currently loaded components,
-including working copies moved to another folder. Exact component identities and
-placements are retained. If an upload reports that a CAD reference changed, keep
-the assembly and its components open and retry with addon 0.24.4 or later. The
-saved snapshot must still pass reference validation; unresolved components or
-genuine target changes require inspection. A failed upload can leave an existing
-item or checkout, so continue with that item rather than creating a duplicate.
+Upload and Check In capture a 384 px square image from the 3D view. Capture
+can skip files over 256 MiB, missing views or links with unpublished edits.
+If Check In reports a pending preview, retry Check In while the operation is
+current. Upload has no separate preview retry. See [3D inspection](web-3d.md)
+for interactive previews.
 
 ## Managed editing, component updates and cancellation
 
@@ -132,6 +99,9 @@ retains your checked-out working files. A repeated occurrence points to the same
 local component document. If your checkout exists and its local file is missing,
 the browser offers explicit recovery from the latest upload. An unpublished edit
 can only be recovered from the workspace where it was made or from a backup.
+
+If a reference changes during publication, keep the assembly and components
+open. Save and publish changed components before retrying the parent.
 
 **Editing a component.** Open the component, check it out, edit it and return
 to the assembly. FreeCAD recomputes links against that same document, so you can
@@ -170,22 +140,21 @@ edits are discarded.
 
 ## Insert components from the browser
 
-Activate the destination assembly, then choose a P or A item and revision in the
-ForgePDM browser and click **Insert into Assembly**. The destination
-must be a managed Working copy with your live checkout. Parts with several root
-objects prompt for the object to insert.
+1. Save a new assembly and register it with **Create / Upload… → assembly**,
+   or check out an existing Working assembly.
+2. With that assembly active, select a part (P) or assembly (A) and its revision
+   in the browser. Click **Insert into Assembly**. If prompted, choose the
+   root object to insert.
+3. Position the occurrence, save and upload the assembly, then
+   [update the BOM](bom.md#review-changes-from-cad).
 
 Subassemblies insert as rigid units including supported Fasteners objects outside
 the source Assembly container. Source fasteners and their attachments stay where
 they are. The selected occurrence starts at the destination origin; position it
 or add native Assembly joints. Each click inserts one occurrence, undoable as one
 transaction. Generated representation objects are implementation details; edit the
-occurrence rather than its member links. Use addon 0.27.0 or later for version-1 representations. Files updated to version 2 require addon 0.28.0 or later.
-
-Insertion links the selected revision from the destination working cache.
-Later edits to that component are visible when the assembly recomputes. Save/upload the destination explicitly and
-review its engineering BOM separately; the parent counts one subassembly occurrence,
-while its fasteners remain in the subassembly BOM.
+occurrence rather than its member links.
+Version 1 representations require addon 0.27.0 or later. Version 2 requires 0.28.0 or later.
 
 ## Assembly support and tree display
 
@@ -232,26 +201,14 @@ Tree labels use `ITEM-REVISION|OCCURRENCE`, such as `P000001-B|2`. Occurrence
 numbers are scoped to the immediate parent and exact component revision, survive
 reordering and are not reused after deletion. They are not quantities or BOM
 positions. **Refresh ForgePDM Tree Labels** requires an owned Working checkout.
-The tree also projects description and PDM status. Hover over the **PDM status**
-column to see the full displayed description, lifecycle, checkout owner and local
-expiry time, local changes, available server updates and a contextual next step.
-Unsaved edits and saved changes awaiting upload are shown independently. A newer
-upload of the same revision is distinct from adopting a successor revision;
-document and component actions are worded accordingly. Embedded Fasteners retain
-their containing document's editing status, identified explicitly in the hover.
 
-**Refresh PDM Status** checks the server on demand; background checks run while
-the status display is enabled. Last-check and checkout times use your local
-timezone. Offline/stale status leaves checkout and update availability unconfirmed,
-while independently known local edits remain visible. Hover never saves, acquires
-checkout, publishes or replaces a component. Commands still recheck authorization.
-Read-only access is identified using backend 0.4.1 or later; older servers leave
-editing access unconfirmed. Description-column tooltips retain their existing
-full-text display. Technical snapshot details are available through the
-[explicit diagnostic helper](../development/api.md#native-tree-status-diagnostics).
+Hover over **PDM status** for lifecycle, checkout owner, local expiry time and
+the next action. Unsaved edits and saved changes awaiting publication appear
+separately. Embedded Fasteners use the containing document’s editing status.
 
-Raw FreeCAD File → Open can
-use a filename as the document heading; managed opening reapplies PDM identity.
+**Refresh PDM Status** requests a server check. When offline, local edits remain
+visible but checkout and update availability are unconfirmed. Older servers
+before 0.4.1 cannot report read-only access. See [status diagnostics](../development/api.md#native-tree-status-diagnostics).
 
 ## FrameForge frames and fabricated members
 
@@ -262,11 +219,11 @@ member P snapshots represent published finished geometry.
 
 ## Workbench preferences
 
-Open **Edit → Preferences → ForgePDM**:
+Open **Edit → Preferences → ForgePDM**.
 
-- **Connection & account:** server URL, remembered username and timeout apply at the next login. Sign in to edit this account/server's workspace folder and description language (Original, English or Portuguese). Workspace changes do not move existing files. Language is loaded at login without opening the browser; browser language selection edits the same saved choice. Reopen Preferences if the account changes while it is open.
-- **BOM formatting:** select the starting report view (initially Indented), a saved drawing BOM preset (initially built-in Direct), and number formatting. These defaults apply to newly opened reports/new tables. Existing drawing tables keep their stored layout, number format and language. Missing/invalid preferred presets fall back visibly to built-in Direct; use Drawing BOM to save layouts.
-- **Publication:** optionally enable automatic [BOM updates](bom.md#automatic-updates-on-publication) for newly registered assemblies. Automatic drawing PDFs default on for newly registered native documents. The document's **Automatic Drawing PDFs** command overrides this choice. Existing documents and revision copies retain their previous setting; checkout does not generate PDFs. PDF validation and atomic publication still apply.
-- **3D previews:** enable or disable interactive previews for future Upload / Check In operations. See [web 3D inspection](web-3d.md); existing snapshots are not backfilled.
-
-Preferences are local to this FreeCAD installation. Passwords and bearer tokens are never stored in them. Language selects descriptions, not interface translation; missing translations retain the original text. Saved drawing tables change language only through an explicit update.
+| Section | What to set |
+|---|---|
+| Connection & account | URL, username and timeout for the next login. Sign in to change workspace and description language. Changing folders leaves existing files in place. |
+| BOM formatting | Initial report view (Indented), drawing preset (Direct) and number format. Existing tables keep their settings. Missing presets fall back to Direct. |
+| Publication | Defaults for new documents. Automatic drawing PDFs start on and automatic assembly BOM updates start off. Revision copies inherit their own settings. |
+| 3D previews | Enable or disable [interactive previews](web-3d.md) for future publications. |

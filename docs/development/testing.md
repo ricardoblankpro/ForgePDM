@@ -14,6 +14,25 @@ prove different things and should be reported separately.
 | Native FreeCAD | `clients/freecad/tools/validation/` | Actual FreeCAD/Qt/CAD workflows, exact snapshots and PDF export |
 | Installed runtime | Dated reports | Actual module paths/version plus database/blob/document preservation |
 
+Use the [Qt setup](#optional-qt), [FreeCAD runtime](#freecad-263-runtime-checks),
+[browser setup](#browser-fixtures) or [native acceptance](#native-acceptance)
+for integration work. Find feature-specific fixtures by area.
+
+- [Managed CAD and recovery](#managed-cad-and-recovery)
+- [Drawings and publication](#drawings-and-publication)
+- [Components and fabrication](#components-and-fabrication)
+- [Browsing and descriptions](#browsing-and-descriptions)
+
+## Documentation and packaging checks
+
+`tools/check_docs.py` checks local Markdown targets/anchors, the current handoff
+version and portable harness paths. `addon.py check` validates metadata and schema
+provenance; its build generates the addon-only ZIP with canonical user/operations
+docs and rewrites their links for the installed layout. Packaging tests verify
+self-contained documentation, deterministic output, isolated imports and rejected
+invalid manifests/resources. Public release adds the separate metadata gates in
+[release preparation](releasing.md).
+
 ## Optional Qt
 
 On Ubuntu, install the Qt graphics libraries before running these tests:
@@ -111,46 +130,70 @@ engineering content. Treat their date/runtime as evidence boundaries. Do not
 update old reports to make them look current. Native/platform acceptance is not
 implied by pytest, schema checks or an archive build.
 
-### Shared thumbnail acceptance
+For a first end-to-end test, run the [installed package rehearsal](prerelease-rehearsal.md#automated-workstation-rehearsal).
+It exercises offline startup, two releases and reopening the original assembly.
 
-Start a new disposable server in one terminal:
+## Managed CAD and recovery
+
+For working files, use `working_cache_gui.run(App, Gui, client, directory, password)`
+in an empty disposable profile. Provide a fresh directory under `/tmp` and
+a loopback backend on a port other than 8000 with an `editor` account and
+editable `PRJ-TEST` project. The harness publishes native CAD and checks
+shared links, lease release, dirty files, historical pins and PDF publication.
+
+For focused regression tests, start with `tests/test_automatic_bom.py` on the
+backend and `test_working_cache.py`, `test_bom_capture.py` and
+`test_assembly_recompute.py` under `clients/freecad/tests`.
+
+### Managed editing sessions
+
+`managed_sessions_gui.run(App, Gui, directory)` runs only in an empty, signed-out
+FreeCAD process with a temporary profile and disposable `/tmp` directory. It uses
+native fastener-shaped fixture members, repeated occurrences and native joints to
+exercise representation v2, local-generation isolation, deletion reconciliation,
+recovery copies and restoration of a deleted constrained member.
+
+For HTTP acceptance, prepare a fresh fixture outside FreeCAD:
 
 ```sh
-uv run --locked python clients/freecad/tools/validation/thumbnail_server.py --case /tmp/forgepdm-thumbnails-case
+uv run --group dev --locked python tools/prepare_managed_session_fixture.py /tmp/forgepdm-managed-http-case
+FORGEPDM_DATABASE=/tmp/forgepdm-managed-http-case/forgepdm.sqlite3 FORGEPDM_FILE_ROOT=/tmp/forgepdm-managed-http-case/files uv run uvicorn forgepdm.main:app --app-dir src --host 127.0.0.1 --port 8015
 ```
 
-In the running FreeCAD GUI, load each harness from the repository and run its
-`run(App, Gui, CASE_DIR)` function in this order:
+In a separate empty FreeCAD process/profile/display, load the resulting fixture
+JSON and execute `managed_sessions_http_gui.workflow(App, Gui, client, fixture,
+directory, username, password, checks)` through `WorkflowJob`. Use the fixture's
+`editor` user and test password defined in `tests/conftest.py`; keep its token in
+memory. The driver owns event-loop polling, evidence output and process exit.
+The harness rejects normal profiles, existing documents, production login and
+the default production port. It exercises actual HTTP upload, local synchronization,
+cancellation with affected parents, re-checkout isolation, child-first check-in,
+exact configuration retrieval and cancellation after publication. These fixture
+members isolate the graph contract; real Fasteners geometry is covered separately
+by copied-document acceptance. Do not run either harness through the user's MCP.
 
-1. `freecad_atomic_checkin_integration.py`: seeds actual native upload/check-in
-   snapshots and tests durable recovery against the disposable server.
-2. `thumbnails_gui.py`: verifies isometric capture, orthographic/perspective
-   camera preservation, selection/visibility/dirty state, linked-component guards
-   and the authorized native browser. It preserves pre-existing documents.
+### Snapshot updates with modified old sources
 
-Use `importlib.util.spec_from_file_location` as described above. Both harnesses
-use `/tmp/forgepdm-thumbnails-case/connection.json`; do not replace its paths or
-credentials with production values. They write reports/screenshots inside the case.
-With that fixture populated, use the external Playwright driver from the browser
-setup above:
+`freecad_server_update_integration.run(App, Gui, CASE_DIR, component_updates=True,
+preserve_dirty_sources=True)` requires a separate empty/signed-out FreeCAD process,
+`FREECAD_USER_HOME` inside the disposable `/tmp` case, an extracted addon under
+`CASE_DIR/addon`, and a private `connection.json` for a disposable loopback server
+other than port 8000. The thumbnail fixture server can supply that connection.
+It checks actual two-user publication and selected occurrence updates with unsaved
+old geometry, strict BOM rejection, cancellation, source preservation, unchanged
+placements/identities/joint and final exact-pin check-in. Review choices are fixtures;
+HTTP, CAD and workspace operations are real. Production data is never used.
 
-```sh
-node tests/web/thumbnails-browser.mjs /tmp/forgepdm-thumbnails-case
-```
+### Complete component insertion
 
-This checks source-specific image display, upload selection, missing/stale image
-responses, logout cleanup, mobile sizing and CSP. Stop the disposable server when
-finished. The [validation index](../validation/README.md#shared-isometric-thumbnails)
-records installed-runtime evidence separately from unit/Qt results.
-
-### Backup and restore regression
-
-`tests/test_backups.py` covers online WAL snapshots, corruption, path safeguards,
-failed copies, isolated restoration and status/locking. `tests/test_thumbnails.py`
-also verifies thumbnail bytes/associations in a restored backup and compatibility
-with the prior schema. For scheduled drills against an installation, follow
-[operations](../operations/backups.md); a structural drill does not establish
-complete disaster-cutover or GUI/platform acceptance.
+`component_insertion_gui.run(App, Gui, CONFIGURATION, CASE_DIR)` requires an empty,
+signed-out FreeCAD process with a temporary profile and copied configuration under
+`/tmp`. Use a separate X display. Its fixture includes an Assembly with three external
+Fasteners, managed part dependencies and a TechDraw template. It exercises complete
+native geometry/placements, repeated occurrences, BOM and balloon identity, undo/redo,
+rigid movement, native joints, PDF export, archive references, save/reopen, damaged
+representation rejection, compatible replacement and part insertion. Inspect the
+rendered PDF; a nonempty file is insufficient. No production HTTP mutations occur.
 
 ### Retained native command callbacks
 
@@ -169,6 +212,102 @@ execution, verifies the current implementation and preserves open documents and
 session identity. It requires an idle authenticated session with a managed active
 document so those registered actions are available. The 0.20.1 dispatch regression
 also covers retained-instance state and ordinary/unbound workflows in unit tests.
+
+### Backup and restore regression
+
+`tests/test_backups.py` covers online WAL snapshots, corruption, path safeguards,
+failed copies, isolated restoration and status/locking. `tests/test_thumbnails.py`
+also verifies thumbnail bytes/associations in a restored backup and compatibility
+with the prior schema. For scheduled drills against an installation, follow
+[operations](../operations/backups.md); a structural drill does not establish
+complete disaster-cutover or GUI/platform acceptance.
+
+## Drawings and publication
+
+### Automatic CAD/PDF native acceptance
+
+`automatic_drawing_publication_gui.run(App, Gui, CASE_DIR)` requires a separate
+FreeCAD process with `FREECAD_USER_HOME` inside a temporary case directory, no
+open documents/session, an extracted addon under `CASE_DIR/addon`, and a private
+`connection.json` for a disposable loopback backend other than production port
+8000. It creates fixture parts/assemblies and uses the actual registered options,
+Upload, Check In and graph callbacks, including the real options dialog.
+
+It covers all-page PDF publication, persisted native options, checkout semantics,
+exact source/component pins, native previews, lost-response recovery preserving
+unsaved edits, injected renderer failure, retry, disabled-option CAD-only behavior,
+and child-first graph publication. It never uses the user's engineering data,
+production login or database. Keep credentials in the temporary fixture only;
+commit only the scrubbed dated report under `docs/validation`.
+
+### TechDraw BOM sorting
+
+`test_drawing_bom.py` tests default natural item ordering, numeric/description
+sorts, missing values, stable ties, indented subtree preservation, unchanged report
+evidence/positions, row notes and legacy formats. The real Qt drawing editor
+suite checks preview order, custom-note remapping, presets and existing tables.
+`drawing_bom_sort_gui.run(App, Gui, CASE_DIR, prior_model_path=None)` in the native
+validation folder creates disposable TechDraw tables, verifies format-4 frozen
+save/reopen and PDF export, and preserves existing documents/session. Its optional
+prior-addon model path proves safe rejection of unsupported format-4 updates.
+
+### BOM numeric formatting
+
+`test_drawing_bom.py` covers rounding, zero trimming, units, quantity/angle fields,
+legacy rendering, strict versioned settings and untouched frozen evidence. Qt tests
+cover preference save/cancel, defaults, explicit adoption and preview rendering;
+balloon tests cover stable bindings on formats 7 and 8.
+
+`bom_number_format_gui.run(App, Gui, CASE_DIR)` requires an empty signed-out native
+FreeCAD process with `FREECAD_USER_HOME` inside a new `/tmp/forgepdm-bom-numbers-qa*`
+directory and the packaged addon on its namespace path. It changes disposable
+preferences only, creates a formatted table with a linked balloon, checks frozen
+settings after preference changes and save/reopen, and exports a PDF. Caller macros
+own exception reporting and process shutdown. Rasterize the PDF for visual review;
+SVG table text may export as paths and be absent from text extraction. No production
+server, login or engineering documents are used.
+
+### Linked drawing balloons
+
+`test_drawing_balloons.py` covers exact frozen identities, duplicate occurrence
+sets, conservative reconciliation and read-only PDF preflight. Command workflow
+tests cover cancellation, edit permission, Working lifecycle and document/session/
+checkout races. The real Qt suite includes `test_drawing_balloons_ui.py`.
+
+`drawing_balloons_gui.run(App, Gui, CASE_DIR, prior_model_path=None)` requires an
+idle empty FreeCAD session and a new `forgepdm-drawing-balloons-qa*` directory.
+It creates only disposable native CAD: adoption dialog, expression text, retained
+leader/style, multiple tables/balloons, atomic failure/undo/redo, native save/reopen,
+managed FCStd integrity inspection, PDF output and unresolved/orphan handling.
+PDF exporter acceptance supplies a fixture configuration opener; it exercises
+the real export gate/cleanup but does not claim an HTTP publication. The optional
+prior-addon model proves format-5 edit rejection. Preserve the initial session.
+
+### Automatic balloon attachments
+
+`test_balloon_auto.py` checks contact/ambiguity policy, restoration exclusion,
+bubble changes and undo/redo queue suppression. Automatic command tests cover
+permission, lease, session, geometry and table changes between checks.
+`automatic_balloons_gui.run(App, Gui, CASE_DIR)` requires an empty session and a
+new `forgepdm-auto-balloons-qa*` directory. It uses disposable pinned links and a
+fixture permission/checkout/workspace transport, verifies the actual native
+TechDraw balloon command, arrow movements, projection coordinates, overlapping
+candidates, native persistence and PDF output. Chooser results are supplied by
+the fixture; no production CAD, HTTP publication or server BOM mutation occurs.
+
+Pass `refresh_links=True` in a separate FreeCAD process with `FREECAD_USER_HOME`
+inside that case directory to additionally exercise component/view-change refresh,
+unattended publication preparation, manual-link preservation, ambiguous failure
+and recovery, and the internal graph staging context. Choosers are forbidden during
+the unattended checks. Restoration, diagnostics and frozen PDF validation remain
+read-only; existing native placement and arrow movement coverage is retained.
+
+Also pass `review_refresh=True` to exercise the actual **Check BOM Balloons**
+command and **Recheck** button with stale unique ordinary/projection-group links
+and a genuine overlapping-component choice. The shared fixture verifies that
+only the ambiguous case remains in both the UI and strict diagnostics, manual
+links and saved bytes are retained, and an explicit choice resolves the last
+case. The Qt suite separately covers read-only Recheck and authenticated retry.
 
 ### Drawing balloon diagnostics
 
@@ -224,182 +363,7 @@ document at those copies before recomputing/saving it cleanly. Source snapshots
 and user editing documents are not rewritten by this restoration. Unit tests also
 reject altered rendering caches and symlinked cache directories.
 
-## Documentation and packaging checks
-
-`tools/check_docs.py` checks local Markdown targets/anchors, the current handoff
-version and portable harness paths. `addon.py check` validates metadata and schema
-provenance; its build generates the addon-only ZIP with canonical user/operations
-docs and rewrites their links for the installed layout. Packaging tests verify
-self-contained documentation, deterministic output, isolated imports and rejected
-invalid manifests/resources. Public release adds the separate metadata gates in
-[release preparation](releasing.md).
-
-### Multilingual descriptions
-
-`tests/test_localization.py` covers source versions, draft/approval/invalidation,
-released-item permissions, unknown legacy languages, Unicode search/pagination,
-independent material snapshots, proposal compatibility and stable localized BOM
-tokens. The optional real Qt suite also includes `test_localization_ui.py`.
-
-`tests/test_unified_descriptions.py` covers canonical text for all four series, manual P assignment/clearing, fixed structured S text and attributed migration of legacy approvals. `tests/web/unified-descriptions-browser.mjs CASE_DIR` checks all four editors against a disposable fixture using the same external Playwright setup.
-
-Against a new `tests/web/serve.py` fixture, run
-`node tests/web/localization-browser.mjs CASE_DIR` with the external Playwright
-driver described above. The script creates only disposable items/translations. It checks the web comparison editor, target/display language independence, draft/approval states, source-language confirmation, contextual assistance, retained editing buffers, concurrent changes, view-only access and narrow layout. `tests/test_translation_assistance.py` verifies that availability checks do not persist proposals and reuse existing permissions and generation rules.
-`localization_gui.run(App, Gui, CASE_DIR)` in the native validation folder checks
-the installed HTTP client and a real saved/reopened format-3 TechDraw table. It
-preserves pre-existing documents and the production session. These fixtures do
-not classify real legacy descriptions or translate existing engineering data.
-
-### Native tree descriptions
-
-`test_tree_status.py` in each test suite covers authorized batch localization,
-unchanged legacy status payloads, exact Fasteners association capture and rejection
-of old language results. `test_pdm_status.py` checks deduplication, bounded reads,
-original fallback and preservation of local description edits.
-
-`tree_descriptions_gui.run(App, Gui, CASE_DIR)` uses a disposable `serve.py` fixture
-with `tree-fixture.json` containing an assembly and three associated S revisions
-with approved translations. It creates real Fasteners proxies and native tree rows,
-compares English/Portuguese/original text with BOM reports, sends a real tooltip
-help event over a narrow Description cell, and preserves existing documents/session.
-
-### TechDraw BOM sorting
-
-`test_drawing_bom.py` tests default natural item ordering, numeric/description
-sorts, missing values, stable ties, indented subtree preservation, unchanged report
-evidence/positions, row notes and legacy formats. The real Qt drawing editor
-suite checks preview order, custom-note remapping, presets and existing tables.
-`drawing_bom_sort_gui.run(App, Gui, CASE_DIR, prior_model_path=None)` in the native
-validation folder creates disposable TechDraw tables, verifies format-4 frozen
-save/reopen and PDF export, and preserves existing documents/session. Its optional
-prior-addon model path proves safe rejection of unsupported format-4 updates.
-
-### Linked drawing balloons
-
-`test_drawing_balloons.py` covers exact frozen identities, duplicate occurrence
-sets, conservative reconciliation and read-only PDF preflight. Command workflow
-tests cover cancellation, edit permission, Working lifecycle and document/session/
-checkout races. The real Qt suite includes `test_drawing_balloons_ui.py`.
-
-`drawing_balloons_gui.run(App, Gui, CASE_DIR, prior_model_path=None)` requires an
-idle empty FreeCAD session and a new `forgepdm-drawing-balloons-qa*` directory.
-It creates only disposable native CAD: adoption dialog, expression text, retained
-leader/style, multiple tables/balloons, atomic failure/undo/redo, native save/reopen,
-managed FCStd integrity inspection, PDF output and unresolved/orphan handling.
-PDF exporter acceptance supplies a fixture configuration opener; it exercises
-the real export gate/cleanup but does not claim an HTTP publication. The optional
-prior-addon model proves format-5 edit rejection. Preserve the initial session.
-
-### Snapshot updates with modified old sources
-
-`freecad_server_update_integration.run(App, Gui, CASE_DIR, component_updates=True,
-preserve_dirty_sources=True)` requires a separate empty/signed-out FreeCAD process,
-`FREECAD_USER_HOME` inside the disposable `/tmp` case, an extracted addon under
-`CASE_DIR/addon`, and a private `connection.json` for a disposable loopback server
-other than port 8000. The thumbnail fixture server can supply that connection.
-It checks actual two-user publication and selected occurrence updates with unsaved
-old geometry, strict BOM rejection, cancellation, source preservation, unchanged
-placements/identities/joint and final exact-pin check-in. Review choices are fixtures;
-HTTP, CAD and workspace operations are real. Production data is never used.
-
-### Automatic balloon attachments
-
-`test_balloon_auto.py` checks contact/ambiguity policy, restoration exclusion,
-bubble changes and undo/redo queue suppression. Automatic command tests cover
-permission, lease, session, geometry and table changes between checks.
-`automatic_balloons_gui.run(App, Gui, CASE_DIR)` requires an empty session and a
-new `forgepdm-auto-balloons-qa*` directory. It uses disposable pinned links and a
-fixture permission/checkout/workspace transport, verifies the actual native
-TechDraw balloon command, arrow movements, projection coordinates, overlapping
-candidates, native persistence and PDF output. Chooser results are supplied by
-the fixture; no production CAD, HTTP publication or server BOM mutation occurs.
-
-Pass `refresh_links=True` in a separate FreeCAD process with `FREECAD_USER_HOME`
-inside that case directory to additionally exercise component/view-change refresh,
-unattended publication preparation, manual-link preservation, ambiguous failure
-and recovery, and the internal graph staging context. Choosers are forbidden during
-the unattended checks. Restoration, diagnostics and frozen PDF validation remain
-read-only; existing native placement and arrow movement coverage is retained.
-
-Also pass `review_refresh=True` to exercise the actual **Check BOM Balloons**
-command and **Recheck** button with stale unique ordinary/projection-group links
-and a genuine overlapping-component choice. The shared fixture verifies that
-only the ambiguous case remains in both the UI and strict diagnostics, manual
-links and saved bytes are retained, and an explicit choice resolves the last
-case. The Qt suite separately covers read-only Recheck and authenticated retry.
-
-### Complete component insertion
-
-`component_insertion_gui.run(App, Gui, CONFIGURATION, CASE_DIR)` requires an empty,
-signed-out FreeCAD process with a temporary profile and copied configuration under
-`/tmp`. Use a separate X display. Its fixture includes an Assembly with three external
-Fasteners, managed part dependencies and a TechDraw template. It exercises complete
-native geometry/placements, repeated occurrences, BOM and balloon identity, undo/redo,
-rigid movement, native joints, PDF export, archive references, save/reopen, damaged
-representation rejection, compatible replacement and part insertion. Inspect the
-rendered PDF; a nonempty file is insufficient. No production HTTP mutations occur.
-
-### Managed editing sessions
-
-`managed_sessions_gui.run(App, Gui, directory)` runs only in an empty, signed-out
-FreeCAD process with a temporary profile and disposable `/tmp` directory. It uses
-native fastener-shaped fixture members, repeated occurrences and native joints to
-exercise representation v2, local-generation isolation, deletion reconciliation,
-recovery copies and restoration of a deleted constrained member.
-
-For HTTP acceptance, prepare a fresh fixture outside FreeCAD:
-
-```sh
-uv run --group dev --locked python tools/prepare_managed_session_fixture.py /tmp/forgepdm-managed-http-case
-FORGEPDM_DATABASE=/tmp/forgepdm-managed-http-case/forgepdm.sqlite3 FORGEPDM_FILE_ROOT=/tmp/forgepdm-managed-http-case/files uv run uvicorn forgepdm.main:app --app-dir src --host 127.0.0.1 --port 8015
-```
-
-In a separate empty FreeCAD process/profile/display, load the resulting fixture
-JSON and execute `managed_sessions_http_gui.workflow(App, Gui, client, fixture,
-directory, username, password, checks)` through `WorkflowJob`. Use the fixture's
-`editor` user and test password defined in `tests/conftest.py`; keep its token in
-memory. The driver owns event-loop polling, evidence output and process exit.
-The harness rejects normal profiles, existing documents, production login and
-the default production port. It exercises actual HTTP upload, local synchronization,
-cancellation with affected parents, re-checkout isolation, child-first check-in,
-exact configuration retrieval and cancellation after publication. These fixture
-members isolate the graph contract; real Fasteners geometry is covered separately
-by copied-document acceptance. Do not run either harness through the user's MCP.
-
-
-### Automatic CAD/PDF native acceptance
-
-`automatic_drawing_publication_gui.run(App, Gui, CASE_DIR)` requires a separate
-FreeCAD process with `FREECAD_USER_HOME` inside a temporary case directory, no
-open documents/session, an extracted addon under `CASE_DIR/addon`, and a private
-`connection.json` for a disposable loopback backend other than production port
-8000. It creates fixture parts/assemblies and uses the actual registered options,
-Upload, Check In and graph callbacks, including the real options dialog.
-
-It covers all-page PDF publication, persisted native options, checkout semantics,
-exact source/component pins, native previews, lost-response recovery preserving
-unsaved edits, injected renderer failure, retry, disabled-option CAD-only behavior,
-and child-first graph publication. It never uses the user's engineering data,
-production login or database. Keep credentials in the temporary fixture only;
-commit only the scrubbed dated report under `docs/validation`.
-
-### Contextual PDM status hover
-
-`test_status_tooltip.py` covers the eight approved examples, independent unsaved
-and saved changes, checkout/access/lifecycle combinations, local generations,
-unknown pins, offline state, rich-text escaping and local dates across timezone
-and daylight-saving boundaries. Include `test_status_hover_ui.py` in the isolated
-PySide6 tier for real column rendering, full descriptions, unchanged non-status
-tooltips and invalidation of cached local-current claims.
-
-`status_hover_gui.run(App, Gui, CASE_DIR)` requires an empty, signed-out FreeCAD
-process with `FREECAD_USER_HOME` under a new `/tmp/forgepdm-status-hover-qa*`
-directory and the packaged addon extracted under `CASE_DIR/addon`. It uses native
-parts/links/tree widgets, a worker reading real disposable workspace ledgers and a
-fixture read-only status transport. It verifies contextual hover, escaping,
-local dirty-state refresh, update/revision distinctions, offline/read-only wording
-and document/file preservation. It never uses production CAD or sessions.
+## Components and fabrication
 
 ### FrameForge acceptance
 
@@ -432,21 +396,39 @@ nine occurrences, checks repeated BOM quantity, then retrieves the exact native
 snapshot and compares all associations. Caller macros own failure reporting and
 process shutdown. Keep its disposable credentials outside the repository.
 
-### BOM numeric formatting
+## Browsing and descriptions
 
-`test_drawing_bom.py` covers rounding, zero trimming, units, quantity/angle fields,
-legacy rendering, strict versioned settings and untouched frozen evidence. Qt tests
-cover preference save/cancel, defaults, explicit adoption and preview rendering;
-balloon tests cover stable bindings on formats 7 and 8.
+### Shared thumbnail acceptance
 
-`bom_number_format_gui.run(App, Gui, CASE_DIR)` requires an empty signed-out native
-FreeCAD process with `FREECAD_USER_HOME` inside a new `/tmp/forgepdm-bom-numbers-qa*`
-directory and the packaged addon on its namespace path. It changes disposable
-preferences only, creates a formatted table with a linked balloon, checks frozen
-settings after preference changes and save/reopen, and exports a PDF. Caller macros
-own exception reporting and process shutdown. Rasterize the PDF for visual review;
-SVG table text may export as paths and be absent from text extraction. No production
-server, login or engineering documents are used.
+Start a new disposable server in one terminal:
+
+```sh
+uv run --locked python clients/freecad/tools/validation/thumbnail_server.py --case /tmp/forgepdm-thumbnails-case
+```
+
+In the running FreeCAD GUI, load each harness from the repository and run its
+`run(App, Gui, CASE_DIR)` function in this order:
+
+1. `freecad_atomic_checkin_integration.py`: seeds actual native upload/check-in
+   snapshots and tests durable recovery against the disposable server.
+2. `thumbnails_gui.py`: verifies isometric capture, orthographic/perspective
+   camera preservation, selection/visibility/dirty state, linked-component guards
+   and the authorized native browser. It preserves pre-existing documents.
+
+Use `importlib.util.spec_from_file_location` as described above. Both harnesses
+use `/tmp/forgepdm-thumbnails-case/connection.json`; do not replace its paths or
+credentials with production values. They write reports/screenshots inside the case.
+With that fixture populated, use the external Playwright driver from the browser
+setup above:
+
+```sh
+node tests/web/thumbnails-browser.mjs /tmp/forgepdm-thumbnails-case
+```
+
+This checks source-specific image display, upload selection, missing/stale image
+responses, logout cleanup, mobile sizing and CSP. Stop the disposable server when
+finished. The [validation index](../validation/README.md#shared-isometric-thumbnails)
+records installed-runtime evidence separately from unit/Qt results.
 
 ### Web model previews
 
@@ -465,3 +447,47 @@ also checks the standalone staged-part axis of a skeleton-attached beam. Caller
 macros own exception reporting and process shutdown. Never run against production
 engineering documents. Dated delivery evidence also records final-member/Fasteners
 fixtures and authenticated Chrome/Firefox inspection with a disposable backend.
+
+### Multilingual descriptions
+
+- Backend tests in `test_localization.py`, `test_unified_descriptions.py` and
+  `test_translation_assistance.py` cover approval history, permissions, legacy
+  migration, search, proposals, canonical text and stable BOM tokens.
+- Use `test_localization_ui.py` for real Qt dialogs. Run
+  `localization_gui.run(App, Gui, CASE_DIR)` against the disposable server to
+  check the installed HTTP client and a saved and reopened format-3 TechDraw table.
+- Use a fresh [browser fixture](#browser-fixtures) for each script.
+  Run `node tests/web/unified-descriptions-browser.mjs CASE_DIR` to check all
+  four editors. Run `node tests/web/localization-browser.mjs CASE_DIR` to test
+  language selection, draft and approval states, concurrent edits, read-only
+  access, assistance and narrow layouts. Both scripts mutate fixture records.
+
+### Native tree descriptions
+
+`test_tree_status.py` in each test suite covers authorized batch localization,
+unchanged legacy status payloads, exact Fasteners association capture and rejection
+of old language results. `test_pdm_status.py` checks deduplication, bounded reads,
+original fallback and preservation of local description edits.
+
+`tree_descriptions_gui.run(App, Gui, CASE_DIR)` uses a disposable `serve.py` fixture
+with `tree-fixture.json` containing an assembly and three associated S revisions
+with approved translations. It creates real Fasteners proxies and native tree rows,
+compares English/Portuguese/original text with BOM reports, sends a real tooltip
+help event over a narrow Description cell, and preserves existing documents/session.
+
+### Contextual PDM status hover
+
+`test_status_tooltip.py` covers the eight approved examples, independent unsaved
+and saved changes, checkout/access/lifecycle combinations, local generations,
+unknown pins, offline state, rich-text escaping and local dates across timezone
+and daylight-saving boundaries. Include `test_status_hover_ui.py` in the isolated
+PySide6 tier for real column rendering, full descriptions, unchanged non-status
+tooltips and invalidation of cached local-current claims.
+
+`status_hover_gui.run(App, Gui, CASE_DIR)` requires an empty, signed-out FreeCAD
+process with `FREECAD_USER_HOME` under a new `/tmp/forgepdm-status-hover-qa*`
+directory and the packaged addon extracted under `CASE_DIR/addon`. It uses native
+parts/links/tree widgets, a worker reading real disposable workspace ledgers and a
+fixture read-only status transport. It verifies contextual hover, escaping,
+local dirty-state refresh, update/revision distinctions, offline/read-only wording
+and document/file preservation. It never uses production CAD or sessions.

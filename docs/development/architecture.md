@@ -23,17 +23,19 @@ flowchart LR
 | `src/forgepdm/web` | Buildless same-origin HTML/CSS/JavaScript presentation |
 | `clients/freecad/freecad/forgepdm` | Native CAD/Qt adapters, standard-library HTTP client, workspaces and command workflows |
 
-Application services currently execute SQL through the database adapter; a
-separate generic repository abstraction is not implemented. SQLite is the initial
-local adapter; PostgreSQL and network/object storage remain future deployment
-work. CAD bytes live outside metadata, never as client-chosen server paths.
+Application services run SQL through the SQLite adapter. Immutable CAD bytes
+live in a separate server-managed file store. PostgreSQL and network storage
+are future deployment options.
 
 ## Transactions and exact identity
 
-Human item numbers are permanent business identifiers; opaque UUIDs carry
-identity. BOMs pin exact revisions. CAD manifests additionally pin the exact
-native dataset/file/object. These are separate graphs: saving/uploading CAD does
-not synchronize engineering quantities. Display labels never determine identity.
+Item numbers are permanent. UUIDs identify objects across APIs. BOM lines
+pin component revisions. CAD manifests also pin datasets, files and objects,
+including shared VarSets that carry dimensions without adding BOM quantities.
+
+When an assembly enables [automatic BOM updates](api.md#automatic-bom-updates),
+the backend uses a savepoint inside native publication. A BOM review failure
+rolls back the BOM edit and lets the CAD publication proceed.
 
 File ingest stages/hashes bytes, atomically promotes immutable blobs and commits
 metadata under explicit transactions. Failure after promotion may leave an
@@ -76,11 +78,14 @@ readers. [Operations](../operations/backups.md) owns scheduling/recovery rules;
 
 ## Client and runtime boundaries
 
-FreeCAD uses GUI-thread CAD/widget operations and worker HTTP/transfers. Startup
-imports perform no networking. The addon is packaged independently, with no
-backend imports or separately installed runtime dependencies. Local working
-copies, verified caches and durable journals preserve original CAD and newer edits.
-The small standard-part contract is deliberately duplicated with a parity test.
+FreeCAD handles CAD and widgets on the GUI thread and HTTP transfers on workers.
+Startup is offline. The addon uses FreeCAD's Python and Qt. A parity test keeps
+the independent client and server standard-part contracts aligned.
+
+The [working cache](../decisions/ADR-042-working-cache.md) shares one local file
+per revision in an account workspace. **Open** resolves the latest upload within
+each recorded revision. Replacing a component with a later revision requires an
+explicit edit. Durable journals preserve interrupted operations across retries.
 
 Web tokens stay in memory. The backend serves static assets with same-origin
 security headers; engineering APIs authorize every request. Supplier lookup

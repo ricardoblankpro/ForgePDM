@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-29",
+  "base_commit": "7365f34",
+  "addon": "0.39.3",
+  "backend": "0.9.0",
+  "schema": 24,
+  "scope": "Documentation only. The original 1ce3e0a review artifacts are separate.",
+  "checks": [
+    "Source Markdown links and anchors, handoff versions and harness paths",
+    "5 repository documentation tests and 17 addon packaging tests",
+    "Manifest check, ZIP build and extracted Markdown links and anchors",
+    "Compared all ZIP entries against the candidate. Only 14 Markdown files changed. Backed up and refreshed both v1-1 and v26-3 manuals and verified every packaged file."
+  ],
+  "manual_build_sha256": "5ae322fd85378dca4e2a42f312ce2ff4c3f1b314fa53da80d20a7182d127eead",
+  "limits": "Local link checks exclude remote URL availability. Independent desktop acceptance remains open."
+}

@@ -1,9 +1,10 @@
 # BOM views and assembly mass
 
 Use **BOM / Mass…** in FreeCAD or **Bill of materials** in the web workspace.
-Direct, Indented and Flattened rows and the mass summary come from one server
-read snapshot of the stored engineering BOM. Refresh fetches new evidence;
-changing views does not write engineering data or adopt newer revisions.
+A bill of materials (BOM) lists the component revisions and quantities in
+an assembly. **Refresh** reads the stored BOM. To change it from FreeCAD,
+[review the CAD changes](#review-changes-from-cad) or
+[enable automatic updates](#automatic-updates-on-publication).
 
 | View | Rows and positions | Quantity |
 |---|---|---|
@@ -17,23 +18,21 @@ screw row, and 14 in Flattened. Different revisions stay separate. Flattened
 positions are generated report indices, not edits to stored BOM positions.
 Material-input units are not mixed into engineering component counts.
 
-## Mass
+## Review changes from CAD
 
-Unit mass describes one component. Mass / root multiplies it by the accumulated
-quantity for that row. A subassembly has unit mass when its leaf rollup is
-complete. **Indented parent and child masses overlap; do not add them together.**
-The overall assembly summary counts each leaf occurrence once.
+1. Check out the Working assembly. Publish changed components first, then
+   save and upload the assembly. Keep your checkout.
+2. Choose **Update from CAD** in BOM / Mass. Supported candidates are included
+   by default. **Choose components…** optionally excludes occurrences; old
+   custom exclusions cannot be inferred automatically.
+3. Review the stored and proposed direct lines, quantities and positions. Apply
+   once. Exact no-ops disable Apply; removals, reductions, empty replacements
+   and custom/split-position changes require confirmation.
+4. The viewer refreshes after Apply. Closing without applying preserves the BOM.
 
-Unknown mass appears as —, with an unavailable total and a known subtotal.
-CAD estimates retain a ~ marker, including rolled-up subassemblies. Empty
-subassemblies remain visible in Direct/Indented and are explicit structural
-issues in Flattened. No missing contribution becomes a complete zero total.
-FreeCAD lists missing reasons; the web viewer has expandable issue details.
-
-Reports require read access to every traversed revision. An inaccessible child,
-cycle, invalid/excessive quantity, more than 10,000 visits or depth above 64
-rejects the report rather than returning silently truncated totals. Quantities
-retain Decimal precision; display rounding does not change calculations.
+**Apply replaces the direct BOM**, whichever report view you have open. Check
+manually maintained lines before applying. If the document, session, checkout
+or server records change during review, generate a new proposal.
 
 ## Automatic updates on publication
 
@@ -52,17 +51,7 @@ the review with an owned checkout to resolve the reported cause. A manual BOM ed
 from another workflow or an ambiguous remembered exclusion pauses automatic
 updates until the BOM is reviewed again.
 
-## Review changes from CAD
-
-1. Save/upload the assembly and changed managed components. Hold an owned
-   Working checkout and open the intended managed working copy.
-2. Choose **Update from CAD** in BOM / Mass. Supported candidates are included
-   by default. **Choose components…** optionally excludes occurrences; old
-   custom exclusions cannot be inferred automatically.
-3. Review the stored and proposed direct lines, quantities and positions. Apply
-   once. Exact no-ops disable Apply; removals, reductions, empty replacements
-   and custom/split-position changes require confirmation.
-4. The viewer refreshes after Apply. Closing without applying preserves the BOM.
+## Which objects count
 
 Native Assembly rigid groups are placement constraints. Each supported direct
 component link in a rigid group contributes its own occurrence (addon **0.38.1+**).
@@ -74,18 +63,29 @@ published pin. Display visibility has no effect on quantities. The source link
 is a separate candidate. Use **Choose components…** to exclude it when it serves
 only as a modeling aid.
 
-Ordinary native sketches are construction geometry and never become BOM lines,
-including visible or unused sketches inside the native Assembly container (addon
-**0.37.1+**). Custom Python sketch proxies still require a dedicated adapter.
+BOM review skips ordinary sketches, including visible or unused ones, and
+[shared VarSet links](freecad.md#share-dimensions-through-a-varset). Custom Python sketch proxies still require a dedicated adapter.
 FrameForge section faces and other consumed modeling helpers are handled by the
 [frame adapter](frameforge.md#prepare-the-frame); unsupported physical objects
 still require review.
 
-Synchronization replaces the direct engineering BOM, regardless of the selected
-report view. Revision pins, saved
-snapshot evidence, document/session state, checkout and optimistic server tokens
-are revalidated. A failed/stale proposal must be prepared again; it is not
-retried automatically. Inspect manually maintained lines before replacement.
+## Mass
+
+Unit mass describes one component. Mass / root multiplies it by the accumulated
+quantity for that row. A subassembly has unit mass when its leaf rollup is
+complete. **Indented parent and child masses overlap; do not add them together.**
+The overall assembly summary counts each leaf occurrence once.
+
+Unknown mass appears as —, with an unavailable total and a known subtotal.
+CAD estimates retain a ~ marker, including rolled-up subassemblies. Empty
+subassemblies remain visible in Direct/Indented and are explicit structural
+issues in Flattened. No missing contribution becomes a complete zero total.
+FreeCAD lists missing reasons; the web viewer has expandable issue details.
+
+Reports require read access to every traversed revision. An inaccessible child,
+cycle, invalid/excessive quantity, more than 10,000 visits or depth above 64
+rejects the report rather than returning silently truncated totals. Quantities
+retain Decimal precision; display rounding does not change calculations.
 
 [TechDraw tables](drawings.md) freeze these same rows in the drawing. Complete
 subassembly BOMs before attempting a flattened drawing with unresolved structure.

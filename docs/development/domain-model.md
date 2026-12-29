@@ -36,10 +36,12 @@ are presentation, never lookup keys for engineering identity.
   components are rejected. Working components may be used during development;
   release requires all direct components Released. Next assembly revisions copy
   the previous stored BOM. Report views never rewrite those pins or positions.
-- CAD manifests bind exact revision/dataset/file/object dependencies, independently
-  of BOM quantities. Upload/check-in never implicitly synchronizes the BOM.
-- Project membership is independent of BOM use and item ownership. Removing a
-  membership does not delete an Item, revisions or released evidence.
+- CAD manifests pin each dependency's revision, dataset, file and object.
+  Assembly revisions inherit the BOM policy and exclusions. When
+  [automatic updates](../user/bom.md#automatic-updates-on-publication) are enabled,
+  publication validates the CAD evidence and updates the direct BOM. A review
+  failure preserves the previous BOM and records the reason on the new dataset.
+- Removing a project membership preserves the item, revisions and released evidence.
 
 Optional thumbnail derivatives preserve the engineering source. Their separate
 [attachment/read contract](api.md#thumbnail-derivatives) permits completion after
@@ -58,11 +60,10 @@ separately. Optional physical links freeze native UUID/name/density/attribution;
 mass evidence belongs to exact native datasets. Later M changes do not rewrite
 assigned parts. Changed engineering assignments invalidate incompatible mass.
 
-A FrameForge A master retains parametric authoring geometry; member P datasets
-are exact finished-solid derivatives. Automatic identical-member grouping does
-not merge existing P-items, and each occurrence retains its own fabrication and
-rigid alignment evidence. Master/member publication is atomic; engineering BOM
-synchronization remains explicitly reviewed. See [frame contracts](api.md#atomic-frameforge-publication).
+FrameForge keeps parametric geometry in the assembly master and publishes
+finished solids as P datasets in one transaction. Grouping preserves existing
+P identities and per-occurrence fabrication and alignment evidence.
+See [frame contracts](api.md#atomic-frameforge-publication).
 
 S specifications encode exact geometry/material/class/finish. Saved mass is
 revision-bound supplier, CAD estimate or manual evidence, with source priority

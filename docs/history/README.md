@@ -5,6 +5,7 @@ constraints and rationale; current instructions live in the [documentation index
 
 - [Development chronology through the shared BOM implementation](development-log.md)
 - [Delivery and installation reports from 2026-11-16 through 2026-12-04](delivery-reports-2026-11-16-to-2026-12-04.md)
+- [Delivery and installation reports from 2026-12-04 through 2026-12-28](delivery-reports-2026-12-04-to-2026-12-28.md)
 - [Original prototype provenance](provenance.md)
 - [Linked drawing balloon research from 2026-11-18](linked-bom-balloons-research.md)
 - [Standard-parts implementation sequence](plans/standard-parts.md)

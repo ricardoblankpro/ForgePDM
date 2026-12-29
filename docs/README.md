@@ -1,9 +1,11 @@
 # ForgePDM documentation
 
-Start with the [project overview](../README.md). For a first managed model, follow
-**Install → FreeCAD workflow → BOMs → Drawings** below. Operators should start with
-server setup and backups. [Development status](../DEVELOPMENT_STATUS.md) owns current
-delivery versions, verification and limits; historical reports are not setup instructions.
+| Start here if you… | Follow these steps |
+|---|---|
+| Have a server account | [Connect FreeCAD](user/install.md#connect) → [Publish a part](user/freecad.md#create-edit-and-publish-cad) |
+| Need a local installation | [Start the server](operations/server.md) → [Install the Workbench](user/install.md) |
+| Have the prerelease wheel and ZIP | [Run the sample assembly walkthrough](development/prerelease-rehearsal.md) |
+| Want to contribute | [Set up development tools](../CONTRIBUTING.md) → [Check the handoff](../DEVELOPMENT_STATUS.md) |
 
 ## User guides
 
