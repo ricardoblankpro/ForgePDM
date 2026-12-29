@@ -1,6 +1,6 @@
 # Development status
 
-Current handoff, reviewed **2026-12-28**. Start with [README](README.md) and
+Current handoff, reviewed **2026-12-29**. Start with [README](README.md) and
 [Contributing](CONTRIBUTING.md). Use the [documentation index](docs/README.md)
 for task instructions. Earlier implementation reports are in
 [history](docs/history/README.md); dated results do not prove today's open
@@ -52,6 +52,16 @@ the monorepo root is not an installable Addon Manager source.
 
 ## Latest verification
 
+The first prerelease candidate `1ce3e0a` passed GitHub Actions and the artifact
+build. The downloaded wheel and Workbench ZIP passed clean-profile startup and
+the native A/B release cycle on FreeCAD **26.3.0 / Qt 6.11.3**. The local run
+passed **648 backend**, **964 addon with real Qt**, and **23 web** tests. Compose
+also passed disposable installation, repeat retrieval after container recreation
+and retrieval from an isolated restore. The local backend reports **0.9.0** and
+both installed Workbench profiles match the **0.39.3** ZIP. The candidate is
+ready for independent installation. See the [candidate validation](docs/validation/prerelease-candidate-2026-12-29.json)
+and [standalone tester walkthrough](docs/development/prerelease-rehearsal.md).
+
 The first prerelease rehearsal installed the backend wheel and Workbench ZIP
 in disposable environments. An offscreen FreeCAD **26.3.0 / Qt 6.11.3** run
 released assembly A and B and reopened A with its original BOM, exact pins
@@ -75,8 +85,8 @@ and upgraded the Workbench from **0.38.2** to **0.39.3**. The candidate
 reopened A and released B. A separate restore of the verified pre-upgrade
 backup reopened A with its original BOM, pins, CAD bytes and geometry using
 the previous version pair. Workbench startup with the backend stopped also
-passed on a clean profile in this VM. Independent installation and final
-candidate CI remain prerelease gates.
+passed on a clean profile in this VM. Independent installation remains the
+prerelease gate.
 
 Addon **0.39.3** adds **Recompute Assembly** and runs an ordered recompute on
 the open documents before preparing a new bulk publication. Each document is

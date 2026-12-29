@@ -1,0 +1,121 @@
+{
+  "date": "2026-12-29",
+  "candidate_commit": "1ce3e0a6050527e2dc0ea2753f9a0541030d41e9",
+  "status": "technical_review_passed_independent_install_open",
+  "backend": "0.9.0",
+  "addon": "0.39.3",
+  "schema": 24,
+  "github_actions": {
+    "checks": {
+      "url": "https://github.com/ricardoblankpro/ForgePDM/actions/runs/52525112425",
+      "jobs": {
+        "backend-and-docs": "success",
+        "addon": "success",
+        "qt": "success"
+      }
+    },
+    "artifacts": {
+      "url": "https://github.com/ricardoblankpro/ForgePDM/actions/runs/52525135163",
+      "conclusion": "success",
+      "artifact": "https://github.com/ricardoblankpro/ForgePDM/actions/runs/52525135163/artifacts/18144609854"
+    }
+  },
+  "artifact_sha256": {
+    "ForgePDM-0.39.3.zip": "24bad4eab652ab53ef9208308955131b63d6ec4777f4aba252dfd105edea1922",
+    "forgepdm-0.9.0-py3-none-any.whl": "3270864cb04ae4535caa05a800cf95d6b0a8f62adbfbd8162a841be3ccdfa928",
+    "forgepdm-0.9.0.tar.gz": "524a7f53a07adc2939040ff879483aa8679696f15c132d5eb54c9f0e3ce28b3c"
+  },
+  "local_regression": {
+    "backend_tests_passed": 648,
+    "addon_tests_passed": 891,
+    "addon_optional_qt_skips": 11,
+    "addon_tests_with_pyside6_6_8_3_passed": 964,
+    "web_tests_passed": 23,
+    "lint_format_documentation_and_manifest": "passed"
+  },
+  "exact_artifact_native_rehearsal": {
+    "os": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+    "backend": "0.9.0",
+    "backend_dependencies": {
+      "annotated-doc": "0.0.7",
+      "annotated-types": "0.9.0",
+      "anyio": "4.16.0",
+      "click": "8.5.1",
+      "fastapi": "0.170.2",
+      "forgepdm": "0.9.0",
+      "h11": "0.16.0",
+      "idna": "3.22",
+      "opentelemetry-api": "1.46.2",
+      "pillow": "13.0.0",
+      "pydantic": "2.14.4",
+      "pydantic-core": "2.50.5",
+      "python-multipart": "0.0.37",
+      "starlette": "1.11.2",
+      "typing-extensions": "4.16.0",
+      "typing-inspection": "0.4.5",
+      "uvicorn": "0.58.0"
+    },
+    "startup_without_backend": {
+      "freecad": "26.3.0",
+      "qt": "6.11.3",
+      "addon": "0.39.3",
+      "python": "3.13.18",
+      "status": "passed"
+    },
+    "revision_cycle": {
+      "freecad": "26.3.0",
+      "qt": "6.11.3",
+      "addon": "0.39.3",
+      "checks": [
+        "Registered Workbench login connected to the disposable wheel backend",
+        "Published and released assembly A with one exact component A pin",
+        "Published and released assembly B with one exact newer component pin",
+        "Browser Open retrieved released A in a fresh workspace with its BOM, pins and geometry"
+      ],
+      "warnings": [],
+      "python": "3.13.18",
+      "status": "passed"
+    }
+  },
+  "isolated_compose_rehearsal": {
+    "commit": "1ce3e0a6050527e2dc0ea2753f9a0541030d41e9",
+    "docker": "28.1.1",
+    "compose": "2.35.1-desktop.1",
+    "runtime": {
+      "uid": 10001,
+      "linux": "x86_64",
+      "python": "3.11.18",
+      "sqlite": "3.40.1",
+      "backend": "0.9.0"
+    },
+    "image": "sha256:0c43dd0bddd2b0ea5a8d6b61f4484b7647df20f8e907a8dbe2a5529073c45a89",
+    "backup": {
+      "schema_version": 24,
+      "file_records": 1,
+      "unique_blobs": 1
+    },
+    "checks": [
+      "Compose only published the host loopback port",
+      "Healthy backend runs non-root and serves its web workspace",
+      "Documented CLI bootstrap, authenticated upload and exact-byte retrieval",
+      "Verified SQLite and one CAD blob in a matched backup",
+      "Compose replaced the running backend container",
+      "Recreated backend retained the same dataset, file ID, hash and bytes",
+      "Recreated backend retained the same verified backup",
+      "Documented isolated restore drill verified the restored database and blob",
+      "Documented export copied the bundle outside Docker",
+      "Separate backend opened restored data, authenticated and returned the exact dataset file",
+      "Only this disposable Compose project was removed"
+    ]
+  },
+  "workstation_installation": {
+    "backend": "Existing editable installation matched all 82 wheel runtime files. Loopback health and OpenAPI version 0.9.0 passed. SQLite schema 24, quick-check passed and no foreign-key violations.",
+    "addon": "Both FreeCAD v26-3 and v1-1 profiles match all 129 ZIP files. The previous server manual was backed up before updating it in each profile."
+  },
+  "earlier_evidence": [
+    "prerelease-vm-2026-12-28.json",
+    "prerelease-upgrade-rollback-2026-12-28.json",
+    "prerelease-recovery-2026-12-28.json"
+  ],
+  "remaining_acceptance": "Independent clean desktop install and A/B walkthrough outside the development workstation. The publication decision follows that result."
+}
