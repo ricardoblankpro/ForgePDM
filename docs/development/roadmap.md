@@ -17,6 +17,12 @@ to the web workspace. Alpha 1 uses backend 0.9.0.
 Backend 0.11.0 adds [advanced catalog search and classification](../user/web.md#advanced-search-and-classification)
 and [assembly Save As](../user/save-as.md) to the web workspace.
 
+## Engineering changes
+
+Backend 0.12.0 adds [project-selectable change control](../user/changes.md),
+request and order tracking, multi-level impact review and atomic engineering
+release with production cut-in and stock decisions.
+
 ## Engineering data access
 
 The [local MCP adapter](../operations/mcp.md) supports revision evidence,

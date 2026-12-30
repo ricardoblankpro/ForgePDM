@@ -8,7 +8,9 @@ Run a separate stdio process per MCP client. Use the authenticated ForgePDM
 HTTP API on loopback. Keep the adapter dependencies, packaging and version
 independent from the backend and the FreeCAD Workbench.
 
-The MCP server exposes five tools backed by six fixed GET templates. UUIDs
+The initial server exposed five tools backed by six fixed GET templates.
+[ADR-045](ADR-045-engineering-changes.md) extends the interface to ten tools
+and eleven GET templates in 0.2.0. UUIDs
 are parsed before interpolation. Search terms and pagination travel as query
 parameters. Tool inputs cannot select a URL, verb, account or credential.
 Disable HTTP redirects and environment proxies. Terminal login and logout

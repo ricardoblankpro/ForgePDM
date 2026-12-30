@@ -21,6 +21,11 @@ READ = ToolAnnotations(
 
 
 class Read(Enum):
+    REQUESTS = "change-requests"
+    ORDERS = "change-orders"
+    ORDER = "change-orders/{}"
+    IMPACT = "change-orders/{}/impact"
+    CHANGES = "revisions/{}/changes"
     SEARCH = "items"
     HISTORY = "items/{}/revisions"
     REVISION = "revisions/{}"
@@ -114,5 +119,30 @@ def build_server(port: int):
     async def where_used(item_id: UUID) -> dict[str, Any]:
         """Direct readable BOM parents across all revisions of an item. Check component_revision_id for exact usage."""
         return {"item_id": str(item_id), "parents": await get(Read.USED, item_id)}
+
+    @server.tool(annotations=READ)
+    async def search_change_requests(query: Query) -> dict[str, Any]:
+        """Find readable engineering change requests by number or title."""
+        return await get(Read.REQUESTS, q=query)
+
+    @server.tool(annotations=READ)
+    async def search_change_orders(query: Query) -> dict[str, Any]:
+        """Find readable engineering change orders by number or title."""
+        return await get(Read.ORDERS, q=query)
+
+    @server.tool(annotations=READ)
+    async def get_change_order(order_id: UUID) -> dict[str, Any]:
+        """Read one order, scope, decisions and approval history."""
+        return await get(Read.ORDER, order_id)
+
+    @server.tool(annotations=READ)
+    async def get_change_impact(order_id: UUID) -> dict[str, Any]:
+        """Read dependency paths for an order. Check complete before drawing conclusions."""
+        return await get(Read.IMPACT, order_id)
+
+    @server.tool(annotations=READ)
+    async def get_revision_changes(revision_id: UUID) -> dict[str, Any]:
+        """Read requests, orders and applicable controls for an exact revision."""
+        return await get(Read.CHANGES, revision_id)
 
     return server

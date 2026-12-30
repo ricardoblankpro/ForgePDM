@@ -61,6 +61,12 @@ class ForgePDMWorkbench(Gui.Workbench):
             ("ForgePDM_ReplaceRevision", commands.ReplaceRevisionCommand),
             ("ForgePDM_ReplaceComponent", commands.ReplaceComponentCommand),
             ("ForgePDM_ManageComponent", commands.ManageComponentCommand),
+            ("ForgePDM_CreateChangeRequest", commands.CreateChangeRequestCommand),
+            ("ForgePDM_CreateChangeOrder", commands.CreateChangeOrderCommand),
+            ("ForgePDM_MyChangeOrders", commands.MyChangeOrdersCommand),
+            ("ForgePDM_AssociateChange", commands.AssociateChangeCommand),
+            ("ForgePDM_ViewChangeOrder", commands.ViewChangeOrderCommand),
+            ("ForgePDM_SubmitChange", commands.SubmitChangeCommand),
         )
         for name, command in entries:
             Gui.addCommand(name, command())
@@ -86,6 +92,14 @@ class ForgePDMWorkbench(Gui.Workbench):
                 "UpdateSavedComponents",
                 "ReconcileRepresentation",
                 "ChangeStandardPartAssociation",
+            ],
+            "Engineering Changes": [
+                "CreateChangeRequest",
+                "CreateChangeOrder",
+                "MyChangeOrders",
+                "AssociateChange",
+                "ViewChangeOrder",
+                "SubmitChange",
             ],
             "Lifecycle": ["Release", "NewRevision"],
             "BOM and publishing": [

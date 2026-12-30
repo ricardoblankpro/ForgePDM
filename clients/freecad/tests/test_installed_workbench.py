@@ -73,15 +73,16 @@ expected = [
     'ForgePDM_OpenForEditing', 'ForgePDM_CancelCheckoutAll', 'ForgePDM_CancelCheckout', 'ForgePDM_RecomputeAssembly', 'ForgePDM_UpdateSavedComponents', 'ForgePDM_ReconcileRepresentation', 'ForgePDM_CheckIn', 'ForgePDM_UploadAssemblyGraph', 'ForgePDM_CheckInAssemblyGraph', 'ForgePDM_Release', 'ForgePDM_NewRevision',
     'ForgePDM_Download', 'ForgePDM_UpdateFromServer', 'ForgePDM_UpdateSelectedComponents', 'ForgePDM_PublishDrawings', 'ForgePDM_AutomaticDrawingPDFs', 'ForgePDM_RefreshPDMStatus', 'ForgePDM_ReviewFrameForge', 'ForgePDM_SynchronizeFrameForge', 'ForgePDM_ShowBOM', 'ForgePDM_DrawingBOM', 'ForgePDM_LinkBOMBalloon', 'ForgePDM_CheckBOMBalloonLinks', 'ForgePDM_AssignMaterials', 'ForgePDM_RegisterRawMaterial', 'ForgePDM_LinkPhysicalMaterial',
     'ForgePDM_RefreshTreeLabels', 'ForgePDM_ReplaceRevision', 'ForgePDM_ReplaceComponent', 'ForgePDM_ManageComponent',
+    'ForgePDM_CreateChangeRequest', 'ForgePDM_CreateChangeOrder', 'ForgePDM_MyChangeOrders', 'ForgePDM_AssociateChange', 'ForgePDM_ViewChangeOrder', 'ForgePDM_SubmitChange',
 ]
 assert command_calls == expected
 assert wb.toolbar == [name if name == 'Separator' else 'ForgePDM_' + name for name in [
     'Login', 'Separator', 'Download', 'Checkout', 'Separator', 'Upload', 'CheckIn', 'Separator', 'UpdateFromServer',
     'ManageComponent', 'ShowBOM', 'AssignMaterials']]
-assert set(wb.menus) == {'Session', 'Documents', 'Components', 'Lifecycle',
+assert set(wb.menus) == {'Session', 'Documents', 'Components', 'Lifecycle','Engineering Changes',
                          'BOM and publishing', 'Catalog and materials', 'Maintenance'}
 visible = [name for group in wb.menus.values() for name in group]
-assert len(visible) == len(set(visible)) == 33
+assert len(visible) == len(set(visible)) == 39
 assert set(visible) == set(expected) - {'ForgePDM_ReplaceRevision',
     'ForgePDM_ReplaceComponent', 'ForgePDM_UpdateSelectedComponents', 'ForgePDM_OpenForEditing'}
 assert wb.GetClassName() == 'Gui::PythonWorkbench'

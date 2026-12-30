@@ -20,6 +20,7 @@
 | [BOMs and assembly mass](user/bom.md) | Direct/Indented/Flattened views, quantities and reviewed CAD synchronization |
 | [Drawings and publishing](user/drawings.md) | TechDraw BOM tables, frozen values and PDF publication |
 | [Web workspace](user/web.md) | Browsing, exact revision navigation and administration |
+| [Engineering changes](user/changes.md) | Requests, orders, impact, approvals and release notices |
 | [Assembly Save As](user/save-as.md) | Preview, duplicate or reuse components, and recover an interrupted copy |
 | [Web 3D inspection](user/web-3d.md) | View one exact CAD snapshot, select components and control visibility |
 | [Troubleshooting](user/troubleshooting.md) | Common failures and safe recovery paths |

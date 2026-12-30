@@ -1,3 +1,4 @@
+import { changeUI } from "./changes.mjs";
 import { advancedSearch, renderClassification } from "./catalog-search.mjs";
 import { reviewActions } from "./review.mjs";
 import { saveAsAction } from "./save-as.mjs";
@@ -102,6 +103,7 @@ async function refreshTranslationPresentation(item,revision) {
   await loadItems();
 }
 function resetSession(message = "") {
+  changes.reset();
   localeUI.reset();
   api.language = 'en'; languagePicker.value = 'en';
   previewUI.reset();
@@ -145,9 +147,9 @@ $("#login-form").addEventListener("submit", async event => {
     for (const nav of document.querySelectorAll(".nav-button")) nav.hidden = result.user.must_change_password || (nav.id === "nav-users" && result.user.role !== "admin");
     document.querySelector("#nav-account").hidden = false;
     if (result.user.must_change_password) { setPage("account"); return; }
-    setPage("catalog");
+    if (!location.hash.startsWith("#changes=")) setPage("catalog");
     renderEmptyDetail();
-    loadProjects(); loadItems();
+    loadProjects().then(() => { if (state.user && location.hash.startsWith("#changes=")) changes.open(); }); loadItems();
     if (readRoute(location.hash).itemId) loadDetail();
     $("#workspace-main").focus();
   } catch (error) {
@@ -196,8 +198,10 @@ function setPage(page) {
   drawingUI.reset();
   if (state.user?.must_change_password) page = "account";
   state.page = page;
-  const managed = !["projects", "catalog"].includes(page);
-  const titles = {catalog:"Item catalog", projects:"Projects", users:"Users", "project-settings":"Project management", checkouts:"My checkouts", activity:"Activity history", account:"My account"};
+  $("#changes-panel").hidden = page !== "changes";
+  if(page !== "changes" && location.hash.startsWith("#changes=") && state.user && !state.user.must_change_password) history.replaceState(null, "", location.pathname);
+  const managed = !["projects", "catalog","changes"].includes(page);
+  const titles = {changes:"Engineering changes",catalog:"Item catalog", projects:"Projects", users:"Users", "project-settings":"Project management", checkouts:"My checkouts", activity:"Activity history", account:"My account"};
   $("#projects-panel").hidden = page !== "projects";
   $("#catalog-panel").hidden = page !== "catalog";
   $("#management-panel").hidden = !managed;
@@ -278,12 +282,12 @@ function renderItems() {
   if (!state.items.length) $("#items-list").append(el("div", { class: "list-empty" }, "No items found. Try another search or project."));
 }
 function navigate(itemId, revisionId) {
-  setPage("catalog");
+  if (!location.hash.startsWith("#changes=")) setPage("catalog");
   const hash = routeFor(itemId, revisionId);
   if (location.hash === hash) loadDetail(); else location.hash = hash;
   if (matchMedia("(max-width:600px)").matches) $("#detail").scrollIntoView({ behavior: "smooth", block: "start" });
 }
-window.addEventListener("hashchange", () => { if (state.user) loadDetail(); });
+window.addEventListener("hashchange", () => { if (state.user) {if(location.hash.startsWith("#changes=")) changes.open(); else {setPage("catalog"); loadDetail();}} });
 function renderEmptyDetail() {
   previewUI.reset();
   $("#detail").classList.add("detail-placeholder");
@@ -348,7 +352,7 @@ function renderDetail() {
     `Viewing recorded revision ${revision.label}. Current revision ${item.current_revision.label} is available. `,
     button(`View ${item.current_revision.label} →`, () => navigate(item.id, item.current_revision_id), { class: "text-button" })) : null;
   const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": "Item information" });
-  for (const [key, label] of [["overview", "Overview"], ["materials", "Description"], ["translations", "Translations"], ["bom", "Bill of materials"], ["drawings", "Drawings"], ["datasets", "Files & datasets"], ["where-used", "Where used"]]) {
+  for (const [key, label] of [["overview", "Overview"], ["materials", "Description"], ["translations", "Translations"], ["bom", "Bill of materials"], ["drawings", "Drawings"], ["datasets", "Files & datasets"], ["where-used", "Where used"], ["changes","Changes"]]) {
     tabs.append(button(label, () => { state.tab = key; renderDetail(); }, {
       class: `tab${state.tab === key ? " active" : ""}`, role: "tab", id: `tab-${key}`,
       "aria-selected": String(state.tab === key), "aria-controls": "tab-content", tabindex: state.tab === key ? "0" : "-1",
@@ -369,6 +373,7 @@ async function loadTab(content) {
   const version = ++tabVersion;
   const revision = state.revision;
   const tab = state.tab;
+  if(tab==="changes") return changes.forRevision(content,revision);
   if (tab === "translations") return localeUI.render(content, state.item, revision);
   if (tab === "materials") return materialUI.render(content, state.item, revision);
   if (tab === "overview") { renderOverview(content); return; }
@@ -501,6 +506,8 @@ function renderWhereUsed(content, lines) {
     dataTable(["Assembly", "Name", "Parent revision", "Quantity"], rows, "", "Where this item is used"));
 }
 
+const changes=changeUI({state,request,el,button,dataTable,dateLabel,navigate,setPage,loading,showError});
+$("#nav-changes").onclick=()=>changes.go("all");
 management = managementUI({state, request, api, el, button, dataTable, dateLabel, toast, navigate, resetSession, loadProjects, signal:()=>session.signal});
 for (const page of ["users", "project-settings", "checkouts", "activity", "account"]) document.querySelector(`#nav-${page}`).addEventListener("click",()=>setPage(page));
 renderEmptyDetail();

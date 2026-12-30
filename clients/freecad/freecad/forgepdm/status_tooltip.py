@@ -256,6 +256,8 @@ def render(remote, local, checked_at, *, context=None, now=None, stale=None, zon
                 revision
             )
         )
+    if fresh and remote.get("active_change"):
+        lines.append("Change order: " + remote["active_change"])
     lines.extend(
         [
             "",

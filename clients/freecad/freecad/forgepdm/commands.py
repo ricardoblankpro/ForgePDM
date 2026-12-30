@@ -1408,6 +1408,108 @@ class CheckInCommand(Command):
         return
 
 
+def _change_page(client, route, revision_id=None):
+    import webbrowser
+    from urllib.parse import quote
+
+    url = client.base_url + "/app/#changes=" + route
+    if revision_id:
+        url += "&revision=" + quote(revision_id, safe="")
+    if not webbrowser.open(url):
+        raise RuntimeError("Open Engineering changes in the ForgePDM web workspace")
+
+
+def _order_choice(orders):
+    choices = {o["number"] + " · " + o["title"]: o["id"] for o in orders}
+    return choices.get(ask_choice("Engineering changes", "Change order", list(choices)))
+
+
+def _order_for_revision(client, rid):
+    if not hasattr(client, "revision_changes"):
+        return None
+    data = yield Request("Checking change orders…", client.revision_changes, (rid,))
+    if data["eligible"]:
+        return _order_choice(data["eligible"]) or False
+    if data["controlled"]:
+        information(
+            "ForgePDM",
+            "Authorize a change order for this revision and assign it to yourself first.",
+        )
+        _change_page(client, "new-ECO", rid)
+        return False
+    return None
+
+
+class ChangePageCommand(Command):
+    needs_document = True
+
+    def action(self):
+        client = Session.require_client()
+        rid = _require_metadata(_require_document()).RevisionId if self.needs_document else None
+        if self.route in ("active", "submit"):
+            data = yield Request("Reading change orders…", client.revision_changes, (rid,))
+            orders = [
+                o
+                for o in data["items"]
+                if o["kind"] == "ECO" and o["state"] not in ("released", "cancelled")
+            ]
+            if not orders:
+                raise RuntimeError("No active change order for this revision")
+            selected = orders[0]["id"] if len(orders) == 1 else _order_choice(orders)
+            if selected:
+                _change_page(client, "ECO/" + selected)
+        else:
+            _change_page(client, self.route, rid)
+
+
+class CreateChangeRequestCommand(ChangePageCommand):
+    menu_text = "Create Change Request…"
+    tooltip = "Report an issue with the current revision"
+    icon_name = "change-new-ECR"
+    route = "new-ECR"
+    needs_document = True
+
+
+class CreateChangeOrderCommand(ChangePageCommand):
+    menu_text = "Create Change Order…"
+    tooltip = "Plan a change to the current revision"
+    icon_name = "change-new-ECO"
+    route = "new-ECO"
+    needs_document = True
+
+
+class MyChangeOrdersCommand(ChangePageCommand):
+    menu_text = "My Change Orders…"
+    tooltip = "Open your changes in the web workspace"
+    icon_name = "change-mine"
+    route = "mine"
+    needs_document = False
+
+
+class AssociateChangeCommand(ChangePageCommand):
+    menu_text = "Associate with Change Order…"
+    tooltip = "Choose an order and confirm the revision disposition"
+    icon_name = "change-orders"
+    route = "orders"
+    needs_document = True
+
+
+class ViewChangeOrderCommand(ChangePageCommand):
+    menu_text = "View Active Change Order"
+    tooltip = "Inspect the order covering this revision"
+    icon_name = "change-active"
+    route = "active"
+    needs_document = True
+
+
+class SubmitChangeCommand(ChangePageCommand):
+    menu_text = "Submit for Review…"
+    tooltip = "Review the affected revisions and confirm submission in the workspace"
+    icon_name = "change-submit"
+    route = "submit"
+    needs_document = True
+
+
 class ReleaseCommand(Command):
     icon_name = "release"
     menu_text = "Release Current Revision"
@@ -1416,6 +1518,13 @@ class ReleaseCommand(Command):
 
     def action(self):
         revision_id = _require_metadata(_require_document()).RevisionId
+        client = Session.require_client()
+        if hasattr(client, "revision_changes"):
+            data = yield Request("Checking change orders…", client.revision_changes, (revision_id,))
+            if data.get("release_via_order"):
+                information("ForgePDM", "Use Release ECO in Engineering changes.")
+                _change_page(client, "orders", revision_id)
+                return
         tree_observer.revoke_revision(revision_id)
         yield Request(
             "Releasing revision…",
@@ -1459,6 +1568,9 @@ class NewRevisionCommand(Command):
                     "Revision recovered, but its local copy is missing; retrieve the revision or restore the copy"
                 )
         else:
+            order_id = yield from _order_for_revision(client, revision_id)
+            if order_id is False:
+                return
             note = ask_text("ForgePDM New Revision", "Describe the change")
             if not note:
                 return
@@ -1491,7 +1603,7 @@ class NewRevisionCommand(Command):
             result = yield Request(
                 "Creating next revision…",
                 client.create_next_revision,
-                (metadata.ItemId, note, revision_id, path),
+                (metadata.ItemId, note, revision_id, path) + ((order_id,) if order_id else ()),
                 mutates=True,
                 cancellable=False,
             )
@@ -3316,10 +3428,14 @@ class LinkPhysicalMaterialCommand(Command):
                 != "Create revision"
             ):
                 return
+            order_id = yield from _order_for_revision(client, revision["id"])
+            if order_id is False:
+                return
             revision = yield Request(
                 "Creating material revision…",
                 client.create_next_revision,
-                (item["id"], "Link physical material", revision["id"]),
+                (item["id"], "Link physical material", revision["id"])
+                + ((None, order_id) if order_id else ()),
                 mutates=True,
                 cancellable=False,
             )

@@ -62,6 +62,11 @@ def _finish(client, path, value):
                 "operation_id": value["operation_id"],
                 "expected_source_revision_id": value["source_revision_id"],
                 "change_note": value["change_note"],
+                **(
+                    {"change_order_id": value["change_order_id"]}
+                    if value.get("change_order_id")
+                    else {}
+                ),
             },
         )
     if result.get("item_id") != value["item_id"] or result.get("created_by") != value["actor_id"]:
@@ -78,7 +83,9 @@ def resume(client, item_id, source_revision_id):
         return _finish(client, path, value) if value else None
 
 
-def create(client, item_id, change_note, source_revision_id, working_copy_path=None):
+def create(
+    client, item_id, change_note, source_revision_id, working_copy_path=None, change_order_id=None
+):
     path, identity = _location(client, item_id, source_revision_id)
     with ws.locked(path.parent, client.base_url):
         value = _read(path, identity)
@@ -88,8 +95,11 @@ def create(client, item_id, change_note, source_revision_id, working_copy_path=N
                 operation_id=str(uuid4()),
                 change_note=change_note.strip(),
                 working_copy_path=working_copy_path,
+                change_order_id=str(UUID(change_order_id)) if change_order_id else None,
             )
             ws._atomic_json(path, value)
+        if value.get("change_order_id") != change_order_id:
+            raise ws.WorkspaceError("Recover the pending revision with its original change order")
         if value["change_note"] != change_note.strip():
             raise ws.WorkspaceError(
                 "A revision operation is already pending with another note; recover it first"

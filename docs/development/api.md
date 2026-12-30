@@ -410,3 +410,25 @@ and file. Repeat that exact request as the same actor after an uncertain
 response. A stale plan returns 409 and requires another preview. Unavailable
 inputs return 404. See [copy limits](../user/save-as.md) and
 [transaction and replay rules](../decisions/ADR-043-assembly-save-as.md).
+
+## Engineering changes
+
+Use authenticated requests under `/api/v1`. See [ADR-045](../decisions/ADR-045-engineering-changes.md)
+and the [workflow](../user/changes.md). MCP 0.2 adds GET access to both
+collections, order detail, order impact and revision changes.
+
+| Resource | Contract |
+|---|---|
+| `/projects/{id}/change-policy` | GET role, members, control flag and version. Owner PUT with current version and boolean `controlled`. |
+| `/change-requests`, `/change-orders` | GET by optional `q` or POST draft with project, title, details and optional exact revision IDs. Orders accept accepted request IDs. |
+| Collection + `/{id}` | GET detail or PATCH draft. POST to `/objects`, `/attachments`, `/submit` and `/decisions` below this path. Orders also accept `/authorize` and `/release`. |
+| `/changes/{id}/attachments/{file_id}` | GET verified bytes. Attachment POST uses base64, with a 10 MiB decoded limit. |
+| `/revisions/{id}/changes` | GET history, controls, eligible orders and release routing. Supply the selected `change_order_id` on recoverable revision creation. Keep it identical on replay. |
+| `/revisions/{id}/impact`, `/change-orders/{id}/impact` | GET permission-filtered paths. Check `complete` and exact parent and child revision IDs. |
+| `/change-orders/{id}/notice` | GET frozen JSON or `?format=pdf` after release. |
+
+Record writes require a UUID `operation_id`. After creation include the
+current `version`. Identical retries return the current detail. Changed intent
+or stale versions return 409. Check the returned state after approval and
+release. An invalidation event can return the order to `in_work`. Review
+decisions and authorization are separate from release.

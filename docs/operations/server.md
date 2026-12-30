@@ -88,6 +88,11 @@ fixture reports and logs.
 
 ## Back up and upgrade
 
+Backend 0.12.0 applies schema 26. Existing projects start in Standard mode.
+Install Workbench 0.41.0 before enabling [Controlled projects](../user/changes.md).
+The backend dependency lock includes the PDF renderer for notices.
+
+
 1. Preserve open edits, leases, workspaces, preferences, local journals and
    material cards. Keep the current software and lockfiles for rollback.
 2. [Back up and verify](backups.md#create-inspect-and-drill) SQLite and CAD

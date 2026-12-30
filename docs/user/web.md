@@ -1,5 +1,8 @@
 # Web workspace
 
+Use [Engineering changes](changes.md) to review requests, control revisions by project,
+approve changes and release an order.
+
 Sign in at [the local workspace](http://127.0.0.1:8000/app/) or your server's
 `/app/` URL. The [backend](../operations/server.md) serves the web client.
 Browser and FreeCAD sessions are independent. Reloading the page clears the

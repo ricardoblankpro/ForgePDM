@@ -131,3 +131,16 @@ textarea{font:inherit;border:1px solid #d7dfe8;border-radius:6px;padding:11px 12
   .filter-actions > span { flex-basis: 100%; }
   .catalog-toolbar > select { flex-basis: 100%; }
 }
+
+.ec {min-width:0;overflow-wrap:anywhere}
+.ec section {background:white;border:1px solid #d6dfe6;border-radius:10px;padding:18px;margin:12px 0}
+.ec h2,.ec h3 {margin:0 0 12px}
+.ec p {white-space:pre-wrap}
+.ec-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px;margin:14px 0}
+.ec-grid label {display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;min-width:0}
+.ec-grid :is(select,input,textarea) {border:1px solid #bbc8d4;border-radius:5px;background:white;color:#203648;padding:9px;min-width:0;width:100%;font:inherit;font-weight:400}
+.ec-grid textarea {min-height:76px;resize:vertical}
+.ec-actions {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0}
+.ec [role=alert],.ec-late {color:#a22b13;font-weight:600}
+.ec details {margin:14px 0}
+.ec summary {cursor:pointer;font-weight:600}

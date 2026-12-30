@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "forgepdm"
-version = "0.11.0"
+version = "0.12.0"
 description = "Backend-first product data management for FreeCAD teams"
 requires-python = ">=3.11"
 license = "AGPL-3.0-or-later"
@@ -14,6 +14,7 @@ dependencies = [
     "fastapi>=0.115,<1.0",
     "python-multipart>=0.0.20,<1.0",
     "uvicorn>=0.30,<1.0",
+    "reportlab>=4.2,<5",
 ]
 
 [dependency-groups]

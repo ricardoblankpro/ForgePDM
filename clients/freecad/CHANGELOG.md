@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.0 — 2026-12-30
+
+- Add the Engineering Changes menu, order-aware revision recovery and active order status.
+
 ## 0.40.0 — 2026-12-30
 
 - Group the nine toolbar commands, add fixed-action dropdowns and managed tree shortcuts, and show session, document and recovery hints.

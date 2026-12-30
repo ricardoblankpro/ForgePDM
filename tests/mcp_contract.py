@@ -117,8 +117,21 @@ def test_client_evidence_and_read_boundary(backend, api):
                     "get_revision",
                     "get_bom",
                     "where_used",
+                    "search_change_requests",
+                    "search_change_orders",
+                    "get_change_order",
+                    "get_change_impact",
+                    "get_revision_changes",
                 }
                 assert all(t.annotations.readOnlyHint for t in tools)
+                changes = await read(client, "get_revision_changes", revision_id=revision)
+                assert changes["revision_id"] == revision
+                for kind in ("requests", "orders"):
+                    assert not (await read(client, "search_change_" + kind, query="absent"))[
+                        "items"
+                    ]
+                for tool in ("get_change_order", "get_change_impact"):
+                    assert (await client.call_tool(tool, {"order_id": revision})).isError
                 page = await read(client, "search_items", query=part.number)
                 assert page["items"][0]["current_revision_id"] == newer.id
                 history = await read(client, "list_revisions", item_id=part.id, limit=1, offset=1)
@@ -167,6 +180,15 @@ def test_client_evidence_and_read_boundary(backend, api):
 
     asyncio.run(run())
     allowed = {"/api/v1/items", f"/api/v1/revisions/{revision}/datasets"}
+    allowed.update(
+        {
+            "/api/v1/change-requests",
+            "/api/v1/change-orders",
+            f"/api/v1/change-orders/{revision}",
+            f"/api/v1/change-orders/{revision}/impact",
+            f"/api/v1/revisions/{revision}/changes",
+        }
+    )
     for item in (part, hidden):
         allowed.update(
             {f"/api/v1/items/{item.id}/revisions", f"/api/v1/items/{item.id}/where-used"}

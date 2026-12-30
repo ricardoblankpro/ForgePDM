@@ -1,7 +1,7 @@
 # Read ForgePDM through MCP
 
 The ForgePDM Model Context Protocol (MCP) adapter lets a local assistant look up
-items, revisions, stored BOM lines and direct parent assemblies. It works with
+items, revisions, stored BOM lines, direct parents and engineering changes. It works with
 the local backend without opening FreeCAD. No tool can check out, publish,
 download files or change engineering records.
 
@@ -19,7 +19,7 @@ allowing an assistant to send engineering information to a model provider.
    mkdir -p var/mcp
    uv build clients/mcp --out-dir var/mcp
    uv export --project clients/mcp --locked --no-dev --no-emit-project --no-hashes -o var/mcp/constraints.txt
-   uv tool install --constraints var/mcp/constraints.txt var/mcp/forgepdm_mcp-0.1.0-py3-none-any.whl
+   uv tool install --constraints var/mcp/constraints.txt var/mcp/forgepdm_mcp-0.2.0-py3-none-any.whl
    ```
 
 2. Run `forgepdm-mcp login` in a terminal. Enter your own ForgePDM credentials
@@ -48,6 +48,10 @@ allowing an assistant to send engineering information to a model provider.
 | `get_revision` | Supply `revision_id`. Returns revision metadata and a separate observation of dataset IDs, file IDs and content hashes across uploads. |
 | `get_bom` | Supply the exact parent `revision_id`. Each direct stored line has an `id`, component revision, position and quantity per parent. |
 | `where_used` | Supply `item_id`. Match `component_revision_id` for a particular revision. Join `line_id` to the parent BOM line. |
+| `search_change_requests` and `search_change_orders` | Supply `query` with a number or title. Results contain accessible records only. |
+| `get_change_order` | Supply `order_id` to review scope, related requests, approval rounds and history. |
+| `get_change_impact` | Supply `order_id`. Inspect `complete` before relying on multi-level dependency paths. Released orders return frozen paths. |
+| `get_revision_changes` | Supply `revision_id` for the applicable policy and related changes. |
 
 An empty parent list means no visible direct BOM usage. It cannot rule out
 restricted assemblies or CAD-only dependencies. A stored BOM can differ from

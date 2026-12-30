@@ -5,6 +5,10 @@ An **item** has a permanent number such as `P000001`. A **revision** is a
 version of the design, such as A or B. Each upload saves a **snapshot** of
 that revision. A **checkout** gives one person temporary editing rights.
 
+For controlled projects, use **ForgePDM → Engineering Changes** to plan
+[requests, orders and release](changes.md). **Create Next Revision** asks
+for the authorized order. Complete final review and **Release ECO** in the web workspace.
+
 ## Toolbar shortcuts
 
 Click the main icon for the usual action. Open its arrow for related actions.

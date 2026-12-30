@@ -100,3 +100,16 @@ def test_journal_symlink_is_rejected(client, tmp_path):
     with pytest.raises(ws.WorkspaceError, match="symlink"):
         rc.resume(client, client.item, client.source)
     assert target.read_text() == "{}"
+
+
+def test_recovery_pins_authorized_change_order(client):
+    order = str(uuid4())
+    client.interrupt = True
+    with pytest.raises(ForgePDMError):
+        rc.create(client, client.item, "Fix", client.source, change_order_id=order)
+    with pytest.raises(ws.WorkspaceError, match="original change order"):
+        rc.create(client, client.item, "Fix", client.source, change_order_id=str(uuid4()))
+    client.interrupt = False
+    rc.resume(client, client.item, client.source)
+    assert client.sent[0] == client.sent[1]
+    assert client.sent[0]["change_order_id"] == order

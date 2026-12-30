@@ -6,6 +6,7 @@ from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
+from forgepdm.application import change_control
 from forgepdm.application.authorization import AuthorizationService
 from forgepdm.domain.entities import (
     Checkout,
@@ -285,65 +286,70 @@ class RevisionService:
             )
 
     def transition_lifecycle(self, user: User, revision_id: str, target: LifecycleState) -> None:
-        now = _now()
         with self.database.transaction() as connection:
             self.authorization.require_manage_revision(user, revision_id, connection)
-            row = connection.execute(
-                "SELECT lifecycle_state FROM item_revisions WHERE id = ?", (revision_id,)
-            ).fetchone()
-            material = connection.execute(
-                "SELECT i.number_series FROM items i JOIN item_revisions r ON r.item_id=i.id WHERE r.id=?",
+            change_control.guard_lifecycle(connection, revision_id, target.value)
+            self._transition_in(connection, user, revision_id, target)
+
+    def _transition_in(self, connection, user, revision_id, target):
+        now = _now()
+        self.authorization.require_manage_revision(user, revision_id, connection)
+        row = connection.execute(
+            "SELECT lifecycle_state FROM item_revisions WHERE id = ?", (revision_id,)
+        ).fetchone()
+        material = connection.execute(
+            "SELECT i.number_series FROM items i JOIN item_revisions r ON r.item_id=i.id WHERE r.id=?",
+            (revision_id,),
+        ).fetchone()
+        if target == LifecycleState.RELEASED and material[0] == "M":
+            if not connection.execute(
+                "SELECT 1 FROM revision_descriptions WHERE revision_id=? AND trim(description)!=''",
+                (revision_id,),
+            ).fetchone():
+                raise Conflict("raw materials require a description before release")
+        current = LifecycleState(row["lifecycle_state"])
+        allowed = {
+            LifecycleState.WORKING: LifecycleState.RELEASED,
+            LifecycleState.RELEASED: LifecycleState.OBSOLETE,
+        }
+        if allowed.get(current) != target:
+            raise Conflict(f"transition from {current.value} to {target.value} is not allowed")
+        if current == LifecycleState.WORKING:
+            if target == LifecycleState.RELEASED:
+                unready = connection.execute(
+                    "SELECT COUNT(*) AS count FROM bom_lines b "
+                    "JOIN item_revisions component ON component.id = b.component_revision_id "
+                    "WHERE b.parent_revision_id = ? AND component.lifecycle_state != 'released'",
+                    (revision_id,),
+                ).fetchone()["count"]
+                if unready:
+                    raise Conflict("all BOM component revisions must be Released first")
+            checkout = connection.execute(
+                "SELECT id, expires_at FROM checkouts WHERE revision_id = ? AND released_at IS NULL",
                 (revision_id,),
             ).fetchone()
-            if target == LifecycleState.RELEASED and material[0] == "M":
-                if not connection.execute(
-                    "SELECT 1 FROM revision_descriptions WHERE revision_id=? AND trim(description)!=''",
-                    (revision_id,),
-                ).fetchone():
-                    raise Conflict("raw materials require a description before release")
-            current = LifecycleState(row["lifecycle_state"])
-            allowed = {
-                LifecycleState.WORKING: LifecycleState.RELEASED,
-                LifecycleState.RELEASED: LifecycleState.OBSOLETE,
-            }
-            if allowed.get(current) != target:
-                raise Conflict(f"transition from {current.value} to {target.value} is not allowed")
-            if current == LifecycleState.WORKING:
-                if target == LifecycleState.RELEASED:
-                    unready = connection.execute(
-                        "SELECT COUNT(*) AS count FROM bom_lines b "
-                        "JOIN item_revisions component ON component.id = b.component_revision_id "
-                        "WHERE b.parent_revision_id = ? AND component.lifecycle_state != 'released'",
-                        (revision_id,),
-                    ).fetchone()["count"]
-                    if unready:
-                        raise Conflict("all BOM component revisions must be Released first")
-                checkout = connection.execute(
-                    "SELECT id, expires_at FROM checkouts WHERE revision_id = ? AND released_at IS NULL",
-                    (revision_id,),
-                ).fetchone()
-                if checkout is not None and datetime.fromisoformat(checkout["expires_at"]) > now:
-                    raise Conflict(
-                        "check in and release the active checkout before releasing this revision"
-                    )
-                if checkout is not None:
-                    connection.execute(
-                        "UPDATE checkouts SET released_at = ?, release_reason = 'expired' WHERE id = ?",
-                        (now.isoformat(), checkout["id"]),
-                    )
-            connection.execute(
-                "UPDATE item_revisions SET lifecycle_state = ?, modified_at = ? WHERE id = ?",
-                (target.value, now.isoformat(), revision_id),
-            )
-            self._audit(
-                connection,
-                user.id,
-                "revision.lifecycle_changed",
-                "ItemRevision",
-                revision_id,
-                now,
-                {"from": current.value, "to": target.value},
-            )
+            if checkout is not None and datetime.fromisoformat(checkout["expires_at"]) > now:
+                raise Conflict(
+                    "check in and release the active checkout before releasing this revision"
+                )
+            if checkout is not None:
+                connection.execute(
+                    "UPDATE checkouts SET released_at = ?, release_reason = 'expired' WHERE id = ?",
+                    (now.isoformat(), checkout["id"]),
+                )
+        connection.execute(
+            "UPDATE item_revisions SET lifecycle_state = ?, modified_at = ? WHERE id = ?",
+            (target.value, now.isoformat(), revision_id),
+        )
+        self._audit(
+            connection,
+            user.id,
+            "revision.lifecycle_changed",
+            "ItemRevision",
+            revision_id,
+            now,
+            {"from": current.value, "to": target.value},
+        )
 
     def create_next_revision(
         self,
@@ -353,6 +359,7 @@ class RevisionService:
         *,
         operation_id=None,
         expected_source_revision_id=None,
+        change_order_id=None,
     ) -> tuple[ItemRevision, Checkout]:
         change_note = change_note.strip()
         if not change_note or len(change_note) > 2000:
@@ -382,6 +389,11 @@ class RevisionService:
                         raise Conflict(
                             "revision operation key was already used for different intent"
                         )
+                    if (
+                        json.loads(existing["result_json"]).get("change_order_id")
+                        != change_order_id
+                    ):
+                        raise Conflict("Revision operation belongs to a different ECO")
                     result = self._creation_result(existing["result_json"])
                     self.authorization.require_read_revision(user, result[0].id, connection)
                     return result
@@ -542,9 +554,16 @@ class RevisionService:
                 "SELECT * FROM checkouts WHERE id = ?", (checkout_id,)
             ).fetchone()
             checkout = _checkout(checkout_row)
+            change_control.bind_revision(
+                connection, self.authorization, user, previous_id, revision_id, change_order_id
+            )
             if operation_id is not None:
                 result = json.dumps(
-                    {"revision": asdict(revision), "checkout": asdict(checkout)},
+                    {
+                        "revision": asdict(revision),
+                        "checkout": asdict(checkout),
+                        "change_order_id": change_order_id,
+                    },
                     default=lambda value: value.isoformat(),
                 )
                 connection.execute(

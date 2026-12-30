@@ -1077,12 +1077,24 @@ class ForgePDMClient:
             {"target": target},
         )
 
+    def revision_changes(self, revision_id):
+        try:
+            return self._json_request(
+                "GET", "/api/v1/revisions/{}/changes".format(self._quote(revision_id))
+            )
+        except ForgePDMError as exc:
+            if exc.status == 404 and str(exc) == "Not Found":
+                return {"items": [], "eligible": [], "controlled": False}
+            raise
+
     def create_next_revision(
-        self, item_id, change_note, source_revision_id, working_copy_path=None
+        self, item_id, change_note, source_revision_id, working_copy_path=None, change_order_id=None
     ):
         from .revision_creation import create
 
-        return create(self, item_id, change_note, source_revision_id, working_copy_path)
+        return create(
+            self, item_id, change_note, source_revision_id, working_copy_path, change_order_id
+        )
 
     def resume_revision_creation(self, item_id, source_revision_id):
         from .revision_creation import resume

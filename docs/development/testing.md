@@ -23,6 +23,15 @@ for integration work. Find feature-specific fixtures by area.
 - [Components and fabrication](#components-and-fabrication)
 - [Browsing and descriptions](#browsing-and-descriptions)
 
+## Engineering changes
+
+Run `uv run --locked pytest tests/test_engineering_changes.py -q` against the
+isolated API fixture. For the browser flow, start `uv run --locked python
+tests/web/serve.py --case /tmp/forgepdm-change-qa` with a fresh case path.
+Use `node tests/web/changes-browser.mjs /tmp/forgepdm-change-qa` in a second
+terminal with Playwright Core and Chrome. The script releases a disposable
+part and downloads its notice. Never supply a live server.
+
 ## Read-only MCP
 
 Run `uv run --project clients/mcp --locked pytest tests/mcp_contract.py -q`.

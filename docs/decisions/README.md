@@ -68,3 +68,5 @@ as a current release gate without checking the current handoff.
 - [ADR-043 — Assembly Save As](ADR-043-assembly-save-as.md)
 
 - [ADR-044 — Read-only local MCP adapter](ADR-044-read-only-mcp.md)
+
+- [ADR-045 — Engineering change control](ADR-045-engineering-changes.md)

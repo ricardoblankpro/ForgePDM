@@ -137,6 +137,7 @@ class LifecycleTransitionRequest(BaseModel):
 
 
 class NewRevisionRequest(BaseModel):
+    change_order_id: UUID | None = None
     operation_id: UUID
     expected_source_revision_id: UUID
     change_note: str = Field(min_length=1, max_length=2000)
@@ -696,6 +697,7 @@ def create_next_revision(
             payload.change_note,
             operation_id=str(payload.operation_id),
             expected_source_revision_id=str(payload.expected_source_revision_id),
+            change_order_id=str(payload.change_order_id) if payload.change_order_id else None,
         )
     except NotFound as error:
         raise HTTPException(status_code=404, detail=str(error)) from error

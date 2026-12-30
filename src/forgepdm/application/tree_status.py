@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+from forgepdm.application.change_control import readable
 from forgepdm.application.descriptions import DescriptionService
 from forgepdm.domain.entities import Forbidden, NotFound
 
@@ -76,6 +77,20 @@ class TreeStatusService:
                         "latest_snapshot": dict(snapshot) if snapshot else None,
                     }
                 )
+                for link in connection.execute(
+                    """SELECT e.id FROM engineering_changes e
+                    JOIN change_objects o ON e.id=o.change_id WHERE e.kind='ECO'
+                    AND o.active AND (o.result_id=? OR o.source_id=?) ORDER BY e.updated_at DESC""",
+                    (revision_id, revision_id),
+                ):
+                    try:
+                        order = readable(connection, self.authorization, user, link[0])
+                    except (Forbidden, NotFound):
+                        continue
+                    result[-1]["active_change"] = (
+                        order["number"] + " · " + order["state"].replace("_", " ")
+                    )
+                    break
                 if language is not None:
                     from forgepdm.application.localization import resolve
 

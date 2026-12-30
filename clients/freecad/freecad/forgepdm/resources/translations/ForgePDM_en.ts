@@ -454,5 +454,53 @@
       <source>Edit the description of this assembly or purchased item.</source>
       <translation type="unfinished" />
     </message>
+    <message>
+      <source>Create Change Request…</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Report an issue with the current revision</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Create Change Order…</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Plan a change to the current revision</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>My Change Orders…</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Open your changes in the web workspace</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Associate with Change Order…</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Choose an order and confirm the revision disposition</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>View Active Change Order</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Inspect the order covering this revision</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Submit for Review…</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Review the affected revisions and confirm submission in the workspace</source>
+      <translation type="unfinished" />
+    </message>
   </context>
 </TS>

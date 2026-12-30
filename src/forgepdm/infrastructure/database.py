@@ -6,6 +6,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from forgepdm.infrastructure import change_schema
+
 SCHEMA = """
 PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS schema_version (
@@ -505,6 +507,7 @@ CREATE TABLE assembly_copy_operations (
 );
 """,
     ),
+    (26, change_schema.SCHEMA),
 )
 
 
@@ -574,6 +577,8 @@ class Database:
                         for statement in sql.split(";"):
                             if statement.strip():
                                 connection.execute(statement)
+                        if version == 26:
+                            change_schema.install_guards(connection)
                         if version == 20:
                             from forgepdm.application.description_consolidation import consolidate
 

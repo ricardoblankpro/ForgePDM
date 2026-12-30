@@ -123,7 +123,7 @@ def test_backup_restore_includes_image_bytes_and_accepts_pre_thumbnail_schema(ba
     _, _, file = upload(b)
     service(b).attach(b.users["editor"], file.id, file.content_hash, png())
     report = backups.create_backup(b.database, b.storage, tmp_path / "backups")
-    assert report["file_records"] == 2 and report["schema_version"] == 25
+    assert report["file_records"] == 2 and report["schema_version"] == 26
     restored = tmp_path / "restored"
     backups.restore_backup(
         report["backup"], restored, live_database=b.database.path, live_storage=b.storage.root
@@ -136,6 +136,23 @@ def test_backup_restore_includes_image_bytes_and_accepts_pre_thumbnail_schema(ba
     )
     assert restored_service.get(b.users["viewer"], file.id)[0].is_file()
     with b.database.transaction() as c:
+        c.execute("DROP TRIGGER change_shared_policy")
+        for name in (
+            "change_policy_events",
+            "change_operations",
+            "change_attachments",
+            "change_events",
+            "change_approvals",
+            "change_reviews",
+            "change_objects",
+            "change_links",
+            "engineering_changes",
+            "project_change_policy",
+        ):
+            c.execute("DROP TABLE " + name)
+        c.execute("DROP INDEX reverse_dataset_references")
+        c.execute("DROP INDEX reverse_bom_lines")
+        c.execute("DELETE FROM schema_version WHERE version=26")
         c.execute("DROP TABLE assembly_copy_operations")
         c.execute("DELETE FROM schema_version WHERE version=25")
         c.execute("DROP TABLE dataset_automatic_bom")
