@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.39.4 — 2026-12-30
+
+- Verify restored identities before accepting a managed Open. Repair unchanged copies carrying source IDs, avoid interactive format and dependency prompts during reconstruction, and block checkout under a mismatched identity.
+
 ## 0.39.3 — 2026-12-15
 
 - Add Recompute Assembly for a managed assembly or one of its linked documents. Recompute dependencies first with each owning document active, then return to the original tab.

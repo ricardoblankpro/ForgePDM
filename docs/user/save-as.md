@@ -28,6 +28,20 @@ contain the original embedded metadata and paths. If the preview flags a newer
 upload, the manifest keeps the recorded pin. Normal Open can retrieve newer
 geometry within that reused revision. Review it before publishing.
 
+## Older FreeCAD files
+
+Workbench 0.39.4 saves each reconstructed working file in the running FreeCAD
+format and verifies the identity and links before marking it clean. This can
+upgrade the local copy. It leaves the server snapshot and FreeCAD warning
+preferences unchanged.
+
+If a previous Open left the original number on the copy, preserve any edits
+separately and close the affected documents. Reopen the **new** assembly
+number through **Open from ForgePDM…**. The Workbench rebuilds unchanged
+files whose embedded identity disagrees with the workspace. Saved local
+edits block replacement. If you previously attempted checkout, check
+**My Checkouts** for a lease on the original before continuing.
+
 ## Scope and recovery
 
 - You need edit access to the source assembly and read access to its dependencies.

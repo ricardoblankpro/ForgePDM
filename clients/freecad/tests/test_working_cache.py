@@ -161,3 +161,76 @@ def test_pending_publication_protects_cache(tmp_path):
         cache.inspect_graph(
             client, tmp_path, rid, "actor", restore=dict(dataset_id=dataset, file_id=file_id)
         )
+
+
+def _managed_native(entry):
+    from io import BytesIO
+    from zipfile import ZipFile
+
+    content = BytesIO()
+    properties = "".join(
+        f'<Property name="{key}"><String value="{value}"/></Property>'
+        for key, value in cache._identity(entry).items()
+    )
+    with ZipFile(content, "w") as archive:
+        archive.writestr(
+            "Document.xml",
+            '<Document ProgramVersion="1.1"><Objects/><ObjectData>'
+            '<Object name="ForgePDM_Metadata"><Properties>'
+            + properties
+            + "</Properties></Object></ObjectData></Document>",
+        )
+    return content.getvalue()
+
+
+def test_reopen_repairs_clean_source_identity_but_preserves_changed_files(tmp_path):
+    client = CacheClient()
+    source = dict(
+        item_id=str(uuid4()), revision_id=str(uuid4()), item_number="P000002", revision_label="B"
+    )
+    rid, _, _ = client.add(_managed_native(source))
+    materialize(client, tmp_path, rid)
+    path = cache.path_for(tmp_path, rid)
+    before = path.read_bytes()
+    rows = cache.inspect_graph(client, tmp_path, rid, "actor")
+    assert rows[rid]["change"]
+    assert len(client.downloads) == 1
+    assert path.read_bytes() == before
+    path.write_bytes(_managed_native(dict(source, item_number="P000003")))
+    with pytest.raises(ws.WorkspaceError, match="Saved local edits"):
+        cache.inspect_graph(client, tmp_path, rid, "actor")
+
+
+def test_managed_restore_verifies_native_identity_before_clearing_dirty(tmp_path):
+    from types import SimpleNamespace
+
+    entry = dict(
+        item_id=str(uuid4()), revision_id=str(uuid4()), item_number="A000001", revision_label="A"
+    )
+    path = tmp_path / "model.FCStd"
+    path.write_bytes(_managed_native(dict(entry, revision_id=str(uuid4()))))
+    doc = SimpleNamespace(FileName=str(path), save=lambda: None)
+    gui = SimpleNamespace(Modified=True)
+    with pytest.raises(ws.WorkspaceError, match="incorrect ForgePDM metadata"):
+        cache.save_restored(doc, gui, path, entry, [])
+    assert gui.Modified
+    doc.save = lambda: False
+    with pytest.raises(ws.WorkspaceError, match="Could not save"):
+        cache.save_restored(doc, gui, path, entry, [])
+    assert gui.Modified
+    doc.save = lambda: path.write_bytes(_managed_native(entry))
+    cache.save_restored(doc, gui, path, entry, [])
+    assert not gui.Modified
+
+
+def test_cached_document_cannot_use_original_identity_for_checkout():
+    from types import SimpleNamespace
+
+    entry = dict(
+        item_id=str(uuid4()), revision_id=str(uuid4()), item_number="A000001", revision_label="A"
+    )
+    md = SimpleNamespace(**cache._identity(entry))
+    cache.require_identity(md, entry)
+    md.ItemId = str(uuid4())
+    with pytest.raises(ws.WorkspaceError, match="identity differs"):
+        cache.require_identity(md, entry)

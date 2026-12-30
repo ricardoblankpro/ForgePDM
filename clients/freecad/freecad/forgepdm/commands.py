@@ -186,6 +186,7 @@ def _require_metadata(document):
         and working_cache.is_cached(document.FileName, Session.client.base_url)
     ):
         value = workspace.binding(document.FileName, Session.client.base_url, False)
+        working_cache.require_identity(obj, value["entry"])
         working_cache.claim(value["root"], Session.client.base_url, (Session.user or {}).get("id"))
     return obj
 

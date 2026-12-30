@@ -111,6 +111,45 @@ def pending(directory, *, cancelling=False):
             raise ws.WorkspaceError("Recover the pending operation before updating: " + str(path))
 
 
+def _identity(entry):
+    return {
+        "ItemId": entry["item_id"],
+        "RevisionId": entry["revision_id"],
+        "ItemNumber": entry["item_number"],
+        "RevisionLabel": entry["revision_label"],
+    }
+
+
+def require_identity(metadata, entry):
+    if any(getattr(metadata, field, None) != value for field, value in _identity(entry).items()):
+        raise ws.WorkspaceError(
+            "The document identity differs from its working file. Preserve edits separately, "
+            "then close and reopen the revision from ForgePDM before editing."
+        )
+
+
+def _matches_saved_identity(tree, entry):
+    properties = tree.find("./ObjectData/Object[@name='ForgePDM_Metadata']/Properties")
+    if properties is None:
+        return False
+    for field, expected in _identity(entry).items():
+        value = properties.find("./Property[@name='{}']/String".format(field))
+        if value is None or value.get("value") != expected:
+            return False
+    return True
+
+
+def save_restored(doc, gui_doc, path, entry, expected):
+    # Only the managed file being reconstructed may be written. GUI Save can
+    # prompt for format upgrades, save dependencies or return after Cancel.
+    if Path(doc.FileName).resolve() != path or doc.save() is False:
+        raise ws.WorkspaceError("Could not save the restored working file: " + str(path))
+    tree, _ = ws.validate(path, expected, source_path=path)
+    if not _matches_saved_identity(tree, entry):
+        raise ws.WorkspaceError("Saved working file has incorrect ForgePDM metadata: " + str(path))
+    gui_doc.Modified = False
+
+
 def inspect_graph(client, root, revision, actor, restore=None, recovery=False, update_owned=False):
     """Resolve each recorded revision once. Only fetch CAD bytes for actual replacements."""
     root = claim(root, client.base_url, actor)
@@ -160,6 +199,18 @@ def inspect_graph(client, root, revision, actor, restore=None, recovery=False, u
         change = force or not (
             existing and path.is_file() and ((mine and not update_owned) or same)
         )
+        if not change:
+            tree, refs = ws.inspect(path)
+            # Older GUI saves could leave a clean ledger over a copied file
+            # still identifying its source. Never replace a locally edited file.
+            if tree.find(
+                "./ObjectData/Object[@name='ForgePDM_Metadata']"
+            ) is not None and not _matches_saved_identity(tree, existing):
+                if not same:
+                    raise ws.WorkspaceError(
+                        "Working file identity mismatch. Preserve edits and review the server snapshot."
+                    )
+                change = True
         stamp = ws.digest(path)[0] if path.exists() and change else None
         if change:
             pending(path.parent, cancelling=force)
@@ -174,7 +225,6 @@ def inspect_graph(client, root, revision, actor, restore=None, recovery=False, u
         children = [ref["target_revision_id"] for ref in entry.get("references", [])]
         if not change and path.is_file():
             # Saved local assembly structure can differ from the uploaded manifest.
-            _, refs = ws.inspect(path)
             children = []
             for ref in refs:
                 target = (path.parent / ref["file"]).resolve()
@@ -298,7 +348,7 @@ def open_revision(
     update_owned=False,
     activate=True,
 ):
-    from . import cad, physical_materials, replacement
+    from . import cad, physical_materials, replacement, tree_labels
 
     actor = c.Session.user["id"]
     root = Path(root).resolve()
@@ -375,16 +425,20 @@ def open_revision(
                 opened.append(doc)
             if row["change"]:
                 cad.restore_weld_symbols(doc)
+                old_item = getattr(doc.getObject("ForgePDM_Metadata"), "ItemId", "")
                 cad.restore_metadata(doc, row["entry"], client.base_url, c._set_metadata)
                 doc.Label = row["entry"]["item_number"] + "-" + row["entry"]["revision_label"]
                 cad.recompute_for_save(doc)
+                if old_item and old_item != row["entry"]["item_id"]:
+                    # Copied occurrence keys and labels still refer to the source graph.
+                    if tree_labels.refresh(doc)["changed"]:
+                        cad.recompute_for_save(doc)
                 cad.settle_techdraw(doc)
-                c.FreeCADGui.getDocument(doc.Name).save()
                 expected = [
                     dict(ref, target_path=str(path_for(root, ref["target_revision_id"])))
                     for ref in row["entry"]["references"]
                 ]
-                ws.validate(path, expected, source_path=path)
+                save_restored(doc, c.FreeCADGui.getDocument(doc.Name), path, row["entry"], expected)
                 actual = cad.capture(doc, allow_modified=True)
                 if {
                     (r["object_name"], r["target_path"], r["target_object_name"]) for r in actual
@@ -395,6 +449,7 @@ def open_revision(
                         "The refreshed CAD references require repair: " + doc.Label
                     )
                 finish(path, client.base_url)
+            require_identity(doc.getObject("ForgePDM_Metadata"), row["entry"])
             loaded[path] = doc
         for parent, previous, joints in affected:
             if Path(parent.FileName) not in changing:
