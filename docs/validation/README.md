@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Engineering changes
+
+- [Workflow, atomic release, clients and upgrade](engineering-changes-2026-12-30.json)
+
 ## Workbench interface
 
 - [Toolbar and tree checks](toolbar-2026-12-30.json) · [Installed toolbar](toolbar-2026-12-30.png)

@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-30",
+  "implementation": "f76531e4d1a785a651755ceeb1ffcdd514d96cf1",
+  "web_followup": "e3aea7972c01edcaba9166a59c79f504f59b0866",
+  "versions": {"backend":"0.12.0", "schema":26, "workbench":"0.41.0", "mcp":"0.2.0"},
+  "checks": [
+    {"tier":"backend", "fixture":"pytest tests, isolated SQLite and files", "result":"679 passed"},
+    {"tier":"workflow", "fixture":"tests/test_engineering_changes.py, disposable authenticated roles", "result":"9 passed", "covers":["two-step review and rework", "idempotent release and revision replay", "forced failure after child transition rolls back", "stale evidence", "attachment privacy", "shared project policy", "hidden parent", "ordinary revisions", "exact replacement and explicit obsolescence", "historical CAD-only file pins"]},
+    {"tier":"web", "fixture":"Node test runner and Chrome with Playwright Core against tests/web/serve.py", "result":"27 unit tests passed. changes-browser.mjs passed request, acceptance, order, introduction, approval, atomic release, notice PDF download, revision history and project preselection."},
+    {"tier":"workbench", "fixture":"PySide6 6.8.3 offscreen, isolated pytest profiles", "result":"975 passed. Packaging and installed registration rerun after manual updates passed 20 tests."},
+    {"tier":"native", "fixture":"FreeCAD 26.3 AppImage with new isolated profile and packaged ZIP", "result":"Six change commands registered and nine toolbar actions retained."},
+    {"tier":"MCP", "fixture":"tests/mcp_contract.py with disposable API and stdio clients", "result":"2 tests passed against source and 2 against installed wheel. Ten read-only tools registered."},
+    {"tier":"upgrade", "fixture":"Verified online backup and isolated restore, followed by local service upgrade", "result":"Migration 25 to 26 applied twice on restore. SQLite integrity and foreign key checks passed. Compared all 52 original data tables before and after migration on both restore and live service. No changes."},
+    {"tier":"installation", "fixture":"Local service, both installed FreeCAD profiles and running 26.3 workbench", "result":"OpenAPI 0.12.0, unauthenticated orders rejected, served web modules match source. ZIP content verified on disk. Active session, document identities, modified flags and undo counts preserved across live command refresh."}
+  ],
+  "limits": [
+    "No live engineering change was created or released. Native checks cover installation and registration. Multi-user approval and rollback were exercised through the API.",
+    "CAD impact follows stored references. New cross-document expression publication remains unsupported.",
+    "No ERP execution or custom workflow designer."
+  ]
+}

@@ -6,10 +6,10 @@ lists current workflows.
 
 ## Delivery
 
-- Addon: **0.40.0**
-- MCP adapter: **0.1.0**
-- Backend package: **0.11.0**
-- Database schema: **25**
+- Addon: **0.41.0**
+- MCP adapter: **0.2.0**
+- Backend package: **0.12.0**
+- Database schema: **26**
 
 [Alpha 1](https://github.com/ricardoblankpro/ForgePDM/releases/tag/v0.9.0-alpha.1)
 invites independent testing. The owner approved collecting the separate-workstation
@@ -44,6 +44,16 @@ to adopt a later revision. See [working files](docs/user/freecad.md) and
 
 ## Latest verification
 
+[Engineering changes](docs/user/changes.md) adds optional project control,
+requests, orders, independent approval, impact and atomic release with ECN.
+The [decision](docs/decisions/ADR-045-engineering-changes.md) describes
+transaction and access boundaries. Existing projects remain Standard.
+Backend, web, Workbench and MCP are installed locally.
+[Tests and upgrade checks](docs/validation/engineering-changes-2026-12-30.json)
+cover synthetic engineering workflows and preservation of existing data.
+Review a controlled team workflow before broader rollout. Cross-document
+parameter publication remains open. Production cut-in is recorded only.
+
 Workbench **0.40.0** groups the [default toolbar](docs/user/freecad.md#toolbar-shortcuts)
 and exposes assembly-wide actions without changing the primary commands.
 Recent tree status supplies read-only and recovery hints. Existing command IDs
@@ -54,8 +64,8 @@ cover the toolbar and active managed tree targets. Native dispatch used a record
 stdio process. Search, revision history, file evidence, direct stored BOM
 and direct where-used use authenticated GET requests. Source and installed
 wheel passed the [two-profile contract](docs/validation/read-only-mcp-2026-12-30.json).
-Each user must sign in separately. Comparison, preflight and recursive
-impact are outside the five-tool interface.
+Each user must sign in separately. Version 0.2.0 adds five read-only tools
+for engineering changes, including order impact.
 
 Workbench **0.39.5** identifies the interrupted assembly command and offers
 a new review for an unsent assembly after component uploads finish. It
