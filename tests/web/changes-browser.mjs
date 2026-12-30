@@ -54,8 +54,14 @@ try {
   );
   const click = (label) => byName(label).click();
   await click("Engineering changes");
+  assert.equal(
+    await page.getByLabel("Responsible engineer", { exact: true }).inputValue(),
+    "",
+  );
   await click("New request");
-  await page.getByRole("heading",{name:"New engineering change request"}).waitFor();
+  await page
+    .getByRole("heading", { name: "New engineering change request" })
+    .waitFor();
   const fill = (label, value) =>
     page.getByLabel(label, { exact: true }).fill(value);
   const choose = (label, value) =>

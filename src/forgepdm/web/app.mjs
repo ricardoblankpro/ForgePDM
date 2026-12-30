@@ -207,7 +207,7 @@ function setPage(page) {
   $("#management-panel").hidden = !managed;
   for (const nav of document.querySelectorAll(".nav-button")) nav.classList.toggle("active", nav.id === `nav-${page}`);
   $("#page-crumb").textContent = $("#page-title").textContent = titles[page] || page;
-  $("#page-subtitle").textContent = page === "projects" ? "Explore the projects you have access to." : page === "catalog" ? "Find a component. Follow its history. Understand its place." : "Manage your workspace through controlled, authorized actions.";
+  $("#page-subtitle").textContent = page === "changes" ? "Track requests, review affected revisions and release approved orders." : page === "projects" ? "Explore the projects you have access to." : page === "catalog" ? "Find a component. Follow its history. Understand its place." : "Manage your workspace through controlled, authorized actions.";
   if (managed) management.open(page);
 }
 $("#nav-catalog").addEventListener("click", () => setPage("catalog"));

@@ -95,7 +95,8 @@ export function changeUI(ui) {
       if (rid && !idPattern.test(rid)) throw Error("Invalid revision");
       root.replaceChildren(
         actions(
-          btn("All changes", () => go("all")),
+          ["ECR", "ECO", "new-ECO", "new-ECR"].includes(kind) &&
+            btn("All changes", () => go("all")),
           btn("Refresh", open),
         ),
       );
@@ -221,10 +222,8 @@ export function changeUI(ui) {
       settings.replaceChildren();
       const pid = project.value;
       person.replaceChildren(
-        ...select([
-          ["", "Anyone"],
-          [me, "Me"],
-        ]).children,
+        el("option", { value: "" }, "Anyone"),
+        el("option", { value: me }, "Me"),
       );
       render();
       if (!pid) return;
