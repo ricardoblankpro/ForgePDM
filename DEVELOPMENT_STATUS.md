@@ -6,7 +6,7 @@ lists current workflows.
 
 ## Delivery
 
-- Addon: **0.39.3**
+- Addon: **0.39.4**
 - Backend package: **0.11.0**
 - Database schema: **25**
 
@@ -42,6 +42,12 @@ to adopt a later revision. See [working files](docs/user/freecad.md) and
   a current production state from an older validation report.
 
 ## Latest verification
+
+Workbench **0.39.4** verifies native metadata and links after saving restored
+working files. Open repairs clean copies carrying source IDs. A mismatched
+document cannot be checked out under the source identity. Review frozen
+drawings separately. See [older files](docs/user/save-as.md#older-freecad-files)
+and [967 addon tests, native replay and installation](docs/validation/managed-copy-open-2026-12-30.json).
 
 Backend **0.11.0** adds [advanced search and classification](docs/user/web.md#advanced-search-and-classification)
 and [assembly Save As](docs/user/save-as.md) in the web workspace. Search covers

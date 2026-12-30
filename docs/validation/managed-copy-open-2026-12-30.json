@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-30",
+  "commit": "68db2bf5eb07f8ca6bb545a2dd072b6c2b56d7d9",
+  "addon": "0.39.4",
+  "backend": "0.11.0",
+  "schema": 25,
+  "addon_zip_sha256": "52a62a0310323c6ff73a9e119dd2f346413e41f248647a6b5c1cb4715a2a6b8f",
+  "checks": {
+    "addon_tests_with_pyside6_6_8_3": 967,
+    "static": "Addon Ruff lint and format, manifest, ZIP, documentation and archive links passed."
+  },
+  "native_rehearsal": {
+    "freecad": "26.3.0",
+    "qt": "6.11.3",
+    "addon": "0.39.4",
+    "checks": [
+      "Registered Workbench login connected to the disposable wheel backend",
+      "Published and released assembly A with one exact component A pin",
+      "Published and released assembly B with one exact newer component pin",
+      "Browser Open retrieved released A in a fresh workspace with its BOM, pins and geometry",
+      "Save As reopened with new assembly and part identities, matching geometry, links and BOM, and unchanged original pins"
+    ],
+    "warnings": [],
+    "python": "3.13.18",
+    "status": "passed"
+  },
+  "older_format": "Disposable copy of a FreeCAD 1.1 cache with source metadata and copied revision paths, SheetMetal and Fasteners installed, offscreen 26.3. Pinned entry and status fixture. Two opens verified repair, persisted IDs, component labels and paths, ledger hashes, unchanged aggregate volume and no invalid objects. The second Open reused the local files.",
+  "installed": "Verified both installed trees against the archive and loaded the updated modules in the running session. Verified the identity guard before correcting three stale working files. Confirmed copied references, volume, ledger hashes, no outstanding leases, no invalid objects and unchanged server engineering rows. Created server and local backups.",
+  "limits": "Existing BOM quantities can differ from CAD counts and remain unchanged. Embedded title blocks, frozen tables and balloon bindings need explicit review. The offscreen legacy run reported transient TechDraw source and material warnings and one modified drawing component on second open. PDF and drawing correctness were not certified."
+}

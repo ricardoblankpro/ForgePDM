@@ -7,6 +7,7 @@ See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPM
 
 ## Design reuse
 
+- [Managed copy identity and older FreeCAD files](managed-copy-open-2026-12-30.json)
 - [Advanced catalog search, classification and assembly Save As](catalog-save-as-2026-12-30.json)
 
 ## Revision review
