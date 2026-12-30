@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Design reuse
+
+- [Advanced catalog search, classification and assembly Save As](catalog-save-as-2026-12-30.json)
+
 ## Revision review
 
 - [Web comparison and advisory release preflight](revision-reports-2026-12-29.json)

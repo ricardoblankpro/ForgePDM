@@ -1,14 +1,14 @@
 # Development status
 
-Reviewed **2026-12-29**. Start with the [quick start](README.md) or
+Reviewed **2026-12-30**. Start with the [quick start](README.md) or
 [contributor setup](CONTRIBUTING.md). The [guide index](docs/README.md)
 lists current workflows.
 
 ## Delivery
 
 - Addon: **0.39.3**
-- Backend package: **0.10.0**
-- Database schema: **24**
+- Backend package: **0.11.0**
+- Database schema: **25**
 
 [Alpha 1](https://github.com/ricardoblankpro/ForgePDM/releases/tag/v0.9.0-alpha.1)
 invites independent testing. The owner approved collecting the separate-workstation
@@ -42,6 +42,15 @@ to adopt a later revision. See [working files](docs/user/freecad.md) and
   a current production state from an older validation report.
 
 ## Latest verification
+
+Backend **0.11.0** adds [advanced search and classification](docs/user/web.md#advanced-search-and-classification)
+and [assembly Save As](docs/user/save-as.md) in the web workspace. Search covers
+current revisions. Copies reuse subassemblies and can duplicate directly linked
+managed leaf parts in the same project. Frame masters with managed members
+are excluded. Schema 25 records retries. Use managed Open to restore copy
+identities and links. Passed 670 backend, 964 addon with Qt and 27 Node tests.
+See [ADR-043](docs/decisions/ADR-043-assembly-save-as.md)
+and the [API, Chrome, native FreeCAD and installation checks](docs/validation/catalog-save-as-2026-12-30.json).
 
 Backend **0.10.0** adds [Compare revisions and Release preflight](docs/user/web.md#compare-revisions)
 in the web item header. Validation passed **660 backend**, **24 web**,

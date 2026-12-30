@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-30",
+  "commit": "a53e2c4b84e564398aa69ee01f36229cf84545d6",
+  "backend": "0.11.0",
+  "schema": 25,
+  "addon": "0.39.3",
+  "automated": {
+    "save_as_api": 5,
+    "web_node": 27,
+    "addon_packaging": 17,
+    "checks": "Backend Ruff, documentation links, addon manifest and archive links, wheel build and source parity passed.",
+    "backend": 670,
+    "addon_with_pyside6_6_8_3": 964
+  },
+  "api": "Isolated SQLite, temporary storage and HTTP clients. Combined class, material, lifecycle and attribute filters, permission-scoped suggestions and paging, checkout and stale tokens. Copy tests cover repeated links, retained pins, permission loss, actor isolation, changed BOM, class, counters and child upload, integrity rollback and replay.",
+  "chrome": {
+    "version": "159.0.8154.58",
+    "fixtures": "Separate disposable HTTP databases. Synthetic native bytes for Save As.",
+    "catalog": [
+      "Classification edit preserves engineering attributes",
+      "All six filters combine on the current revision",
+      "Changing lifecycle excludes the working part",
+      "Refresh retains the applied filters",
+      "Filters fit a mobile viewport",
+      "Clear restores the unfiltered first page",
+      "Blank class clears the assignment",
+      "Logout clears class suggestions and search fields",
+      "Viewer suggestions omit restricted classes",
+      "Viewer results omit restricted classes"
+    ],
+    "save_as": "Desktop and mobile. Cancel, invalidate selection, conflict after concurrent allocation, drop successful response, reload and replay identical input. Verified remapped links and BOM, reused subassembly, unchanged original BOM.",
+    "regressions": "29 workspace, 13 unified descriptions, 7 materials and 34 localization checks. Optional FreeCAD physical fixture excluded from browser checks."
+  },
+  "native": {
+    "archive_sha256": "66cabe43d7444635256debc17b823f2651eaa17c16a478243512edf01239637d",
+    "wheel_sha256": "bc7e3898352f0ab44955247258ff69d322d86559b4c96f06bf468fbf8359a2d2",
+    "fixture": "Disposable FreeCAD profile, packaged Workbench and isolated wheel backend. FORGEPDM_QA_SAVE_AS=1 with prerelease_rehearsal.py. Offscreen Qt, no rendering assessment.",
+    "result": {
+      "freecad": "26.3.0",
+      "qt": "6.11.3",
+      "addon": "0.39.3",
+      "checks": [
+        "Registered Workbench login connected to the disposable wheel backend",
+        "Published and released assembly A with one exact component A pin",
+        "Published and released assembly B with one exact newer component pin",
+        "Browser Open retrieved released A in a fresh workspace with its BOM, pins and geometry",
+        "Save As reopened with new assembly and part identities, matching geometry, links and BOM, and unchanged original pins"
+      ],
+      "warnings": [],
+      "python": "3.13.18",
+      "status": "passed"
+    }
+  },
+  "installation": "Verified schema 24 backup, repeated migration on a disposable database, verified schema 25 backup. Local health, OpenAPI version and endpoints, served web modules, all pre-existing data tables except migration history, blob hashes, SQLite integrity and foreign keys passed. Two installed addon profiles matched packaged files after manual refresh.",
+  "limits": "Search covers current revisions and a single free-text class. Copy covers same-project direct managed leaf P parts. Subassemblies are reused. Managed frame masters are excluded. Raw bytes retain embedded source paths and identities until managed Open. Separate PDF, preview and publication policy transfer excluded."
+}
