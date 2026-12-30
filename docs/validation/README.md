@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Workbench interface
+
+- [Toolbar and tree checks](toolbar-2026-12-30.json) · [Installed toolbar](toolbar-2026-12-30.png)
+
 ## MCP
 
 - [Read-only adapter, source IDs and permission checks](read-only-mcp-2026-12-30.json)

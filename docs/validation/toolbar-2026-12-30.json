@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-30",
+  "commit": "97554f7f0acc9a06e18ce237a981bf9bbc0af4c5",
+  "addon": "0.40.0",
+  "addon_zip_sha256": "afc8776b7783d895c242ac8b1d422543ca8d0de22d67680bcd9892ddd34044fc",
+  "checks": {
+    "addon_tests_with_pyside6_6_8_3": 974,
+    "repository_documentation_tests": 5,
+    "static": "Addon Ruff check and format, manifest, archive link and documentation checks passed.",
+    "native": "FreeCAD 26.3.0, Qt 6.11.3, disposable Linux offscreen profiles. Verified grouped layout, account state, unmanaged, part and assembly labels, release and busy gating, workbench reactivation, and native tree targeting for a saved assembly with a linked part.",
+    "dispatch": "Captured Upload All then Upload and Check In All then Check In dispatch in native FreeCAD with the workflow runner replaced by a recorder. Both main actions remained fixed.",
+    "visual": "Rendered 16, 24 and 32 px icons on light and dark toolbar backgrounds. Inspected images for dropdown overlap. Captured the installed assembly toolbar in toolbar-2026-12-30.png.",
+    "installation": "Both local profiles backed up and verified against every ZIP entry. Running workbench updated from 0.39.5 to 0.40.0 after a separate reload rehearsal. Login, open document identity, file paths, modified flags and undo counts preserved."
+  },
+  "limits": "Native workflow dispatch used synthetic session and lifecycle data. No server publication or cancellation was run. Light and dark toolbar palettes were exercised within one FreeCAD build. No platform matrix or manual custom toolbar migration test."
+}

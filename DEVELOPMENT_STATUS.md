@@ -44,6 +44,12 @@ to adopt a later revision. See [working files](docs/user/freecad.md) and
 
 ## Latest verification
 
+Workbench **0.40.0** groups the [default toolbar](docs/user/freecad.md#toolbar-shortcuts)
+and exposes assembly-wide actions without changing the primary commands.
+Recent tree status supplies read-only and recovery hints. Existing command IDs
+and publication rules remain intact. [974 addon tests, native checks and installation](docs/validation/toolbar-2026-12-30.json)
+cover the toolbar and active managed tree targets. Native dispatch used a recorder.
+
 [MCP adapter 0.1.0](docs/operations/mcp.md) runs as an independent local
 stdio process. Search, revision history, file evidence, direct stored BOM
 and direct where-used use authenticated GET requests. Source and installed
