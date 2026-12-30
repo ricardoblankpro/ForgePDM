@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## MCP
+
+- [Read-only adapter, source IDs and permission checks](read-only-mcp-2026-12-30.json)
+
 ## Design reuse
 
 - [Interrupted assembly upload and check-in](assembly-recovery-2026-12-30.json)

@@ -44,6 +44,13 @@ to adopt a later revision. See [working files](docs/user/freecad.md) and
 
 ## Latest verification
 
+[MCP adapter 0.1.0](docs/operations/mcp.md) runs as an independent local
+stdio process. Search, revision history, file evidence, direct stored BOM
+and direct where-used use authenticated GET requests. Source and installed
+wheel passed the [two-profile contract](docs/validation/read-only-mcp-2026-12-30.json).
+Each user must sign in separately. Comparison, preflight and recursive
+impact are outside the five-tool interface.
+
 Workbench **0.39.5** identifies the interrupted assembly command and offers
 a new review for an unsent assembly after component uploads finish. It
 recomputes restored dependencies in private staging. See [recovery guidance](docs/user/freecad.md)

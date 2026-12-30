@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-30",
+  "commit": "30ed4fd2f14f22a0ec5cd3c919afd92a2bf21750",
+  "adapter": "0.1.0",
+  "backend": "0.11.0",
+  "schema": 25,
+  "python": "3.11.13",
+  "mcp_sdk": "1.30.0",
+  "wheel_sha256": "f0f345949c92e37931f5d3d2228e10ef77ce6e76e9bfede4e89ee98924393a70",
+  "fixture": "Disposable SQLite and file storage, loopback HTTP backend, independent stdio MCP process and SDK client. Administrator and project viewer accounts.",
+  "question": "Which visible direct parents use the earlier hinge revision and what quantity is recorded?",
+  "result": "Both accounts could trace a quantity of 2.5 from the shared parent BOM to the older revision and its exact dataset, file and hash. Only the administrator saw the private parent. The viewer could neither discover that parent nor retrieve its records by ID.",
+  "checks": {
+    "source_contract_tests_passed": 2,
+    "installed_wheel_contract_tests_passed": 2,
+    "boundary": "Five read tools. Observed only allowed GET routes during tool calls. Unknown write tool, invalid ID, excessive limit, redirect, revoked session and insecure token file rejected. Terminal login and logout tested separately.",
+    "packaging": "Source archive, wheel including license, independent rebuild with identical wheel bytes, local tool installation and Codex stdio registration verified.",
+    "repository": "Ruff lint and format, documentation link checks, 5 repository documentation tests and 17 addon packaging tests passed."
+  },
+  "limits": "No personal credentials or production engineering records used in acceptance. No end-to-end prompt in a new Codex session. No comparison, preflight or recursive impact tool."
+}
