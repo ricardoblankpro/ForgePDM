@@ -28,9 +28,25 @@ contain the original embedded metadata and paths. If the preview flags a newer
 upload, the manifest keeps the recorded pin. Normal Open can retrieve newer
 geometry within that reused revision. Review it before publishing.
 
+## Before publishing a copied drawing
+
+Compare the new assembly’s stored BOM with its CAD occurrences. A copied
+TechDraw table can still show the source assembly’s numbers and quantities.
+Check the title block and balloons too. [Review the BOM](bom.md#review-changes-from-cad)
+before updating any frozen table.
+
+The copied FreeCAD document can retain its **Automatic Drawing PDFs** setting.
+Unresolved balloon links can block PDF generation and the associated CAD upload.
+To publish CAD while keeping the drawing frozen, check out the copy, turn off
+[automatic PDFs for that document](drawings.md#publish-pdfs-automatically-with-cad)
+and save. If an earlier Upload All stopped, follow the
+[recovery steps](freecad.md#recover-an-interrupted-publication).
+Before enabling PDFs again, verify the table belongs to the copy and
+[repair balloon links](drawings.md#find-balloons-that-need-repair).
+
 ## Older FreeCAD files
 
-Workbench 0.39.4 saves each reconstructed working file in the running FreeCAD
+Starting with 0.39.4, the Workbench saves each reconstructed working file in the running FreeCAD
 format and verifies the identity and links before marking it clean. This can
 upgrade the local copy. It leaves the server snapshot and FreeCAD warning
 preferences unchanged.
@@ -52,9 +68,9 @@ edits block replacement. If you previously attempted checkout, check
   Subassemblies, standards and BOM-only entries are reused. A managed FrameForge
   master with member records or conflicting file pins for one revision prevents
   copying.
-- Separate drawing PDFs, other attachments, previews and automatic publication
-  policies do not carry over. Classes and engineering attributes are copied.
-  Material requirement lists and translations are excluded. Review any embedded drawings before publishing.
+- Separate drawing PDFs, other attachments and previews do not carry over.
+  Classes and engineering attributes are copied. Material requirement lists
+  and translations are excluded.
 - If the source or available numbers change, review a fresh preview and select
   parts again before confirming.
 - If the server response is lost, return to **Save As…** on the same source

@@ -16,6 +16,8 @@ is uncertain, retry the same command before creating another item.
 | Your checkout exists but its file is missing | Use the workspace where you edited the item. Explicit recovery from the latest upload is available if that workspace is unavailable. |
 | A reviewed proposal became stale | Reload and review current leases, snapshots, permissions and source evidence. Prepare a fresh proposal. |
 | Upload/check-in/revision/PDF response was lost | Retry the same command to resolve its original durable operation. Preserve newer local edits and journals. Use **Upload** for a pending upload and **Check In** for a pending check-in. |
+| Check In All asks you to recover the original graph publication | Resume **Upload All…** in the same workspace. [Review the recovery options](freecad.md#recover-an-interrupted-publication) before checking in. |
+| A copied assembly shows source drawing numbers or fails PDF publication | [Check the copied drawing and its PDF setting](save-as.md#before-publishing-a-copied-drawing). |
 | Cancel Check Out is blocked | Resolve pending publication first. Review parent assemblies, joints and permissions. Cancellation keeps recovery copies and uploaded history. |
 
 ## BOMs, drawings, previews and frames

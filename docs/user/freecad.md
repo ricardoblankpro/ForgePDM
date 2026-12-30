@@ -47,7 +47,9 @@ When [automatic PDFs](drawings.md#publish-pdfs-automatically-with-cad) are
 enabled, the server commits the CAD and all drawing pages together. See
 [automatic BOM updates](bom.md#automatic-updates-on-publication) for assemblies.
 
-**If publication is interrupted**, retry the same command with the same
+### Recover an interrupted publication
+
+Retry the same command with the same
 workspace. ForgePDM recovers the original operation and preserves newer edits.
 If **Upload All…** stopped, run **Upload All…** again before **Check In All…**.
 Use **Resume saved upload** for the original files. When only the assembly

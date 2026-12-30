@@ -12,6 +12,14 @@ and follow the [sample assembly walkthrough](docs/development/prerelease-rehears
 We welcome independent installation reports from Linux users with FreeCAD 26.3.
 Use disposable models and a fresh workspace.
 
+## On the development branch
+
+The current `master` branch includes [advanced catalog search](docs/user/web.md#advanced-search-and-classification),
+[assembly Save As](docs/user/save-as.md), [revision comparison](docs/user/web.md#compare-revisions)
+and [release preflight](docs/user/web.md#run-release-preflight). These features
+arrived after Alpha 1. See [current versions](DEVELOPMENT_STATUS.md#delivery)
+and [source setup](CONTRIBUTING.md).
+
 ## Start locally
 
 This local pilot uses one server with SQLite and a separate CAD file store.
