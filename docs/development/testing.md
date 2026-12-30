@@ -23,6 +23,15 @@ for integration work. Find feature-specific fixtures by area.
 - [Components and fabrication](#components-and-fabrication)
 - [Browsing and descriptions](#browsing-and-descriptions)
 
+## Read-only MCP
+
+Run `uv run --project clients/mcp --locked pytest tests/mcp_contract.py -q`.
+The suite starts an isolated backend and connects an MCP client to a stdio
+subprocess. It checks exact historical evidence, restricted results, allowed
+routes, invalid inputs, redirects, session file permissions and revocation.
+Set `FORGEPDM_MCP_EXECUTABLE` to an installed executable path to exercise the
+wheel against the same fixture. See [setup](../operations/mcp.md).
+
 ## Documentation and packaging checks
 
 `tools/check_docs.py` checks local Markdown targets/anchors, the current handoff

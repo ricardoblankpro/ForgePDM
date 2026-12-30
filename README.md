@@ -46,6 +46,7 @@ cd ForgePDM
 |---|---|
 | Work in FreeCAD | [Editing and revisions](docs/user/freecad.md) · [Components](docs/user/components.md) · [FrameForge](docs/user/frameforge.md) · [Drawings](docs/user/drawings.md) |
 | Browse or administer projects | [Web workspace](docs/user/web.md) · [3D inspection](docs/user/web-3d.md) |
+| Query engineering records with an assistant | [Read-only MCP setup](docs/operations/mcp.md) |
 | Resolve a problem | [Troubleshooting](docs/user/troubleshooting.md) · [Backup and restore](docs/operations/backups.md) |
 | Develop ForgePDM | [Contributing](CONTRIBUTING.md) · [Current versions and limits](DEVELOPMENT_STATUS.md) · [Roadmap](docs/development/roadmap.md) |
 

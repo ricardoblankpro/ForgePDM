@@ -17,6 +17,11 @@ to the web workspace. Alpha 1 uses backend 0.9.0.
 Backend 0.11.0 adds [advanced catalog search and classification](../user/web.md#advanced-search-and-classification)
 and [assembly Save As](../user/save-as.md) to the web workspace.
 
+## Engineering data access
+
+The [local MCP adapter](../operations/mcp.md) supports revision evidence,
+direct stored BOM and direct where-used queries with the caller’s permissions.
+
 ## Future integration
 
 Explore sending a released ForgePDM BOM to ERPNext for review, with explicit

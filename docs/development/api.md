@@ -16,6 +16,12 @@ Catalog reads use `/projects`, `/items`, `/items/{id}/revisions` and
 filters and paging respect project/library permissions. Requests for an exact
 historical revision do not substitute the current revision.
 
+The [read-only MCP adapter](../operations/mcp.md) uses GET on `/items`,
+`/items/{id}/revisions`, `/revisions/{id}`, `/revisions/{id}/datasets`,
+`/revisions/{id}/bom` and `/items/{id}/where-used`. The last route returns
+direct stored BOM parents visible to the caller across all component revisions.
+See [ADR-044](../decisions/ADR-044-read-only-mcp.md).
+
 ## Advanced catalog search and classification
 
 `GET /items` combines `q`, `project_id` and `number_series` with optional filters.

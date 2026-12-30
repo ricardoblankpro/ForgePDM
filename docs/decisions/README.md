@@ -66,3 +66,5 @@ as a current release gate without checking the current handoff.
 - [ADR-042 — Revision-addressed FreeCAD working cache](ADR-042-working-cache.md)
 
 - [ADR-043 — Assembly Save As](ADR-043-assembly-save-as.md)
+
+- [ADR-044 — Read-only local MCP adapter](ADR-044-read-only-mcp.md)
