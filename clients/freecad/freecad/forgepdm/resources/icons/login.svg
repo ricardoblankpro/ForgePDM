@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
   <title>ForgePDM — Log in</title>
   <rect x="1" y="1" width="30" height="30" rx="6" fill="#17324d"/>
-  <g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M18 8h6v16h-6"/><path d="M8 16h11m-4-4 4 4-4 4" stroke="#59d6bd"/>
+  <g fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#fff" d="M17 6H26V26H17"/>
+    <path stroke="#66c4ff" d="M5 16H20M14 10L20 16L14 22"/>
   </g>
 </svg>

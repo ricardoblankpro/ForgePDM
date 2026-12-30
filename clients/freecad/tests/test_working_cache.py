@@ -319,3 +319,15 @@ def test_staged_recompute_rejects_user_files_and_changed_bytes(tmp_path, monkeyp
     with pytest.raises(ws.WorkspaceError, match="changed"):
         operations.settle_staged_child(c, client, doc, path)
     assert gui.Modified
+
+
+def test_recovery_hint_distinguishes_upload_and_checkin_all(tmp_path):
+    from freecad.forgepdm import pdm_status, working_cache
+    import json
+
+    journal = tmp_path / "graph-publication.json"
+    for checkin, label in ((False, "Upload All…"), (True, "Check In All…")):
+        journal.write_text(json.dumps(dict(state="prepared", checkin=checkin)))
+        assert pdm_status.recovery_label(*working_cache.pending_record(tmp_path)) == label
+    journal.write_text(json.dumps(dict(state="complete")))
+    assert working_cache.pending_record(tmp_path) is None

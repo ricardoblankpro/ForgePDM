@@ -527,6 +527,7 @@ class Command:
     tooltip = ""
     needs_document = False
     managed_document = True
+    edits_revision = False
     number_series = ()
 
     def GetResources(self):
@@ -537,16 +538,26 @@ class Command:
         }
 
     def IsActive(self):
-        if Session.busy or Session.client is None:
+        if (
+            Session.busy
+            or Session.client is None
+            or getattr(Session.client, "is_expired", lambda: False)()
+        ):
             return False
         if not self.needs_document:
             return True
         document = FreeCAD.ActiveDocument
         if document is None:
             return False
+        metadata = _metadata(document)
+        if self.edits_revision and metadata:
+            from .toolbar import status
+
+            frozen, resume = status(document, metadata)
+            if frozen and not resume:
+                return False
         if not self.managed_document:
             return True
-        metadata = _metadata(document)
         return bool(
             metadata
             and getattr(metadata, "ItemId", "")
@@ -996,10 +1007,11 @@ def _associate_fasteners(client, document, selected_names=None):
 
 
 class UploadCommand(Command):
+    edits_revision = True
     managed_document = False
     icon_name = "upload"
     menu_text = "Create / Upload…"
-    tooltip = "Save a managed working copy and upload a verified snapshot"
+    tooltip = "Save and publish your changes. Keep the checkout."
     needs_document = True
 
     def action(self):
@@ -1234,9 +1246,10 @@ def _open_editing_document(client, document):
 
 
 class CheckoutCommand(Command):
+    edits_revision = True
     icon_name = "checkout"
     menu_text = "Check Out"
-    tooltip = "Acquire or renew checkout and activate the managed working copy"
+    tooltip = "Enable editing and reserve this revision for you."
     needs_document = True
 
     def action(self):
@@ -1250,9 +1263,10 @@ class CheckoutCommand(Command):
 
 
 class CheckInCommand(Command):
+    edits_revision = True
     icon_name = "checkin"
     menu_text = "Check In Current Revision"
-    tooltip = "Upload saved content and release your checkout"
+    tooltip = "Save and publish your changes. Release the checkout."
     needs_document = True
 
     def action(self):
@@ -1572,6 +1586,7 @@ class RefreshTreeLabelsCommand(Command):
 
 
 class ReplaceRevisionCommand(Command):
+    edits_revision = True
     number_series = ("A",)
     replace_any_item = False
     update_snapshot = False
@@ -1987,6 +2002,7 @@ def _choose_native_snapshot(client, revision_id):
 
 
 class DrawingBOMCommand(Command):
+    edits_revision = True
     icon_name = "drawing-bom"
     menu_text = "Drawing BOM…"
     tooltip = "Insert or update a direct, indented or flattened engineering BOM on a TechDraw page"
@@ -2137,6 +2153,7 @@ class CheckBOMBalloonLinksCommand(Command):
 
 
 class LinkBOMBalloonCommand(Command):
+    edits_revision = True
     icon_name = "link-bom-balloon"
     menu_text = "Link BOM Balloon…"
     tooltip = "Link or reconcile a native TechDraw balloon with a frozen Direct BOM Position"
@@ -2434,6 +2451,7 @@ def _synchronize_bom(client, revision_id):
 
 
 class AutomaticDrawingPDFsCommand(Command):
+    edits_revision = True
     icon_name = "automatic-drawings"
     menu_text = "Automatic Drawing PDFs…"
     tooltip = "Remember whether this document publishes all drawing pages with Upload / Check In"
@@ -2634,7 +2652,7 @@ class ReviewFrameForgeCommand(Command):
 class RefreshPDMStatusCommand(Command):
     icon_name = "tree-status"
     menu_text = "Refresh PDM Status"
-    tooltip = "Show checkout owners, lifecycle and available server updates in the tree"
+    tooltip = "Refresh server status without replacing working files."
     needs_document = True
 
     def Activated(self):
@@ -2651,7 +2669,7 @@ class RefreshPDMStatusCommand(Command):
 class UpdateFromServerCommand(Command):
     icon_name = "update-document"
     menu_text = "Update from Server…"
-    tooltip = "Check for uploaded changes and open a verified copy of this revision"
+    tooltip = "Review and retrieve the latest uploaded content for this revision."
     needs_document = True
 
     def action(self):
@@ -3071,6 +3089,7 @@ def _prepare_description(client, document, metadata):
 
 
 class AssignMaterialsCommand(Command):
+    edits_revision = True
     number_series = ("P", "A", "S")
     icon_name = "assign-material"
     menu_text = "Assign Material / Set Description…"
@@ -3382,6 +3401,7 @@ class RecomputeAssemblyCommand(Command):
 
 
 class UpdateSavedComponentsCommand(Command):
+    edits_revision = True
     icon_name = "update-saved"
     menu_text = "Update Components from Saved Local Changes…"
     tooltip = "Review a saved local component generation without uploading it first"
@@ -3922,9 +3942,10 @@ class CancelCheckoutAllCommand(Command):
 
 
 class UploadAssemblyGraphCommand(Command):
+    edits_revision = True
     icon_name = "upload-graph"
     menu_text = "Upload All…"
-    tooltip = "Publish the selected assembly and saved dependencies in child-first order"
+    tooltip = "Review and publish changed assembly components. Keep checkouts."
     needs_document = True
     checkin = False
 
@@ -4139,6 +4160,7 @@ class UploadAssemblyGraphCommand(Command):
 class CheckInAssemblyGraphCommand(UploadAssemblyGraphCommand):
     icon_name = "checkin-graph"
     menu_text = "Check In All…"
+    tooltip = "Review the assembly and components, publish changes and release checkouts."
     checkin = True
 
 

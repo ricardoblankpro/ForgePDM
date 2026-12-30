@@ -64,20 +64,9 @@ class ForgePDMWorkbench(Gui.Workbench):
         )
         for name, command in entries:
             Gui.addCommand(name, command())
-        toolbar = [
-            "Login",
-            "Download",
-            "Checkout",
-            "Upload",
-            "CheckIn",
-            "UpdateFromServer",
-            "ManageComponent",
-            "ShowBOM",
-            "AssignMaterials",
-        ]
-        self.appendToolbar(
-            translate("ForgePDM", "ForgePDM"), ["ForgePDM_" + name for name in toolbar]
-        )
+        from . import toolbar
+
+        self.appendToolbar(translate("ForgePDM", "ForgePDM"), toolbar.layout())
         groups = {
             "Session": ["Login", "Logout", "ConfigureWorkspace"],
             "Documents": [
@@ -136,13 +125,31 @@ class ForgePDMWorkbench(Gui.Workbench):
     def ContextMenu(self, recipient):
         from . import commands
 
-        if recipient == "Tree" and commands.ChangeStandardPartAssociationCommand().IsActive():
-            self.appendContextMenu("ForgePDM", ["ForgePDM_ChangeStandardPartAssociation"])
-
-    def Activated(self):
+        if recipient != "Tree":
+            return
         from . import tree_status
 
+        names = []
+        if commands.ChangeStandardPartAssociationCommand().IsActive():
+            names.append("ChangeStandardPartAssociation")
+        if commands.RefreshPDMStatusCommand().IsActive():
+            context = tree_status.active_tree_context()
+            if context == "document":
+                names += ["Checkout", "Upload", "CheckIn"]
+                if commands.ShowBOMCommand().IsActive():
+                    names += ["UploadAssemblyGraph", "CheckInAssemblyGraph", "ShowBOM"]
+                names.append("RefreshPDMStatus")
+            elif context == "component":
+                names += ["ManageComponent", "RefreshPDMStatus"]
+        if names:
+            self.appendContextMenu("ForgePDM", ["ForgePDM_" + name for name in names])
+
+    def Activated(self):
+        from . import tree_status, toolbar
+        from .ui import QtCore
+
         tree_status.enable()
+        QtCore.QTimer.singleShot(0, lambda: toolbar.install(Gui.getMainWindow()))
 
     def GetClassName(self):
         return "Gui::PythonWorkbench"

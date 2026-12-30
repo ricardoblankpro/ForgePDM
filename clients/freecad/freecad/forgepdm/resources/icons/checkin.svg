@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-  <title>ForgePDM — Check in CAD document</title>
+  <title>ForgePDM — Check in</title>
   <rect x="1" y="1" width="30" height="30" rx="6" fill="#17324d"/>
-  <g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M16 25H8V7h11l5 5v5M18 7v6h6"/><path d="m17 23 4 4 7-9" stroke="#59d6bd"/>
+  <g fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#fff" d="M14 6H6V26H25V17"/>
+    <path stroke="#4ce3aa" d="M11 14L16 19L26 7"/>
   </g>
 </svg>

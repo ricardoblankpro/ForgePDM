@@ -707,3 +707,67 @@ def session_changed():
 def request_if_enabled():
     if _controller is not None:
         _controller.request()
+
+
+def document_status(document, metadata):
+    """Read the last matching status without probing the workspace or the network."""
+    controller = _controller
+    if (
+        not controller
+        or not controller.snapshot
+        or controller.key != session_key()
+        or not controller.key
+    ):
+        return False, None
+    if (
+        getattr(metadata, "ServerUrl", Session.client.base_url).rstrip("/")
+        != Session.client.base_url
+    ):
+        return False, None
+    snapshot = controller.snapshot
+    rid = getattr(metadata, "RevisionId", "")
+    item = getattr(metadata, "ItemId", "")
+    key = (document.Name, id(document), document.FileName, item, rid)
+    hint = snapshot["local"].get(key, {}).get("resume_command")
+    remote = snapshot["remote"].get(rid, {})
+    checked = snapshot.get("checked_at")
+    fresh = (
+        checked
+        and (datetime.now(timezone.utc) - datetime.fromisoformat(checked)).total_seconds() <= 90
+    )
+    locked = (
+        fresh
+        and not controller.stale
+        and remote.get("available")
+        and remote.get("item_id") == item
+        and remote.get("lifecycle_state") in ("released", "obsolete")
+    )
+    return bool(locked), hint
+
+
+def active_tree_context():
+    """Never dispatch an active-document command from a different document's row."""
+    active = App.ActiveDocument
+    if not active:
+        return None
+    for tree in Gui.getMainWindow().findChildren(QtWidgets.QTreeWidget):
+        if tree.metaObject().className() != "Gui::TreeWidget" or not tree.isVisible():
+            continue
+        row = tree.itemAt(tree.viewport().mapFromGlobal(QtGui.QCursor.pos()))
+        if row is None and tree.hasFocus():
+            row = tree.currentItem()
+        if row is None:
+            continue
+        root = row
+        while root.parent() is not None:
+            root = root.parent()
+        if root.data(0, DOCUMENT_ROLE) != [active.Name, id(active)]:
+            continue
+        if row is root:
+            return "document"
+        obj = active.getObject(row.text(2))
+        if obj and obj.TypeId in ("App::Link", "Assembly::AssemblyLink"):
+            source = linked_object(obj)
+            if source and source.Document.getObject("ForgePDM_Metadata"):
+                return "component"
+    return None

@@ -75,8 +75,8 @@ expected = [
     'ForgePDM_RefreshTreeLabels', 'ForgePDM_ReplaceRevision', 'ForgePDM_ReplaceComponent', 'ForgePDM_ManageComponent',
 ]
 assert command_calls == expected
-assert wb.toolbar == ['ForgePDM_' + name for name in [
-    'Login', 'Download', 'Checkout', 'Upload', 'CheckIn', 'UpdateFromServer',
+assert wb.toolbar == [name if name == 'Separator' else 'ForgePDM_' + name for name in [
+    'Login', 'Separator', 'Download', 'Checkout', 'Separator', 'Upload', 'CheckIn', 'Separator', 'UpdateFromServer',
     'ManageComponent', 'ShowBOM', 'AssignMaterials']]
 assert set(wb.menus) == {'Session', 'Documents', 'Components', 'Lifecycle',
                          'BOM and publishing', 'Catalog and materials', 'Maintenance'}

@@ -21,6 +21,20 @@ COLORS = {
 }
 
 
+def recovery_label(path, record):
+    if path.name == "graph-publication.json":
+        return "Check In All…" if record.get("checkin") else "Upload All…"
+    if path.name == "part-checkin.json":
+        return "Upload" if record.get("keep_checkout") else "Check In"
+    if path.name == "frame-publication.json":
+        return "Upload" if record.get("intent", {}).get("keep_checkout") else "Check In"
+    return {
+        "drawing-publication.json": "Publish Drawing PDFs…",
+        "checkout-cancel.json": "Cancel Check Out…",
+        "cancel-scope.json": "Cancel Check Out All…",
+    }[path.name]
+
+
 def fetch(client, targets, hash_cache):
     """Only plain captured records cross into this worker; no CAD/Qt imports."""
     local = {}
@@ -50,12 +64,11 @@ def fetch(client, targets, hash_cache):
             value["historical"] = binding.get("ledger", {}).get("historical", False)
             value["pending_operation"] = None
             if entry.get("workspace_record_version") == 3:
-                from .working_cache import pending
+                from .working_cache import pending_record
 
-                try:
-                    pending(binding["directory"])
-                except workspace.WorkspaceError as error:
-                    value["pending_operation"] = str(error)
+                record = pending_record(binding["directory"])
+                if record:
+                    value["pending_operation"] = value["resume_command"] = recovery_label(*record)
             unpublished = False
             if entry.get("local_generation_id"):
                 snapshot_entry = entry.get("published_source", {})

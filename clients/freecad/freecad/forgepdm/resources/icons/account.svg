@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <title>ForgePDM — Connected account</title>
+  <rect x="1" y="1" width="30" height="30" rx="6" fill="#17324d"/>
+  <g fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#fff" d="M6 25V23Q6 17 15 17Q19 17 20 18 M15 6a4 4 0 1 0 .01 0"/>
+    <path stroke="#4ce3aa" d="M18 23L21 26L27 19"/>
+  </g>
+</svg>

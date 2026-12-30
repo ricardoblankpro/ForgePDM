@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.40.0 — 2026-12-30
+
+- Group the nine toolbar commands, add fixed-action dropdowns and managed tree shortcuts, and show session, document and recovery hints.
+
 ## 0.39.5 — 2026-12-30
 
 - Settle drawing recomputes on verified, privately staged dependencies. Explain which assembly command to resume and offer a new review when only an unsent assembly upload remains.

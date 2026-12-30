@@ -390,5 +390,69 @@
       <source>Use Latest Server Snapshot</source>
       <translation>Use Latest Server Snapshot</translation>
     </message>
+    <message>
+      <source>Save and publish your changes. Keep the checkout.</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Enable editing and reserve this revision for you.</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Save and publish your changes. Release the checkout.</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Refresh server status without replacing working files.</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Review and retrieve the latest uploaded content for this revision.</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Review and publish changed assembly components. Keep checkouts.</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Review the assembly and components, publish changes and release checkouts.</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Account</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>This revision is read-only. Create a new revision to edit it.</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Signed in as {user} on {server}</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Upload</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Register…</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Create a new ForgePDM item and keep its working copy checked out.</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Choose a material for the active part.</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Resume {command} before continuing.</source>
+      <translation type="unfinished" />
+    </message>
+    <message>
+      <source>Edit the description of this assembly or purchased item.</source>
+      <translation type="unfinished" />
+    </message>
   </context>
 </TS>

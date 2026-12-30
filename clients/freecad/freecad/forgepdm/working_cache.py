@@ -95,7 +95,7 @@ def is_cached(path, server):
     )
 
 
-def pending(directory, *, cancelling=False):
+def pending_record(directory, *, cancelling=False):
     for name, complete in (
         ("part-checkin.json", "acknowledged"),
         ("frame-publication.json", "acknowledged"),
@@ -107,8 +107,17 @@ def pending(directory, *, cancelling=False):
         if cancelling and name in ("checkout-cancel.json", "cancel-scope.json"):
             continue
         path = ws._safe_path(directory, name)
-        if path.exists() and json.loads(path.read_text()).get("state") != complete:
-            raise ws.WorkspaceError("Recover the pending operation before updating: " + str(path))
+        if path.exists():
+            data = json.loads(path.read_text())
+            if data.get("state") != complete:
+                return path, data
+    return None
+
+
+def pending(directory, *, cancelling=False):
+    record = pending_record(directory, cancelling=cancelling)
+    if record:
+        raise ws.WorkspaceError("Recover the pending operation before updating: " + str(record[0]))
 
 
 def _identity(entry):

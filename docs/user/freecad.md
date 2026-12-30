@@ -5,6 +5,27 @@ An **item** has a permanent number such as `P000001`. A **revision** is a
 version of the design, such as A or B. Each upload saves a **snapshot** of
 that revision. A **checkout** gives one person temporary editing rights.
 
+## Toolbar shortcuts
+
+Click the main icon for the usual action. Open its arrow for related actions.
+Choosing a dropdown entry leaves the main action unchanged.
+
+| Group | Main buttons | Arrow shortcuts |
+|---|---|---|
+| Session | **Log In** becomes **Account** when connected. Hover for the user and server. | Set Workspace, Log Out |
+| Documents | **Open from ForgePDM…**, **Check Out** | Check Out offers cancellation for the current revision or the assembly. |
+| Publication | **Register…** for a new document, **Upload** to keep editing, **Check In** to finish | On an assembly, use the respective arrows for **Upload All…** or **Check In All…**. Review the affected components before continuing. |
+| Engineering | **Update from Server…**, **Manage Component…**, **BOM / Mass…**, **Assign Material…** or **Set Description…** | Update offers status refresh, recompute and saved component updates. BOM groups drawing tables, balloon checks and PDF commands. |
+
+**Refresh PDM Status** leaves working files alone. **Update from Server…**
+reviews the available server content. A recent server status can disable
+editing on a released or obsolete revision. If publication stopped, check the
+Upload and Check In tooltips for the command to [resume](#recover-an-interrupted-publication).
+
+Right-click the active managed document in the tree for document commands,
+or a managed link in that assembly for component management. The full
+ForgePDM menu remains available, including drawing commands for parts.
+
 ## Create, edit and publish CAD
 
 1. **Save a model.** Create a part in FreeCAD and save it as an FCStd file.

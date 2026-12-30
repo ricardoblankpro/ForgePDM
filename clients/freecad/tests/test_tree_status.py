@@ -174,3 +174,60 @@ def test_stale_or_inconsistent_native_markers_never_guess_document_identity(tree
     replacements = [NS(Name=doc.Name, Label=doc.Label) for doc in docs]
     rows[0].bold = False
     assert tree_module.documents_for_items(rows, replacements, replacements[0]) == {}
+
+
+def test_toolbar_status_requires_matching_session_revision_and_fresh_snapshot(
+    tree_module, monkeypatch
+):
+    tree = tree_module
+    client = NS(token="memory", base_url="http://test", is_expired=lambda: False)
+    monkeypatch.setattr(Session, "client", client)
+    doc = NS(Name="cad", FileName="/test")
+    md = NS(ItemId="item", RevisionId="revision")
+    key = (doc.Name, id(doc), doc.FileName, md.ItemId, md.RevisionId)
+    snapshot = dict(
+        checked_at=tree.datetime.now(tree.timezone.utc).isoformat(),
+        remote={"revision": dict(available=True, item_id="item", lifecycle_state="released")},
+        local={key: dict(resume_command="Upload All…")},
+    )
+    tree._controller = NS(key=tree.session_key(), snapshot=snapshot, stale=None)
+    assert tree.document_status(doc, md) == (True, "Upload All…")
+    doc.FileName = "/different"
+    assert tree.document_status(doc, md) == (True, None)
+    tree._controller.stale = "refreshing"
+    assert tree.document_status(doc, md) == (False, None)
+    tree._controller.stale = None
+    snapshot["checked_at"] = "2001-01-01T00:00:00+00:00"
+    assert tree.document_status(doc, md) == (False, None)
+    doc.FileName = "/test"
+    client.token = "new"
+    assert tree.document_status(doc, md) == (False, None)
+
+
+def test_tree_shortcut_only_for_active_document_and_managed_link(tree_module):
+    tree = tree_module
+    active = NS(Name="Active")
+    tree.App.ActiveDocument = active
+    root = NS(parent=lambda: None, data=lambda *_: [active.Name, id(active)])
+    widget = NS(
+        metaObject=lambda: NS(className=lambda: "Gui::TreeWidget"),
+        isVisible=lambda: True,
+        viewport=lambda: NS(mapFromGlobal=lambda pos: pos),
+        itemAt=lambda _: root,
+    )
+    tree.Gui.getMainWindow = lambda: NS(findChildren=lambda _: [widget])
+    tree.QtWidgets.QTreeWidget = object
+    tree.QtGui.QCursor = NS(pos=lambda: 0)
+    assert tree.active_tree_context() == "document"
+    row = NS(parent=lambda: root, text=lambda _: "Link")
+    widget.itemAt = lambda _: row
+    source = NS(TypeId="Part::Feature", Document=NS(getObject=lambda _: object()))
+    active.getObject = lambda _: NS(
+        TypeId="App::Link", Document=active, Name="Link", LinkedObject=source
+    )
+    assert tree.active_tree_context() == "component"
+    source.Document.getObject = lambda _: None
+    assert tree.active_tree_context() is None
+    root.data = lambda *_: ["Other", 123]
+    widget.itemAt = lambda _: root
+    assert tree.active_tree_context() is None
