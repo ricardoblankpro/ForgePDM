@@ -234,3 +234,88 @@ def test_cached_document_cannot_use_original_identity_for_checkout():
     md.ItemId = str(uuid4())
     with pytest.raises(ws.WorkspaceError, match="identity differs"):
         cache.require_identity(md, entry)
+
+
+def test_review_only_unsent_upload_preserves_child_receipt_and_frozen_files(tmp_path):
+    from freecad.forgepdm import managed_session as graph
+
+    client = CacheClient()
+    child = client.add(native())
+    parent = client.add(
+        native([("Link", "old.FCStd", "Box")]), "assembly", [reference(child, "Link")]
+    )
+    rows = materialize(client, tmp_path, parent[0])
+    root = rows[parent[0]]["path"]
+    other = rows[child[0]]["path"]
+    nodes = {p: dict(identity=ws.binding(p)["entry"], references=[]) for p in (root, other)}
+    nodes[root]["identity"]["item_number"] = "A000001"
+    nodes[root]["references"] = [
+        dict(
+            reference(child, "Link"),
+            target_path=other,
+            target_item_id=nodes[other]["identity"]["item_id"],
+        )
+    ]
+    client.leases[parent[0]] = dict(user_id="actor", id="lease", version=1)
+    plan = graph.prepare_publication(client, nodes, root, "actor", False)
+    assert not operations.can_review_unsent_root(plan)
+    staged = graph.stage_publication(client, plan, other)
+    plan["steps"][other].update(state="complete", published_path=staged)
+    target = graph.stage_publication(client, plan, root)
+    assert operations.can_review_unsent_root(plan)
+    with pytest.raises(ws.WorkspaceError, match="Upload All"):
+        graph.prepare_publication(client, {}, root, "actor", True)
+    with pytest.raises(ws.WorkspaceError, match="account"):
+        operations.archive_unsent_root(client, plan, "other")
+    pending = Path(target).parent / "part-checkin.json"
+    pending.write_text("{}")
+    assert not operations.can_review_unsent_root(plan)
+    with pytest.raises(ws.WorkspaceError, match="Publication changed"):
+        operations.archive_unsent_root(client, plan, "actor")
+    pending.unlink()
+    operations.archive_unsent_root(client, plan, "actor")
+    assert not Path(plan["journal"]).exists()
+    archive = Path(plan["steps"][root]["frozen_source"]).parent / "unsent-root.json"
+    assert json.loads(archive.read_text()) == plan
+    assert Path(staged).exists() and Path(target).exists()
+
+
+def test_staged_recompute_rejects_user_files_and_changed_bytes(tmp_path, monkeypatch):
+    from contextlib import nullcontext
+    from types import SimpleNamespace as NS
+
+    client = CacheClient()
+    part = client.add(native())
+    path = materialize(client, tmp_path, part[0])[part[0]]["path"]
+    binding = ws.binding(path)
+    metadata = NS(**cache._identity(binding["entry"]))
+    doc = NS(
+        Name="part",
+        FileName=path,
+        Objects=[],
+        HasPendingTransaction=False,
+        UndoNames=[],
+        isTouched=lambda: False,
+        getObject=lambda _: metadata,
+    )
+    gui = NS(Modified=True)
+    c = NS(FreeCADGui=NS(getDocument=lambda _: gui))
+    monkeypatch.setattr(operations.cad, "document_modified", lambda _: True)
+    monkeypatch.setattr(operations.cad, "active_recompute_document", lambda _: nullcontext())
+    monkeypatch.setattr(operations.cad, "recompute_for_save", lambda _: None)
+    with pytest.raises(ws.WorkspaceError, match="outside publication"):
+        operations.settle_staged_child(c, client, doc, path)
+    binding["entry"]["publication_staging"] = True
+    ws._atomic_json(binding["directory"] / ws.MANIFEST, binding["ledger"])
+    doc.UndoNames = ["edit"]
+    with pytest.raises(ws.WorkspaceError, match="changed"):
+        operations.settle_staged_child(c, client, doc, path)
+    doc.UndoNames = []
+    assert gui.Modified
+    operations.settle_staged_child(c, client, doc, path)
+    assert not gui.Modified
+    gui.Modified = True
+    Path(path).write_bytes(b"changed")
+    with pytest.raises(ws.WorkspaceError, match="changed"):
+        operations.settle_staged_child(c, client, doc, path)
+    assert gui.Modified

@@ -163,12 +163,16 @@ def prepare_publication(client, nodes, root_path, actor_id, checkin, reviewed=No
             for saved_path in previous["nodes"]:
                 if ws.binding(saved_path, client.base_url, False)["root"] != bound["root"]:
                     raise ws.WorkspaceError("Graph publication escaped its workspace")
-            if (previous["actor_id"], previous["server_url"], previous["checkin"]) != (
-                actor_id,
-                client.base_url,
-                checkin,
-            ):
-                raise ws.WorkspaceError("Recover the original graph publication intent first")
+            if (previous["actor_id"], previous["server_url"]) != (actor_id, client.base_url):
+                raise ws.WorkspaceError(
+                    "Sign in to the original graph publication account and server to resume."
+                )
+            if previous["checkin"] != checkin:
+                command = "Check In All" if previous["checkin"] else "Upload All"
+                raise ws.WorkspaceError(
+                    f"An earlier {command} is unfinished. Choose {command} on this assembly "
+                    "to recover the original graph before switching commands."
+                )
             return previous
     order = publication_order(nodes, root_path)
     plan = dict(

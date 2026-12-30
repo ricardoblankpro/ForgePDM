@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.39.5 — 2026-12-30
+
+- Settle drawing recomputes on verified, privately staged dependencies. Explain which assembly command to resume and offer a new review when only an unsent assembly upload remains.
+
 ## 0.39.4 — 2026-12-30
 
 - Verify restored identities before accepting a managed Open. Repair unchanged copies carrying source IDs, avoid interactive format and dependency prompts during reconstruction, and block checkout under a mismatched identity.

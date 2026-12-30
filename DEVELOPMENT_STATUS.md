@@ -6,7 +6,7 @@ lists current workflows.
 
 ## Delivery
 
-- Addon: **0.39.4**
+- Addon: **0.39.5**
 - Backend package: **0.11.0**
 - Database schema: **25**
 

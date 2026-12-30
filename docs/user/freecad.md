@@ -49,6 +49,12 @@ enabled, the server commits the CAD and all drawing pages together. See
 
 **If publication is interrupted**, retry the same command with the same
 workspace. ForgePDM recovers the original operation and preserves newer edits.
+If **Upload All…** stopped, run **Upload All…** again before **Check In All…**.
+Use **Resume saved upload** for the original files. When only the assembly
+remains and its upload has not been sent, **Review current files** archives
+the unsent step, retains completed component uploads and starts a new review.
+Use this after correcting a drawing or changing automatic PDF settings.
+Once a publication request exists, recover it with the original command.
 Check for an existing item and checkout before registering again. Preserve
 [operation journals](../operations/server.md#recovery) with the workspace.
 

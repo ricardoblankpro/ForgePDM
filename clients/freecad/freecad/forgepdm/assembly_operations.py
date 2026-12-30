@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from . import cad, checkout_cancel, frame_transfer, frame_workflow, managed_session as graph
 from . import working_cache as cache, workspace as ws
@@ -178,19 +178,84 @@ def offer_all(c, client, doc, checkin):
     return True
 
 
+def can_review_unsent_root(plan):
+    """Only an unsent native assembly upload may be superseded after child completion."""
+    root = plan["root"]
+    step = plan["steps"][root]
+    if (
+        plan["checkin"]
+        or plan["state"] != "prepared"
+        or step["state"] != "pending"
+        or not step["needs_publication"]
+        or not step.get("working_path")
+        or step.get("result")
+        or not plan["nodes"][root]["identity"]["item_number"].startswith("A")
+        or any(plan["steps"][p]["state"] != "complete" for p in plan["order"] if p != root)
+    ):
+        return False
+    staged = ws.binding(step["working_path"], plan["server_url"], False)
+    source = ws.binding(root, plan["server_url"], False)
+    if (
+        staged["root"] != source["root"]
+        or not staged["entry"].get("publication_staging")
+        or staged["entry"].get("revision_id") != source["entry"]["revision_id"]
+    ):
+        return False
+    for directory in (staged["directory"], source["directory"]):
+        for name in ("part-checkin.json", "frame-publication.json", "drawing-publication.json"):
+            if ws._safe_path(directory, name).exists():
+                return False
+    return True
+
+
+def archive_unsent_root(client, plan, actor):
+    root = plan["root"]
+    bound = ws.binding(root, client.base_url, False)
+    with ws.locked(bound["root"], client.base_url):
+        current = graph.prepare_publication(client, {}, root, actor, False)
+        if current != plan or not can_review_unsent_root(current):
+            raise ws.WorkspaceError(
+                "Publication changed. Resume Upload All before reviewing again."
+            )
+        archive = ws._safe_path(
+            bound["root"],
+            ".forgepdm/graph-operations/" + str(UUID(plan["operation_id"])) + "/unsent-root.json",
+        )
+        if archive.exists():
+            raise ws.WorkspaceError("A recovery archive already exists. Preserve both records.")
+        Path(current["journal"]).rename(archive)
+
+
 def publish(c, client, document, checkin):
     root = document.FileName
     actor = c.Session.user["id"]
     bound = ws.binding(root, client.base_url, False)
     cache.claim(bound["root"], client.base_url, actor)
     journal = ws._safe_path(bound["directory"], "graph-publication.json")
+    plan = None
     if journal.exists() and json.loads(journal.read_text())["state"] != "complete":
         plan = yield Request(
             "Recovering reviewed assembly operation…",
             graph.prepare_publication,
             (client, {}, root, actor, checkin),
         )
-    else:
+        if can_review_unsent_root(plan):
+            decision = c.ask_choice(
+                "Resume Upload All",
+                "The assembly upload has not been sent. Keep completed component uploads and "
+                "resume the saved operation, or archive the unsent step and review current files again?",
+                ["Resume saved upload", "Review current files", "Cancel"],
+                "Resume saved upload",
+            )
+            if decision == "Review current files":
+                c._guard_managed_session(client, actor)
+                yield Request(
+                    "Archiving unsent assembly step…", archive_unsent_root, (client, plan, actor)
+                )
+                plan = None
+            elif decision != "Resume saved upload":
+                return
+    if plan is None:
         yield from recompute_for_publication(client, document)
         nodes, dirty = live_graph(document)
         rows = yield Request(
@@ -283,6 +348,30 @@ def publish(c, client, document, checkin):
     c.information("ForgePDM", "\n".join(["Assembly operation completed.", *messages]))
 
 
+def settle_staged_child(c, client, doc, path):
+    """Settle restore-time TechDraw touches only on a freshly opened staging copy."""
+    if not cad.document_modified(doc):
+        return
+    entry = ws.binding(path, client.base_url)["entry"]
+    if not entry.get("publication_staging") or doc.FileName != path:
+        raise ws.WorkspaceError("Unexpected dependency outside publication staging")
+    with cad.active_recompute_document(doc):
+        cad.recompute_for_save(doc)
+    if (
+        doc.FileName != path
+        or doc.HasPendingTransaction
+        or doc.UndoNames
+        or doc.isTouched()
+        or any("Invalid" in obj.State or "Error" in obj.State for obj in doc.Objects)
+        or ws.digest(path)[0] != entry["working_hash"]
+    ):
+        raise ws.WorkspaceError(
+            "The staged dependency changed or failed to recompute. Its saved file was preserved."
+        )
+    cache.require_identity(doc.getObject("ForgePDM_Metadata"), entry)
+    c.FreeCADGui.getDocument(doc.Name).Modified = False
+
+
 def publish_node(c, client, plan, path):
     from . import automatic_bom
 
@@ -339,6 +428,12 @@ def publish_node(c, client, plan, path):
                     if source not in loaded:
                         loaded[source] = c.FreeCAD.openDocument(source, True)
                         owned.append(loaded[source])
+                    else:
+                        raise ws.WorkspaceError(
+                            "Close the open publication staging document before retrying. Preserve any edits separately."
+                        )
+                for dependency in owned[:-1]:
+                    settle_staged_child(c, client, dependency, dependency.FileName)
                 doc = loaded[staged]
                 if frame_workflow.is_frame(doc):
                     yield from publish_frame(c, client, doc, plan, path)
