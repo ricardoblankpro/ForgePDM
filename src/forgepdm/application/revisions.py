@@ -1,6 +1,7 @@
 """Checkout leases, check-in, lifecycle transitions, and revision creation."""
 
 import json
+from contextlib import nullcontext
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
@@ -248,12 +249,15 @@ class RevisionService:
         *,
         expected_checkout_id=None,
         expected_checkout_version=None,
+        connection=None,
     ) -> None:
         change_note = change_note.strip()
         if len(change_note) > 2000:
             raise ValueError("check-in note must contain at most 2000 characters")
         now = _now()
-        with self.database.transaction() as connection:
+        with (
+            self.database.transaction() if connection is None else nullcontext(connection)
+        ) as connection:
             self.authorization.require_edit_revision(user, revision_id, connection)
             checkout = self.require_checkout_owner(user, revision_id, connection)
             if expected_checkout_id is not None:

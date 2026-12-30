@@ -1,7 +1,7 @@
 import {createRevision} from "./reliability.mjs";
 import {formatMass} from "./mass-display.mjs";
 // Simple catalog descriptions and revision-bound material selection.
-export function materialsUI({api, el, button: makeButton, state, descriptionSaved}) {
+export function materialsUI({api, el, button: makeButton, state, descriptionSaved, classification}) {
   const button=(label,action)=>makeButton(label,action,{class:"secondary"});
   const error=(host,e)=>host.append(el("p",{role:"alert"},e.message));
   function field(label,value="") {
@@ -50,6 +50,7 @@ export function materialsUI({api, el, button: makeButton, state, descriptionSave
       const series=item.number[0];
       const editable=revision.lifecycle_state==="working"&&checkout?.user_id===state.user?.id;
       host.replaceChildren(el("h3",{},"Description"),el("p",{},current.description ? (revision.localized_description?.text||current.description) : "No description assigned."),el("p",{},"Original source: "+current.description));
+      if(["P","A","S"].includes(series))classification?.(host,revision,editable);
       if(standardMassPanel)host.append(standardMassPanel);
       host.append(el("p",{},"Source: "+(current.origin||"manual")));
       if(current.physical_material)host.append(el("p",{},`Physical material: ${current.physical_material.name} · ${current.physical_material.density_kg_m3} kg/m³`));

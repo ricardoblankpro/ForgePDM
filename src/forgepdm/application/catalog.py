@@ -2,8 +2,96 @@
 
 from forgepdm.application.authorization import AuthorizationService
 from forgepdm.application.descriptions import DescriptionService
-from forgepdm.domain.entities import NotFound, User
+from forgepdm.domain.entities import LifecycleState, NotFound, User
 from forgepdm.infrastructure.database import Database
+
+# Share the visibility predicate between results and suggestions. A material
+# can be readable in the shared library even when searching one design project.
+_CATALOG = """
+WITH readable AS (
+    SELECT i.* FROM items i
+    WHERE :role='admin' OR EXISTS (
+        SELECT 1 FROM project_items pi
+        JOIN project_memberships pm ON pm.project_id=pi.project_id
+        WHERE pi.item_id=i.id AND pm.user_id=:actor
+    )
+), current_items AS (
+    SELECT i.*, r.label AS revision_label, r.lifecycle_state,
+           trim(coalesce(json_extract(d.specification_json, '$.classification'), '')) AS classification,
+           d.specification_json
+    FROM readable i
+    JOIN item_revisions r ON r.id=i.current_revision_id
+    LEFT JOIN revision_material_data d ON d.revision_id=r.id
+    WHERE :project IS NULL OR EXISTS (
+        SELECT 1 FROM project_items scope JOIN projects p ON p.id=scope.project_id
+        WHERE scope.item_id=i.id AND scope.project_id=:project AND p.archived=0
+          AND (:role='admin' OR EXISTS (
+              SELECT 1 FROM project_memberships member
+              WHERE member.project_id=p.id AND member.user_id=:actor
+          ))
+    )
+)
+"""
+
+_SEARCH = (
+    _CATALOG
+    + """
+, records AS (
+    SELECT i.*, rd.description AS revision_description,
+           CASE WHEN i.number_series='M' THEN i.number ELSE coalesce(m.number,'') END AS material_number,
+           CASE WHEN i.number_series='S' THEN coalesce(json_extract(s.specification_json,'$.material'),'')
+                WHEN i.number_series='M' OR m.id IS NOT NULL THEN coalesce(rd.description,'')
+                ELSE '' END AS material_description,
+           CASE WHEN rd.material_revision_id IS NOT NULL AND m.id IS NULL THEN ''
+                ELSE coalesce(json_extract(coalesce(pa.snapshot_json, ml.snapshot_json),'$.name'),'')
+                END AS physical_material_name
+    FROM current_items i
+    LEFT JOIN revision_descriptions rd ON rd.revision_id=i.current_revision_id
+    LEFT JOIN item_revisions mr ON mr.id=rd.material_revision_id
+    LEFT JOIN readable m ON m.id=mr.item_id AND m.number_series='M'
+    LEFT JOIN standard_specifications s ON s.item_id=i.id
+    LEFT JOIN part_physical_assignments pa ON pa.revision_id=i.current_revision_id
+    LEFT JOIN material_physical_links ml ON ml.revision_id=i.current_revision_id
+)
+SELECT i.id, i.number, i.number_series, i.kind,
+       coalesce(i.revision_description,i.name) AS name,
+       coalesce(i.revision_description,i.description) AS description,
+       i.current_revision_id, i.revision_label, i.lifecycle_state, i.revision_description,
+       i.classification, i.material_number, i.material_description, i.physical_material_name
+FROM records i
+WHERE (:series IS NULL OR i.number_series=:series)
+  AND (:state IS NULL OR i.lifecycle_state=:state)
+  AND (:label='' OR i.revision_label=:label COLLATE NOCASE)
+  AND (:class='' OR forge_search(i.classification)=forge_search(:class))
+  AND (:material='' OR instr(forge_search(i.material_number),forge_search(:material))>0
+       OR instr(forge_search(i.material_description),forge_search(:material))>0
+       OR instr(forge_search(i.physical_material_name),forge_search(:material))>0)
+  AND ((:key='' AND :value='') OR EXISTS (
+      SELECT 1 FROM json_each(i.specification_json, '$.attributes') a
+      WHERE (:key='' OR forge_search(CAST(a.key AS TEXT))=forge_search(:key))
+        AND (:value='' OR instr(forge_search(CASE WHEN a.type IN ('true','false')
+             THEN a.type ELSE CAST(a.value AS TEXT) END),forge_search(:value))>0)
+  ))
+  AND (:q='' OR instr(forge_search(i.number),forge_search(:q))>0
+       OR instr(forge_search(i.name),forge_search(:q))>0
+       OR instr(forge_search(i.description),forge_search(:q))>0
+       OR instr(forge_search(i.revision_description),forge_search(:q))>0
+       OR EXISTS (
+           SELECT 1 FROM localized_translation_versions lt
+           JOIN localized_text_sources ls ON ls.id=lt.source_id
+           WHERE ls.item_id=i.id AND (ls.revision_id IS NULL OR ls.revision_id=i.current_revision_id)
+             AND lt.source_version=ls.current_version AND lt.state='approved'
+             AND lt.superseded_at IS NULL AND instr(forge_search(lt.text),forge_search(:q))>0
+       ))
+ORDER BY i.number, i.id LIMIT :limit OFFSET :offset
+"""
+)
+
+
+def _text(value, maximum=200):
+    if len(value) > maximum:
+        raise ValueError(f"search text must contain at most {maximum} characters")
+    return value.strip()
 
 
 class CatalogService:
@@ -54,6 +142,28 @@ class CatalogService:
             project["is_standard_library"] = bool(project["is_standard_library"])
         return result
 
+    def classifications(self, user: User, *, query="", project_id=None, limit=50, offset=0):
+        self._bounds(limit, offset)
+        with self.database.connection() as connection:
+            rows = connection.execute(
+                _CATALOG
+                + """
+                SELECT min(classification) AS classification FROM current_items
+                WHERE classification<>'' AND instr(forge_search(classification),forge_search(:q))>0
+                GROUP BY forge_search(classification)
+                ORDER BY forge_search(classification) LIMIT :limit OFFSET :offset
+                """,
+                {
+                    "role": user.role,
+                    "actor": user.id,
+                    "project": project_id,
+                    "q": _text(query),
+                    "limit": limit + 1,
+                    "offset": offset,
+                },
+            ).fetchall()
+        return self._page(rows, limit, offset)
+
     def search_items(
         self,
         user: User,
@@ -61,6 +171,12 @@ class CatalogService:
         query="",
         project_id=None,
         number_series=None,
+        classification="",
+        material="",
+        lifecycle_state=None,
+        revision_label="",
+        property_name="",
+        property_value="",
         limit=50,
         offset=0,
         language=None,
@@ -68,55 +184,30 @@ class CatalogService:
         self._bounds(limit, offset)
         if number_series not in (None, "P", "A", "S", "M"):
             raise ValueError("invalid numbering series")
-        if language is not None:
-            from forgepdm.application.localization import localized_catalog
-
-            return localized_catalog(
-                self, user, query, project_id, number_series, limit, offset, language
-            )
-        query = query.strip()
-        if len(query) > 200:
-            raise ValueError("search text must contain at most 200 characters")
+        params = {
+            "role": user.role,
+            "actor": user.id,
+            "project": project_id,
+            "series": number_series,
+            "q": _text(query),
+            "class": _text(classification, 32000),
+            "material": _text(material),
+            "state": LifecycleState(lifecycle_state) if lifecycle_state is not None else None,
+            "label": _text(revision_label, 50),
+            "key": _text(property_name),
+            "value": _text(property_value),
+            "limit": limit + 1,
+            "offset": offset,
+        }
         with self.database.connection() as connection:
-            rows = connection.execute(
-                "SELECT i.id, i.number, i.number_series, i.kind, COALESCE(rd.description,i.name) AS name, COALESCE(rd.description,i.description) AS description, i.current_revision_id, "
-                "r.label AS revision_label, r.lifecycle_state, rd.description AS revision_description FROM items i "
-                "JOIN item_revisions r ON r.id=i.current_revision_id "
-                "LEFT JOIN revision_descriptions rd ON rd.revision_id=r.id "
-                "WHERE (?='admin' OR EXISTS (SELECT 1 FROM project_items pi "
-                "JOIN project_memberships pm ON pm.project_id=pi.project_id "
-                "WHERE pi.item_id=i.id AND pm.user_id=?)) "
-                "AND (? IS NULL OR EXISTS (SELECT 1 FROM project_items scope "
-                "JOIN projects p ON p.id=scope.project_id WHERE scope.item_id=i.id "
-                "AND scope.project_id=? AND p.archived=0 AND (?='admin' OR EXISTS "
-                "(SELECT 1 FROM project_memberships member WHERE member.project_id=p.id "
-                "AND member.user_id=?)))) "
-                "AND (? IS NULL OR i.number_series=?) "
-                "AND (?='' OR instr(forge_search(i.number),forge_search(?))>0 "
-                "OR instr(forge_search(i.name),forge_search(?))>0 OR instr(forge_search(i.description),forge_search(?))>0 "
-                "OR instr(forge_search(COALESCE(rd.description,'')),forge_search(?))>0 "
-                "OR EXISTS (SELECT 1 FROM localized_translation_versions lt JOIN localized_text_sources ls ON ls.id=lt.source_id WHERE ls.item_id=i.id AND (ls.revision_id IS NULL OR ls.revision_id=r.id) AND lt.source_version=ls.current_version AND lt.state='approved' AND lt.superseded_at IS NULL AND instr(forge_search(lt.text),forge_search(?))>0)) "
-                "ORDER BY i.number, i.id LIMIT ? OFFSET ?",
-                (
-                    user.role,
-                    user.id,
-                    project_id,
-                    project_id,
-                    user.role,
-                    user.id,
-                    number_series,
-                    number_series,
-                    query,
-                    query,
-                    query,
-                    query,
-                    query,
-                    query,
-                    limit + 1,
-                    offset,
-                ),
-            ).fetchall()
-        return self._page(rows, limit, offset)
+            connection.execute("BEGIN")
+            rows = connection.execute(_SEARCH, params).fetchall()
+            page = self._page(rows, limit, offset)
+            if language is not None:
+                from forgepdm.application.localization import localize_catalog_page
+
+                localize_catalog_page(connection, page, language)
+            return page
 
     def revisions(self, user: User, item_id: str, *, limit=50, offset=0):
         self._bounds(limit, offset)

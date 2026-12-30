@@ -1,6 +1,7 @@
 """Native portion of the disposable prerelease rehearsal."""
 
 from concurrent.futures import ThreadPoolExecutor
+import os
 from pathlib import Path
 from time import monotonic, sleep
 from unittest.mock import patch
@@ -231,6 +232,40 @@ def revision_cycle(app, gui, case, url, password):
             )
             for document in list(app.listDocuments()):
                 app.closeDocument(document)
+            if os.environ.get("FORGEPDM_QA_SAVE_AS") == "1":
+                endpoint = f"/api/v1/revisions/{assembly_a_pin[0]}/save-as"
+                selection = {"name": "Copied fixture", "duplicate_revision_ids": [part_a_pin[0]]}
+                plan = request(client._json_request, "POST", endpoint + "/preview", selection)
+                result = request(
+                    client._json_request, "POST", endpoint, dict(selection, plan_id=plan["plan_id"])
+                )
+                browser.query.setText(result["number"])
+                wait_for(
+                    lambda: (
+                        (browser.revision.currentData() or {}).get("id") == result["revision_id"]
+                        and browser.open_button.isEnabled()
+                    ),
+                    "Copy unavailable",
+                )
+                browser.open_button.click()
+                wait_for(
+                    lambda: app.ActiveDocument is not None and not Session.busy, "Copy did not open"
+                )
+                copied = app.ActiveDocument
+                child = copied.Component.LinkedObject.Document
+                assert (
+                    pin(copied)[0] == copied.ForgePDM_Metadata.RevisionId == result["revision_id"]
+                )
+                assert pin(child)[0] == child.ForgePDM_Metadata.RevisionId != part_a_pin[0]
+                assert child.ForgePDM_Metadata.ItemNumber == plan["rows"][1]["target_number"]
+                assert abs(copied.Component.Shape.Volume - 1000) < 1e-6
+                verify_bom(pin(copied), pin(child))
+                verify_bom(assembly_a_pin, part_a_pin)
+                checks.append(
+                    "Save As reopened with new assembly and part identities, matching geometry, links and BOM, and unchanged original pins"
+                )
+                for document in list(app.listDocuments()):
+                    app.closeDocument(document)
             command("Logout")
 
     return {"checks": checks, "warnings": sorted(set(warnings))}

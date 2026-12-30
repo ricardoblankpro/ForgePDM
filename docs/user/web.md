@@ -5,6 +5,33 @@ Sign in at [the local workspace](http://127.0.0.1:8000/app/) or your server's
 Browser and FreeCAD sessions are independent. Reloading the page clears the
 in-memory token and requires another sign-in.
 
+## Advanced search and classification
+
+Expand **Advanced search** in **Item catalog**. Combine filters with the main
+search, project and number series, then choose **Apply filters**. Results must
+match every applied filter on the **current revision**. For example, to find
+released steel hinges, enter `Hinge` as the classification, `steel` as the
+material and select **Released**.
+
+- **Classification** matches the whole class, ignoring case and accents. Start
+  typing for suggestions from accessible items in the selected project.
+- **Material** matches part of an M number, material description, physical
+  material name or structured purchasing material.
+- **Revision label** matches a whole label. Use the item's revision picker to
+  inspect older revisions.
+- **Property name** matches a whole engineering attribute name. **Property
+  value** matches part of its text. Enter both to match the same attribute.
+
+The summary shows the applied filters, even when collapsed. **Refresh** uses
+those filters until you apply changes. **Clear advanced filters** keeps the
+main search, project and number series.
+
+To classify a part, assembly or purchased item, open **Description** on a
+Working revision checked out to you. Choose **Edit classification**, select
+an existing class or enter a new one, then **Save classification**. Leave the
+field blank to remove the class. A change marks existing material inputs as
+unreviewed. Raw materials use their own specification.
+
 ## Engineering navigation
 
 Search the catalog, choose an item, then select a revision. **Refresh** beside
@@ -25,6 +52,9 @@ In **Overview** or **Files & datasets**, choose **CAD snapshot for preview**
 to see the [thumbnail](freecad.md#snapshot-previews) for a specific upload.
 Choose **Open 3D view** for [interactive inspection](web-3d.md). Files remain
 available for download when a preview is missing.
+
+To create a new assembly number, choose [Save As…](save-as.md) above the tabs.
+Review which components to reuse and which to duplicate before confirming.
 
 ## Compare revisions
 

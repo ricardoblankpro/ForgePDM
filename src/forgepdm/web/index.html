@@ -54,7 +54,39 @@
         <section id="management-panel" class="management-panel" hidden aria-label="Workspace management"></section>
         <section id="projects-panel" hidden aria-label="Projects"><div id="project-cards" class="project-cards"></div></section>
         <section id="catalog-panel" aria-label="Item catalog">
-          <form id="search-form" class="catalog-toolbar"><div class="search-field"><span aria-hidden="true">⌕</span><input id="search" name="q" type="search" maxlength="200" aria-label="Search items" placeholder="Search by item number, name or description…"><kbd>/</kbd></div><label class="sr-only" for="project-filter">Filter by project</label><select id="project-filter"><option value="">All accessible projects</option></select><label class="sr-only" for="series-filter">Number series</label><select id="series-filter"><option value="">All item series</option><option value="P">P — Engineered parts</option><option value="A">A — Assemblies</option><option value="M">M — Raw materials</option><option value="S">S — Standard / purchased parts</option></select><button type="submit" class="secondary">Search</button><button id="refresh-items" type="button" class="secondary" aria-label="Refresh item catalog" title="Reload catalog results while keeping your filters and selected item">Refresh</button></form>
+          <form id="search-form" class="catalog-toolbar">
+            <div class="search-field"><span aria-hidden="true">⌕</span><input id="search" name="q" type="search" maxlength="200" aria-label="Search items" placeholder="Search by item number, name or description…"><kbd>/</kbd></div>
+            <label class="sr-only" for="project-filter">Filter by project</label>
+            <select id="project-filter"><option value="">All accessible projects</option></select>
+            <label class="sr-only" for="series-filter">Number series</label>
+            <select id="series-filter">
+              <option value="">All item series</option><option value="P">P — Engineered parts</option>
+              <option value="A">A — Assemblies</option><option value="M">M — Raw materials</option>
+              <option value="S">S — Standard / purchased parts</option>
+            </select>
+            <button type="submit" class="secondary">Search</button>
+            <button id="refresh-items" type="button" class="secondary" aria-label="Refresh item catalog" title="Reload catalog results while keeping your filters and selected item">Refresh</button>
+            <details id="advanced-search">
+              <summary>Advanced search<span id="filter-summary"></span></summary>
+              <div class="filter-fields">
+                <label>Classification<input name="classification" list="catalog-classes" maxlength="32000" autocomplete="off" placeholder="Exact class"></label>
+                <datalist id="catalog-classes"></datalist>
+                <label>Material<input name="material" maxlength="200" placeholder="M number, description or name"></label>
+                <div><label for="lifecycle-filter">Lifecycle</label><select id="lifecycle-filter" name="lifecycle_state">
+                  <option value="">All states</option><option value="working">Working</option>
+                  <option value="released">Released</option><option value="obsolete">Obsolete</option>
+                </select></div>
+                <label>Revision label<input name="revision_label" maxlength="50" placeholder="Exact label"></label>
+                <label>Property name<input name="property_name" maxlength="200" placeholder="Exact attribute"></label>
+                <label>Property value<input name="property_value" maxlength="200" placeholder="Contains…"></label>
+              </div>
+              <div class="filter-actions">
+                <span>Matches all filters on the current revision.</span>
+                <button type="submit" class="primary">Apply filters</button>
+                <button id="clear-filters" type="button" class="secondary">Clear advanced filters</button>
+              </div>
+            </details>
+          </form>
           <button id="new-material" class="secondary">Register raw material</button><div class="catalog-layout"><section class="catalog-list" aria-label="Items"><div class="list-heading"><span>ITEMS</span><span id="list-count"></span></div><div id="items-list" class="items-list" aria-live="polite"></div><div class="pagination"><button id="previous" class="quiet" disabled>← Previous</button><span id="page-number"></span><button id="next" class="quiet" disabled>Next →</button></div></section><section id="detail" class="detail" aria-label="Item details" aria-live="polite"></section></div>
         </section>
       </main>

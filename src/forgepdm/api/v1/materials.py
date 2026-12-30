@@ -202,6 +202,34 @@ def where_used(
     return invoke(query)
 
 
+class Classification(BaseModel):
+    classification: str = Field(max_length=200)
+    expected_token: str
+
+
+@router.get("/revisions/{revision_id}/classification")
+def read_classification(
+    revision_id: UUID,
+    user: Annotated[User, Depends(current_user)],
+    svc: Annotated[MaterialService, Depends(service)],
+):
+    return invoke(lambda: svc.classification(user, str(revision_id)))
+
+
+@router.put("/revisions/{revision_id}/classification")
+def write_classification(
+    revision_id: UUID,
+    payload: Classification,
+    user: Annotated[User, Depends(current_user)],
+    svc: Annotated[MaterialService, Depends(service)],
+):
+    return invoke(
+        lambda: svc.save_classification(
+            user, str(revision_id), payload.classification, payload.expected_token
+        )
+    )
+
+
 @router.get("/revisions/{revision_id}/engineering-properties")
 def read_properties(
     revision_id: UUID,

@@ -344,6 +344,12 @@ def standard_matches(
 def search_items(
     language: str | None = Depends(optional_language),
     number_series: Literal["P", "A", "S", "M"] | None = None,
+    classification: str = Query(default="", max_length=32000),
+    material: str = Query(default="", max_length=200),
+    lifecycle_state: LifecycleState | None = None,
+    revision_label: str = Query(default="", max_length=50),
+    property_name: str = Query(default="", max_length=200),
+    property_value: str = Query(default="", max_length=200),
     q: str = Query(default="", max_length=200),
     project_id: UUID | None = None,
     limit: int = Query(default=50, ge=1, le=100),
@@ -356,6 +362,30 @@ def search_items(
         language=language,
         query=q,
         number_series=number_series,
+        project_id=str(project_id) if project_id else None,
+        classification=classification,
+        material=material,
+        lifecycle_state=lifecycle_state,
+        revision_label=revision_label,
+        property_name=property_name,
+        property_value=property_value,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get("/items/classifications")
+def list_classifications(
+    q: str = Query(default="", max_length=200),
+    project_id: UUID | None = None,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    user: User = Depends(current_user),
+    catalog: CatalogService = Depends(get_catalog_service),
+):
+    return catalog.classifications(
+        user,
+        query=q,
         project_id=str(project_id) if project_id else None,
         limit=limit,
         offset=offset,

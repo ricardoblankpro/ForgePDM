@@ -21,6 +21,7 @@ from forgepdm.api.v1 import (
     preflight,
     reference_mass,
     routes,
+    save_as,
     thumbnails,
     tree_status,
 )
@@ -82,6 +83,7 @@ def create_app(database_path: str | Path | None = None) -> FastAPI:
     app.state.file_storage = storage
     app.state.thumbnail_service = ThumbnailService(database, storage, authorization)
     app.include_router(routes.router)
+    app.include_router(save_as.router)
     app.include_router(comparison.router)
     app.include_router(preflight.router)
     app.include_router(frames.router)

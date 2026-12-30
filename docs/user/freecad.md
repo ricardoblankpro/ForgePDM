@@ -34,6 +34,7 @@ copy. The original revision remains available. To use part B in an assembly,
 | What you want to do | Action |
 |---|---|
 | Open a revision for everyday work | **Open from ForgePDM… → Open** |
+| Copy a managed assembly to a new number | [Save As… in the web workspace](save-as.md), then **Open from ForgePDM…** |
 | Edit an existing item | Open the revision, then choose **ForgePDM → Documents → Check Out** |
 | Register new native CAD or publish edits while continuing work | **Create / Upload…** (called Upload in this guide); checkout is retained |
 | Finish editing and release checkout | **Check In Current Revision** (Check In) |

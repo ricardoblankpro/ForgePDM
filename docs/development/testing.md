@@ -491,3 +491,15 @@ parts/links/tree widgets, a worker reading real disposable workspace ledgers and
 fixture read-only status transport. It verifies contextual hover, escaping,
 local dirty-state refresh, update/revision distinctions, offline/read-only wording
 and document/file preservation. It never uses production CAD or sessions.
+
+## Catalog and assembly copy regressions
+
+Run `node tests/web/catalog-search-browser.mjs CASE_DIR` and
+`node tests/web/save-as-browser.mjs CASE_DIR` against separate fresh
+[browser fixtures](#browser-fixtures). Both create disposable records.
+The copy test loses a successful response deliberately to check recovery.
+
+For backend 0.11.0 and newer, set `FORGEPDM_QA_SAVE_AS=1` when running
+`clients/freecad/tools/validation/prerelease_rehearsal.py` to duplicate the
+released fixture and verify new identities, geometry, BOM, CAD links and
+unchanged source pins in native FreeCAD. Leave this unset for Alpha 1.

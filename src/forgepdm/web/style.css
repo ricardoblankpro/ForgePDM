@@ -83,3 +83,51 @@ textarea{font:inherit;border:1px solid #d7dfe8;border-radius:6px;padding:11px 12
 .review-result .data-table { font-size: 13px; }
 .review-result .data-table th { color: #506174; font-size: 11px; }
 .review-result .data-table td { min-width: 95px; }
+.save-as .review-side input { width: 100%; min-width: 0; }
+.save-as .review-result { padding-top: 6px; }
+.save-as .review-result .data-table td { min-width: 0; }
+.save-as details { margin-top: 4px; font-size: 12px; }
+.save-as .review-check { flex-wrap: nowrap; gap: 6px; }
+.save-as footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  background: white;
+  padding: 12px 22px;
+  border-top: 1px solid var(--line);
+}
+.save-as footer [role=status] { flex: 1 1 220px; font-size: 13px; }
+
+.catalog-toolbar { flex-wrap: wrap; }
+.catalog-toolbar > select { font-size: 11px; min-width: 0; max-width: 100%; }
+.catalog-toolbar .search-field { min-width: min(260px, 100%); }
+#advanced-search { flex: 1 0 100%; min-width: 0; font-size: 12px; color: #506174; }
+#advanced-search summary { cursor: pointer; color: var(--teal); font-weight: 600; padding: 4px 0; }
+#filter-summary { color: #506174; font-weight: 400; overflow-wrap: anywhere; }
+.filter-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.filter-fields > label, .filter-fields > div { display: grid; gap: 6px; font-weight: 600; }
+.filter-fields input, .filter-fields select { width: 100%; min-width: 0; font-weight: 400; }
+.filter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.filter-actions > span { margin-right: auto; overflow-wrap: anywhere; }
+.classification-editor { width: min(450px, 95vw); }
+.classification-editor form { display: grid; gap: 14px; padding: 20px; }
+.classification-editor p { line-height: 1.5; font-size: 13px; }
+.item-row-class { display: block; font-size: 11px; margin-top: 5px; color: #27695f;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 950px) {
+  .filter-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+  .filter-fields { grid-template-columns: 1fr; }
+  .filter-actions > span { flex-basis: 100%; }
+  .catalog-toolbar > select { flex-basis: 100%; }
+}

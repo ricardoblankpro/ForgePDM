@@ -12,6 +12,11 @@ and bill of materials (BOM).
 Backend 0.10.0 adds [revision comparison and advisory release checks](../user/web.md#compare-revisions)
 to the web workspace. Alpha 1 uses backend 0.9.0.
 
+## Design reuse
+
+Backend 0.11.0 adds [advanced catalog search and classification](../user/web.md#advanced-search-and-classification)
+and [assembly Save As](../user/save-as.md) to the web workspace.
+
 ## Future integration
 
 Explore sending a released ForgePDM BOM to ERPNext for review, with explicit

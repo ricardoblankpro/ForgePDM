@@ -47,7 +47,7 @@ try {
  await page.getByRole("button",{name:new RegExp("^"+part.number+",")}).locator(".item-row-title").filter({hasText:"STEEL PLATE S235, 6 MM"}).waitFor();
  checks.push("catalog and detail subtitle show saved description instead of CAD name");
  await page.getByRole("button",{name:"Clear material",exact:true}).click();
- await page.getByText("No description assigned.",{exact:true}).waitFor();
+ await page.locator("#tab-content").getByText("No description assigned.",{exact:true}).waitFor();
  checks.push("part material can be cleared without entering quantities");
  const assembly=await call("POST","/items",{kind:"assembly",name:"Description-only assembly"});await open(assembly);
  await page.getByLabel("Assembly description").fill("General mounting");

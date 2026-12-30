@@ -52,12 +52,9 @@ class MaterialService:
 
     def specification(self, user, revision_id):
         with self.database.connection() as c:
+            c.execute("BEGIN")
             self._revision(c, user, revision_id)
-            row = c.execute(
-                "SELECT specification_json FROM revision_material_data WHERE revision_id=?",
-                (revision_id,),
-            ).fetchone()
-            value = json.loads(row[0]) if row else {}
+            value = self._properties(c, revision_id)
             return {"specification": value, "token": token(value)}
 
     def save_specification(self, user, revision_id, specification, expected_token):
@@ -455,11 +452,40 @@ class MaterialService:
         ).fetchone()
         return json.loads(row[0]) if row else {}
 
+    def classification(self, user, revision_id):
+        record = self.specification(user, revision_id)
+        return {
+            "classification": record["specification"].get("classification", ""),
+            "token": record["token"],
+        }
+
+    def save_classification(self, user, revision_id, classification, expected_token):
+        if not isinstance(classification, str) or len(classification) > 200:
+            raise ValueError("classification must be text of at most 200 characters")
+        with self.database.transaction() as c:
+            # Keep legacy attributes on the server to preserve exact numeric values.
+            current = self._editable_properties(c, user, revision_id, expected_token)
+            value = classification.strip()
+            if value != current.get("classification", ""):
+                if value:
+                    current["classification"] = value
+                else:
+                    current.pop("classification", None)
+                self._write_properties(c, user, revision_id, current)
+            return {"classification": value, "token": token(current)}
+
+    def _editable_properties(self, c, user, revision_id, expected_token):
+        revision = self._revision(c, user, revision_id, True)
+        if revision["number_series"] == "M":
+            raise Conflict("edit raw materials through their specification")
+        current = self._properties(c, revision_id)
+        if token(current) != expected_token:
+            raise Conflict("engineering properties changed")
+        return current
+
     def save_properties(self, user, revision_id, properties, expected_token):
         if set(properties) - {"description", "classification", "attributes"}:
             raise ValueError("unknown engineering property")
-        if len(encode(properties)) > 32000:
-            raise ValueError("engineering properties exceed limits")
         if any(
             not isinstance(properties.get(key, ""), str)
             for key in ("description", "classification")
@@ -472,27 +498,29 @@ class MaterialService:
         ):
             raise ValueError("attributes must be named scalar values")
         with self.database.transaction() as c:
-            revision = self._revision(c, user, revision_id, True)
-            if revision["number_series"] == "M":
-                raise Conflict("edit raw materials through their specification")
-            if token(self._properties(c, revision_id)) != expected_token:
-                raise Conflict("engineering properties changed")
-            c.execute(
-                "INSERT OR REPLACE INTO revision_material_data VALUES (?,?)",
-                (revision_id, encode(properties)),
-            )
-            existing = c.execute(
-                "SELECT payload_json FROM material_boms WHERE revision_id=?", (revision_id,)
-            ).fetchone()
-            if existing:
-                inputs = json.loads(existing[0])
-                inputs["readiness"] = "unreviewed"
-                c.execute(
-                    "UPDATE material_boms SET payload_json=? WHERE revision_id=?",
-                    (encode(inputs), revision_id),
-                )
-            self._audit(c, user, revision_id, "engineering_properties.updated")
+            self._editable_properties(c, user, revision_id, expected_token)
+            self._write_properties(c, user, revision_id, properties)
         return self.specification(user, revision_id)
+
+    def _write_properties(self, c, user, revision_id, properties):
+        payload = encode(properties)
+        if len(payload) > 32000:
+            raise ValueError("engineering properties exceed limits")
+        c.execute(
+            "INSERT OR REPLACE INTO revision_material_data VALUES (?,?)",
+            (revision_id, payload),
+        )
+        existing = c.execute(
+            "SELECT payload_json FROM material_boms WHERE revision_id=?", (revision_id,)
+        ).fetchone()
+        if existing:
+            inputs = json.loads(existing[0])
+            inputs["readiness"] = "unreviewed"
+            c.execute(
+                "UPDATE material_boms SET payload_json=? WHERE revision_id=?",
+                (encode(inputs), revision_id),
+            )
+        self._audit(c, user, revision_id, "engineering_properties.updated")
 
     def evidence(self, user, revision_id):
         with self.database.connection() as c:

@@ -1,4 +1,6 @@
+import { advancedSearch, renderClassification } from "./catalog-search.mjs";
 import { reviewActions } from "./review.mjs";
+import { saveAsAction } from "./save-as.mjs";
 import { bomViews, reportRows, reportMass, reportSummary } from "./bom-report.mjs";
 import { materialsUI } from "./materials.mjs";
 import { managementUI } from "./management.mjs";
@@ -12,7 +14,7 @@ const $ = selector => document.querySelector(selector);
 const api = new API();
 const localeUI = localizationUI({api,el,button,onChange:refreshTranslationPresentation});
 const languagePicker = el('select', {'aria-label':'Description language',onChange:()=>{api.language=languagePicker.value;state.cache={};loadItems();if(state.item)loadDetail({tab:state.tab});}}, el('option',{value:'en'},'English descriptions'),el('option',{value:'pt-BR'},'Descrições em português'));
-document.querySelector('#search-form').append(languagePicker);
+$('#advanced-search').before(languagePicker);
 const previewUI = thumbnailViewer({api, el});
 const state = { user: null, projects: [], items: [], query: "", project: "", offset: 0,
   hasMore: false, item: null, revision: null, revisions: [], tab: "overview",
@@ -23,13 +25,21 @@ let detailVersion = 0;
 let tabVersion = 0;
 let toastTimer;
 let management;
-const materialUI = materialsUI({api, el, button, state, descriptionSaved(revision,record) {
-  if(state.revision?.id===revision.id){state.revision.description_record=record;state.revision.localized_description=null;}
-  for(const item of state.items)if(item.current_revision_id===revision.id){item.revision_description=record.description;item.localized_description={text:record.description};}
-  renderItems();
-  const title=document.querySelector(".detail-name");
-  if(title&&state.revision?.id===revision.id)title.textContent=record.description||"No description assigned.";
-}});
+const filters = advancedSearch($("#search-form"), request, () => state.project);
+const materialUI = materialsUI({api, el, button, state,
+  classification(host, revision, editable) {
+    renderClassification(host, revision, editable, { request, el, button, showError, onSaved: loadItems });
+  },
+  descriptionSaved(revision, record) {
+    // Material changes can move this row into or out of the applied filters.
+    if (state.user) loadItems();
+    if (state.revision?.id !== revision.id) return;
+    state.revision.description_record = record;
+    state.revision.localized_description = null;
+    const title = $(".detail-name");
+    if (title) title.textContent = record.description || "No description assigned.";
+  }
+});
 document.querySelector("#new-material").addEventListener("click", async()=>{
   const host=document.querySelector("#detail");
   materialUI.create(host, item=>navigate(item.id,item.current_revision_id));
@@ -106,6 +116,8 @@ function resetSession(message = "") {
   $("#account-name").textContent = ""; $("#account-avatar").textContent = "";
   $("#project-filter").replaceChildren(el("option", { value: "" }, "All accessible projects"));
   $("#series-filter").value = "";
+  filters.reset();
+  $("#list-count").textContent = $("#page-number").textContent = "";
   $("#refresh-items").disabled = false; $("#refresh-items").textContent = "Refresh";
   $("#refresh-items").removeAttribute("aria-busy");
   $("#search").value = ""; $(".skip-link").setAttribute("href", "#main");
@@ -197,13 +209,14 @@ function setPage(page) {
 $("#nav-catalog").addEventListener("click", () => setPage("catalog"));
 $("#nav-projects").addEventListener("click", () => setPage("projects"));
 function chooseProject(id) {
+  filters.clearSuggestions();
   state.project = id; state.offset = 0; $("#project-filter").value = id;
   setPage("catalog"); location.hash = ""; loadItems();
 }
 $("#project-filter").addEventListener("change", () => chooseProject($("#project-filter").value));
 $("#series-filter").addEventListener("change", () => { state.offset = 0; loadItems(); });
 $("#search-form").addEventListener("submit", event => {
-  event.preventDefault(); state.query = $("#search").value.trim(); state.offset = 0; loadItems();
+  event.preventDefault(); filters.apply(); state.query = $("#search").value.trim(); state.offset = 0; loadItems();
 });
 $("#refresh-items").addEventListener("click", loadItems);
 $("#previous").addEventListener("click", () => { state.offset = Math.max(0, state.offset - 20); loadItems(); });
@@ -220,6 +233,7 @@ async function loadItems() {
   $("#items-list").replaceChildren(loading("Loading items…"));
   $("#previous").disabled = $("#next").disabled = true;
   const params = new URLSearchParams({ q: state.query, limit: "20", offset: String(state.offset) });
+  filters.appendTo(params);
   if (state.project) params.set("project_id", state.project);
   if ($("#series-filter").value) params.set("number_series", $("#series-filter").value);
   try {
@@ -239,12 +253,28 @@ async function loadItems() {
 }
 function renderItems() {
   const active = readRoute(location.hash).itemId;
-  $("#items-list").replaceChildren(...state.items.map(item => button([
-    el("span", { class: `type-icon ${item.kind}` }, icon(item.kind)),
-    el("span", { class: "item-row-copy" }, el("span", { class: "item-number" }, item.number),
-      el("span", { class: "item-row-title" }, item.localized_description ? (item.localized_description.text || "No description assigned.") : item.revision_description || item.name),
-      el("span", { class: "item-row-bottom" }, `Revision ${item.revision_label}`, badge(item.lifecycle_state)))
-  ], () => navigate(item.id), { class: `item-row${active === item.id ? " selected" : ""}`, "aria-current": active === item.id ? "true" : null, "aria-label": `${item.number}, ${item.localized_description?.text || item.localized_name?.text || item.revision_description || item.name}, revision ${item.revision_label}` })));
+  $("#items-list").replaceChildren(...state.items.map(item => {
+    const description = item.localized_description
+      ? item.localized_description.text || "No description assigned."
+      : item.revision_description || item.name;
+    const stock = item.material_number !== item.number && item.material_number;
+    const material = [stock, item.physical_material_name].filter(Boolean).join(" · ");
+    const label = [item.number, item.localized_description?.text || item.localized_name?.text
+      || item.revision_description || item.name, `revision ${item.revision_label}`, item.classification, material];
+    return button([
+      el("span", { class: `type-icon ${item.kind}` }, icon(item.kind)),
+      el("span", { class: "item-row-copy" },
+        el("span", { class: "item-number" }, item.number),
+        el("span", { class: "item-row-title" }, description),
+        item.classification && el("span", { class: "item-row-class", title: item.classification }, item.classification),
+        material && el("span", { class: "item-row-title", title: item.material_description }, material),
+        el("span", { class: "item-row-bottom" }, `Revision ${item.revision_label}`, badge(item.lifecycle_state)))
+    ], () => navigate(item.id), {
+      class: `item-row${active === item.id ? " selected" : ""}`,
+      "aria-current": active === item.id ? "true" : null,
+      "aria-label": label.filter(Boolean).join(", ")
+    });
+  }));
   if (!state.items.length) $("#items-list").append(el("div", { class: "list-empty" }, "No items found. Try another search or project."));
 }
 function navigate(itemId, revisionId) {
@@ -304,7 +334,16 @@ function renderDetail() {
     el("div", { class: "detail-title-line" }, el("h2", {}, item.number),
       el("div", { class: "revision-picker" }, el("label", { for: "revision-picker" }, "Viewing"), picker)),
     el("p", { class: "detail-name" }, revision.localized_description ? (revision.localized_description.text || "No description assigned.") : revision.description_record?.description || item.name));
-  header.append(reviewActions(state, { el, button, dataTable, dateLabel, request, loading, showError }));
+  const ui = { el, button, dataTable, dateLabel, request, loading, showError };
+  const actions = reviewActions(state, ui);
+  if (item.kind === "assembly") {
+    actions.append(saveAsAction(state, { ...ui, onCreated(copy) {
+      toast(`Created ${copy.number} · ${copy.name}`);
+      navigate(copy.item_id, copy.revision_id);
+      loadItems();
+    }}));
+  }
+  header.append(actions);
   const notice = revision.id !== item.current_revision_id ? el("div", { class: "revision-note" },
     `Viewing recorded revision ${revision.label}. Current revision ${item.current_revision.label} is available. `,
     button(`View ${item.current_revision.label} →`, () => navigate(item.id, item.current_revision_id), { class: "text-button" })) : null;

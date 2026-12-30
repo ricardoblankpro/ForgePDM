@@ -1,6 +1,7 @@
 """Item creation and retrieval use cases."""
 
 import json
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -35,6 +36,7 @@ class ItemService:
         standard_specification: dict | None = None,
         physical_material: dict | None = None,
         source_language: str | None = None,
+        connection=None,
     ) -> Item:
         from forgepdm.application.localization import language, sync_item
 
@@ -74,7 +76,9 @@ class ItemService:
         checkout_id = str(uuid4())
         checkout_expires_at = (datetime.fromisoformat(now) + CHECKOUT_DURATION).isoformat()
         item_id, revision_id = str(uuid4()), str(uuid4())
-        with self.database.transaction() as connection:
+        with (
+            self.database.transaction() if connection is None else nullcontext(connection)
+        ) as connection:
             user = connection.execute(
                 "SELECT id,role FROM users WHERE id = ? AND enabled = 1", (created_by,)
             ).fetchone()

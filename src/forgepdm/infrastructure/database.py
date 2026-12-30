@@ -493,6 +493,18 @@ CREATE TABLE dataset_automatic_bom (
 );
 """,
     ),
+    (
+        25,
+        """
+CREATE TABLE assembly_copy_operations (
+ actor_id TEXT NOT NULL REFERENCES users(id),
+ plan_id TEXT NOT NULL,
+ request_json TEXT NOT NULL,
+ result_json TEXT NOT NULL,
+ PRIMARY KEY(actor_id, plan_id)
+);
+""",
+    ),
 )
 
 

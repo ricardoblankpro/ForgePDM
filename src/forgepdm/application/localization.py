@@ -424,27 +424,12 @@ def carry_revision(c, item_id, old_revision, new_revision, actor):
         )
 
 
-def localized_catalog(catalog, user, query, project, series, limit, offset, requested):
+def localize_catalog_page(c, page, requested):
+    """Enrich authorized results inside the catalog read transaction."""
     requested = language(requested)
-    if len(query) > 200:
-        raise ValueError("search text exceeds limits")
-    page = catalog.search_items(
-        user, query=query, project_id=project, number_series=series, limit=limit, offset=offset
-    )
-    records = page["items"]
-    matches = []
-    with catalog.database.connection() as c:
-        c.execute("BEGIN")
-        for record in records:
-            catalog.authorization.require_read_revision(user, record["current_revision_id"], c)
-            desc = description(c, record["id"], record["current_revision_id"], requested)
-            matches.append({**record, "localized_name": desc, "localized_description": desc})
-    return {
-        "items": matches,
-        "limit": limit,
-        "offset": offset,
-        "has_more": page["has_more"],
-    }
+    for record in page["items"]:
+        desc = description(c, record["id"], record["current_revision_id"], requested)
+        record.update(localized_name=desc, localized_description=desc)
 
 
 def localize_report(c, report, requested):

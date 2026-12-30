@@ -16,6 +16,41 @@ Catalog reads use `/projects`, `/items`, `/items/{id}/revisions` and
 filters and paging respect project/library permissions. Requests for an exact
 historical revision do not substitute the current revision.
 
+## Advanced catalog search and classification
+
+`GET /items` combines `q`, `project_id` and `number_series` with optional filters.
+All filters apply to the same **current revision** before paging, including when
+`language` is set. Example request for released steel brackets:
+
+```http
+GET /api/v1/items?number_series=P&classification=Bracket&material=steel&lifecycle_state=released
+```
+
+- `classification` matches the full engineering class. `lifecycle_state` accepts
+  `working`, `released` or `obsolete`. `revision_label` matches a full label.
+- `material` matches part of the M number, the saved material description or
+  the physical material name. Parts use their saved assignment, even when a
+  newer material description exists. M entries match their own data. Structured
+  S items match the material in their purchasing specification.
+- `property_name` matches a full key in the revision's engineering or material
+  `attributes`. `property_value` searches within the text of a value, including
+  `true` and `false`. Supply either or both. A pair must match one attribute.
+- Classification, material and property comparisons ignore case and accents.
+  The response adds `classification`, `material_number`, `material_description`
+  and `physical_material_name` to each row. Missing values use empty strings.
+
+`GET /items/classifications` paginates distinct nonempty current classes as
+`{"items":[{"classification":"Bracket"}], ...}`. Optional `project_id` and
+substring `q` narrow the suggestions. Project permissions apply before grouping.
+
+`GET /revisions/{id}/classification` returns `classification` and the full
+engineering properties `token`. To update a Working P, A or S revision, the
+editor holding its checkout sends `PUT` with `classification` (up to 200
+characters, blank clears) and `expected_token`. A concurrent property change
+returns 409. The server preserves all other properties, audits changes and
+marks existing material inputs unreviewed as for `engineering-properties`.
+The existing full property API remains available.
+
 ## Revision review
 
 Both endpoints require authentication and run in a single read transaction.
@@ -356,3 +391,16 @@ fields preserve legacy behavior and replay fingerprints; committed replay return
 its original result before checking the now-advanced baseline. No schema migration
 is required. Checkout remains revision-scoped; component pins and successor
 revisions are never implicitly adopted by the editing transition.
+
+## Assembly Save As
+
+Under `/api/v1/revisions/{id}/save-as`, POST to `/preview` with an optional
+`name` and `duplicate_revision_ids` list. The first row is the assembly.
+The remaining rows show each direct component once, source pins (null for
+BOM-only entries), eligibility, action and proposed target number. Preview
+allocates nothing. Submit the identical body plus the returned `plan_id` to
+the base Save As path. The result identifies the new item, revision, dataset
+and file. Repeat that exact request as the same actor after an uncertain
+response. A stale plan returns 409 and requires another preview. Unavailable
+inputs return 404. See [copy limits](../user/save-as.md) and
+[transaction and replay rules](../decisions/ADR-043-assembly-save-as.md).

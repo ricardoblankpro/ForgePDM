@@ -64,3 +64,5 @@ as a current release gate without checking the current handoff.
 - [ADR-041: Unified checkout and native publication baselines](ADR-041-unified-checkout-and-native-baseline.md)
 
 - [ADR-042 — Revision-addressed FreeCAD working cache](ADR-042-working-cache.md)
+
+- [ADR-043 — Assembly Save As](ADR-043-assembly-save-as.md)
