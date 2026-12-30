@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-30",
+  "commit": "ea8e52c0006cdad4abfc8e07081df8728b44d505",
+  "addon": "0.39.5",
+  "backend": "0.11.0",
+  "schema": 25,
+  "addon_zip_sha256": "77a748652ab6b052351098c016c721ec1b278d767f716deab824c0a313a0e77c",
+  "checks": {
+    "offscreen_addon_tests_pyside6_6_8_3_passed": 969,
+    "static": "Ruff lint and format, addon manifest and layout, documentation links and git diff checks passed.",
+    "native_reproduction": "FreeCAD 26.3 with private staged TechDraw dependencies passed capture and graph capture after recompute.",
+    "live_recovery": "FreeCAD 26.3 with the updated addon in the running session. Exercised Upload All and Check In All generators with scripted review decisions. Archived the unsent root and retained completed uploads. Verified one new native assembly dataset, exact component pins and blob hashes, unchanged frozen drawing properties, drawing pages and BOM rows, completed journal and no active checkouts in the reviewed graph."
+  },
+  "limits": [
+    "The live recovery verified saved properties and normalized restore-time volume and mass rounding before clearing modified flags. This manual check is separate from automated staging recovery.",
+    "Automatic PDFs were disabled for the assembly. Source drawing bindings and unresolved balloons remain for manual review. PDF generation was not tested."
+  ]
+}

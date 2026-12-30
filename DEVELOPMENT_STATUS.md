@@ -43,6 +43,13 @@ to adopt a later revision. See [working files](docs/user/freecad.md) and
 
 ## Latest verification
 
+Workbench **0.39.5** identifies the interrupted assembly command and offers
+a new review for an unsent assembly after component uploads finish. It
+recomputes restored dependencies in private staging. See [recovery guidance](docs/user/freecad.md)
+and [969 addon tests and native recovery](docs/validation/assembly-recovery-2026-12-30.json).
+Review copied drawing bindings separately before enabling automatic PDFs.
+Live documents can still show changes from physical property rounding.
+
 Workbench **0.39.4** verifies native metadata and links after saving restored
 working files. Open repairs clean copies carrying source IDs. A mismatched
 document cannot be checked out under the source identity. Review frozen
