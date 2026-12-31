@@ -1,0 +1,4 @@
+{
+  "product": {"source": "DEMO-A", "item_code": "DEMO-FRAME-A", "uom": "Nos"},
+  "stock": {"source": "demo-shs-40x40x2", "item_code": "DEMO-SHS-40-40-2", "uom": "Meter"}
+}

@@ -4,6 +4,7 @@ from collections import deque
 from datetime import UTC, datetime
 
 from forgepdm.application.change_control import objects, revision
+from forgepdm.application.requirements import report as requirements_report
 from forgepdm.domain.entities import Conflict, Forbidden, NotFound
 
 
@@ -135,6 +136,10 @@ def capture(c, auth, user, order):
             elif r["lifecycle_state"] != "released":
                 raise Conflict("Only released revisions can become obsolete")
         info = dict(revision=r)
+        # Keep previously frozen submissions byte-compatible when no requirements exist.
+        requirements = requirements_report(c, rid, history=True)["requirements"]
+        if requirements:
+            info["requirements"] = requirements
         info["descriptions"] = rows(
             c,
             """SELECT s.id,s.field,v.version,v.text,v.language FROM localized_text_sources s

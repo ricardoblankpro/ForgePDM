@@ -1,15 +1,15 @@
 # Development status
 
-Reviewed **2026-12-30**. Start with the [quick start](README.md) or
+Reviewed **2026-12-31**. Start with the [quick start](README.md) or
 [contributor setup](CONTRIBUTING.md). The [guide index](docs/README.md)
 lists current workflows.
 
 ## Delivery
 
 - Addon: **0.41.0**
-- MCP adapter: **0.2.0**
-- Backend package: **0.12.0**
-- Database schema: **26**
+- MCP adapter: **0.3.0**
+- Backend package: **0.13.0**
+- Database schema: **28**
 
 [Alpha 1](https://github.com/ricardoblankpro/ForgePDM/releases/tag/v0.9.0-alpha.1)
 invites independent testing. The owner approved collecting the separate-workstation

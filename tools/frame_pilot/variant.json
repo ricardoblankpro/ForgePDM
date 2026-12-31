@@ -1,0 +1,9 @@
+{
+  "template": "demo-shs-frame/1",
+  "variant": "DEMO-A",
+  "requirements": {
+    "length": {"value": 2500, "unit": "mm"},
+    "width": {"value": 1200, "unit": "mm"},
+    "height": {"value": 900, "unit": "mm"}
+  }
+}

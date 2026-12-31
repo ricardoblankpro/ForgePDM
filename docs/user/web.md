@@ -77,6 +77,58 @@ successor when viewing the first revision.
   in file contents appears as a removal and an addition. Expand a drawing
   PDF to see its source CAD file.
 
+## Record a numeric requirement
+
+Choose **Requirements** in the item header to review the selected revision.
+A new revision starts with an empty list. Review any requirements that should
+continue to apply and record them again.
+
+1. Check out the Working revision and choose **Add requirement**. Choose a
+   short code such as `BORE`, the quantity, unit and verification method.
+2. Enter at least one limit or nominal value. Use a decimal point. The
+   minimum and maximum include their endpoints. A nominal value alone
+   requires an exact match. Record the source and why the limit matters.
+3. Choose **Save requirement**. Use **Revise** to change a specification.
+   Each new version starts unverified. Expand **Previous versions** to
+   review older limits and their observations.
+4. After a native CAD upload, choose **Verify** for a requirement. Confirm
+   the displayed dataset and file match the evidence. Enter the observed
+   value in the specified unit and identify the supporting record. Choose
+   **Record observation** to compare the value with the limits.
+5. Expand **Evidence and observations** to inspect the original results,
+   exact file IDs and hashes. Choose **Refresh** after an upload. **Stale**
+   means the latest observation refers to an earlier CAD upload.
+
+A pass covers the reported value only. Independently review the geometry,
+inspection record and any relevant BOM changes. The requirements are advisory
+and do not block release. Engineering change review includes the requirement
+history for its scoped revisions.
+
+## Preview ERPNext quantities
+
+Open a **Released** assembly revision and choose **ERPNext preview** in the
+item header. The preview runs entirely in ForgePDM. It requires read access
+to every component. No ERP connection is needed.
+
+1. Enter the ERPNext Item code, source unit, target UoM and conversion factor
+   for the assembly and each distinct component revision. Confirm the units
+   against your records. The source unit describes the stored BOM quantity.
+2. Enter the number of target units in one source unit. For example, enter
+   `0.001` to convert millimetres to metres or `1` for unchanged units. Use
+   a decimal point. Leave unknown values blank to see missing mappings.
+3. Choose **Preview quantities**. Check findings and the amounts for one
+   root assembly. A part used in several places has a row per occurrence.
+   Expand a position to inspect its revision and line IDs. Review nested
+   material consumption separately from subassembly quantities.
+4. Choose **Download JSON** to save the current preview locally, including
+   any findings, exact source IDs, mappings and report tokens. Editing a
+   field clears the result. Run the preview again before downloading.
+
+Closing the dialog discards the entries. Handle downloaded files as
+engineering data. **Ready for review** means the local mapping checks
+passed. Confirm destination codes, conversion factors and manufacturing
+decisions independently. The preview never creates an ERPNext draft.
+
 ## Run release preflight
 
 Choose **Release preflight** on the revision you intend to release. The report
@@ -96,7 +148,9 @@ is advisory. Release still requires the usual permissions and the explicit
 ## Accounts and projects
 
 Use **My checkouts** to review leases and expiry. All users can change their
-password and review activity within their permissions.
+password and review activity within their permissions. In **My account**,
+use [Agent access](../operations/mcp.md#delegate-access) to issue a named,
+short-lived credential or revoke an existing grant.
 
 - **Project viewers** can read. **Editors and owners** can edit under checkout.
   Removing membership or archiving a project preserves its history.

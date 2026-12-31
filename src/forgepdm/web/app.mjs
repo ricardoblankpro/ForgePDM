@@ -209,6 +209,7 @@ function setPage(page) {
   $("#page-crumb").textContent = $("#page-title").textContent = titles[page] || page;
   $("#page-subtitle").textContent = page === "changes" ? "Track requests, review affected revisions and release approved orders." : page === "projects" ? "Explore the projects you have access to." : page === "catalog" ? "Find a component. Follow its history. Understand its place." : "Manage your workspace through controlled, authorized actions.";
   if (managed) management.open(page);
+  else management.reset();
 }
 $("#nav-catalog").addEventListener("click", () => setPage("catalog"));
 $("#nav-projects").addEventListener("click", () => setPage("projects"));

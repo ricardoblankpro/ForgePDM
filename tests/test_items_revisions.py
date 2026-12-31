@@ -39,6 +39,8 @@ def test_migrations_are_repeatable_and_item_creation_is_atomic(backend):
         24,
         25,
         26,
+        27,
+        28,
     ]
 
     first = create_item(backend, kind="part")

@@ -144,3 +144,22 @@ textarea{font:inherit;border:1px solid #d7dfe8;border-radius:6px;padding:11px 12
 .ec [role=alert],.ec-late {color:#a22b13;font-weight:600}
 .ec details {margin:14px 0}
 .ec summary {cursor:pointer;font-weight:600}
+
+.requirement-form, .requirement-form label { display: grid; gap: 8px; min-width: 0; }
+.requirement-form { gap: 16px; max-width: 680px; }
+.requirement-form h3, .requirement-form p, .requirement-card h3, .requirement-card p { margin: 0; }
+.requirement-form button { justify-self: start; }
+.requirement-values { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); gap: 12px; }
+.requirement-form :is(input,select,textarea) { min-width: 0; width: 100%; }
+.requirement-card { border-top: 1px solid var(--line); padding: 16px 0; margin-top: 12px; }
+.requirement-card details { margin-top: 12px; }
+.requirement-card details > div { padding: 10px 0; }
+
+.erp-editor { display: grid; gap: 14px; margin-top: 16px; }
+.erp-editor fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+.erp-editor legend { font-weight: 600; }
+.erp-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(170px,100%),1fr)); gap: 10px; margin-top: 8px; }
+.erp-fields label { display: grid; min-width: 0; gap: 4px; }
+.erp-fields input { width: 100%; min-width: 0; }
+.erp-editor button { justify-self: start; }
+.erp-report .data-table details div { white-space: normal; max-width: 180px; }

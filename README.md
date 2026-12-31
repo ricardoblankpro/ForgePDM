@@ -17,7 +17,11 @@ Use disposable models and a fresh workspace.
 The current `master` branch includes [advanced catalog search](docs/user/web.md#advanced-search-and-classification),
 [assembly Save As](docs/user/save-as.md), [revision comparison](docs/user/web.md#compare-revisions)
 and [release preflight](docs/user/web.md#run-release-preflight). These features
-arrived after Alpha 1. See [current versions](DEVELOPMENT_STATUS.md#delivery)
+arrived after Alpha 1. The workspace also supports [change control](docs/user/changes.md),
+[numeric requirements](docs/user/web.md#record-a-numeric-requirement) and
+[offline ERP mapping](docs/development/erp-preview.md). The [local MCP adapter](docs/operations/mcp.md)
+reads engineering evidence. A separate scoped command prepares change drafts.
+See [current versions](DEVELOPMENT_STATUS.md#delivery)
 and [source setup](CONTRIBUTING.md).
 
 ## Start locally

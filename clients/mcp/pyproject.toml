@@ -4,14 +4,15 @@ build-backend = "hatchling.build"
 
 [project]
 name = "forgepdm-mcp"
-version = "0.2.0"
-description = "Read-only local MCP adapter for ForgePDM"
+version = "0.3.0"
+description = "Read-only local MCP adapter and separate proposal CLI for ForgePDM"
 requires-python = ">=3.11"
 license = "AGPL-3.0-or-later"
 dependencies = ["mcp>=1.23,<2", "httpx>=0.27,<1"]
 
 [project.scripts]
 forgepdm-mcp = "forgepdm_mcp:main"
+forgepdm-propose = "forgepdm_mcp.proposal:main"
 
 [dependency-groups]
 dev = ["pytest>=8,<9", "forgepdm"]

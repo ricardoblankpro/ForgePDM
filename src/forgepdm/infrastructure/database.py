@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from forgepdm.infrastructure import change_schema
+from forgepdm.infrastructure import agent_schema, change_schema, requirement_schema
 
 SCHEMA = """
 PRAGMA foreign_keys = ON;
@@ -508,6 +508,8 @@ CREATE TABLE assembly_copy_operations (
 """,
     ),
     (26, change_schema.SCHEMA),
+    (27, requirement_schema.SCHEMA),
+    (28, agent_schema.SCHEMA),
 )
 
 

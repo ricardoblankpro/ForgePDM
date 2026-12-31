@@ -1,7 +1,9 @@
+import { erpPanel } from "./erp-preview.mjs";
+import { requirementsPanel } from "./requirements.mjs";
 import { renderComparison } from "./comparison.mjs";
 import { renderPreflight } from "./preflight.mjs";
 
-export function reviewActions({ item, revision, revisions }, ui) {
+export function reviewActions({ item, revision, revisions, user }, ui) {
   const { el, button, request, loading, showError, dateLabel } = ui;
   const actions = el("div", { class: "review-actions" });
 
@@ -108,5 +110,13 @@ export function reviewActions({ item, revision, revisions }, ui) {
 
   if (revisions.length > 1) actions.append(button("Compare revisions", compare, { class: "secondary" }));
   actions.append(button("Release preflight", preflight, { class: "secondary" }));
+  actions.append(button("Requirements", () => requirementsPanel(
+    openReport(`Requirements · ${item.number} / ${revision.label}`), revision, user, ui
+  ), { class: "secondary" }));
+  if (item.kind === "assembly" && revision.lifecycle_state === "released") {
+    actions.append(button("ERPNext preview", () => erpPanel(
+      openReport(`ERPNext preview · ${item.number} / ${revision.label}`), revision.id, ui
+    ), { class: "secondary" }));
+  }
   return actions;
 }

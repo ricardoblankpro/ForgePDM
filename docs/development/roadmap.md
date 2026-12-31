@@ -26,12 +26,19 @@ release with production cut-in and stock decisions.
 ## Engineering data access
 
 The [local MCP adapter](../operations/mcp.md) supports revision evidence,
-direct stored BOM and direct where-used queries with the caller’s permissions.
+comparison, advisory checks, BOM reports and change impact with the caller’s
+permissions. Backend 0.13.0 adds [numeric requirements](requirements.md) and
+[scoped access](api.md#delegation-and-evidence). A separate command prepares
+draft changes. Engineers retain review and release authority.
 
 ## Future integration
 
-Explore sending a released ForgePDM BOM to ERPNext for review, with explicit
-mappings for item codes and units of measure.
+Review the [offline mapping preview](erp-preview.md) for a released assembly
+before connecting an ERPNext sandbox. The [frame exercise](frame-pilot.md)
+and [handoff exercise](forgecore-pilot.md) test dimensional checks, review
+and recovery on synthetic inputs. Further work includes managed parameter
+dependencies, validation on representative products and review by engineering
+and manufacturing staff.
 
 See the [user guides](../README.md#user-guides) for available features and
 [development status](../../DEVELOPMENT_STATUS.md) for versions and known limits.

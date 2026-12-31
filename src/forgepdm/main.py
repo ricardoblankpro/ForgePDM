@@ -8,10 +8,12 @@ from fastapi.staticfiles import StaticFiles
 
 from forgepdm import __version__
 from forgepdm.api.v1 import (
+    agents,
     changes,
     comparison,
     descriptions,
     drawings,
+    erp_preview,
     frames,
     localization,
     management,
@@ -21,6 +23,7 @@ from forgepdm.api.v1 import (
     physical_materials,
     preflight,
     reference_mass,
+    requirements,
     routes,
     save_as,
     thumbnails,
@@ -84,6 +87,9 @@ def create_app(database_path: str | Path | None = None) -> FastAPI:
     app.state.file_storage = storage
     app.state.thumbnail_service = ThumbnailService(database, storage, authorization)
     app.include_router(routes.router)
+    app.include_router(requirements.router)
+    app.include_router(agents.router)
+    app.include_router(erp_preview.router)
     app.include_router(changes.router)
     app.include_router(save_as.router)
     app.include_router(comparison.router)

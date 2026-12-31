@@ -22,6 +22,32 @@ The [read-only MCP adapter](../operations/mcp.md) uses GET on `/items`,
 direct stored BOM parents visible to the caller across all component revisions.
 See [ADR-044](../decisions/ADR-044-read-only-mcp.md).
 
+## Delegation and evidence
+
+`GET /revisions/{revision_id}/evidence?require_pdf=false` reads revision metadata,
+engineering properties, latest native CAD, documents with source pins, direct
+BOM lines and BOM token, automatic BOM state, latest requirements with observations
+and release preflight in one transaction. The caller needs read access to the
+revision and supporting dependencies. Unavailable evidence returns 404.
+Missing CAD or PDFs can instead appear as advisory findings. This is an
+observation of the stored structure at read time, without geometric analysis.
+The content token excludes `observed_at`. Retain both with the source IDs.
+Other reads, including impact, may observe later changes.
+
+Interactive sessions can use `POST /agent-credentials` with
+`{"name":"Review","scope":"read","minutes":30}`. The response includes the
+one-time secret, ID and expiry. List your grants with `GET /agent-credentials`
+and revoke one with `DELETE /agent-credentials/{id}`. Delegated tokens can
+read only the fixed MCP routes. Scope `draft` also permits
+`POST /agent-proposals` with the [proposal payload](../operations/mcp.md#prepare-a-draft-outside-mcp).
+The original credential and operation ID identify retries. A changed payload
+or a new operation with stale evidence returns 409. Replays return the
+accessible record in its current state. Disposition, submission, release,
+CAD editing and credential issuance remain outside both delegated scopes.
+
+See [numeric requirements and exact verification](requirements.md) and the
+[offline ERP mapping preview](erp-preview.md) for separate interactive operations.
+
 ## Advanced catalog search and classification
 
 `GET /items` combines `q`, `project_id` and `number_series` with optional filters.

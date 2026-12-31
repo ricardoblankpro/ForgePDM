@@ -28,7 +28,9 @@
 ## Operations and development
 
 - [Server setup, configuration, upgrades, backup and recovery](operations/server.md)
-- [Read-only MCP setup and tool reference](operations/mcp.md)
+- [Read-only MCP setup and supervised draft proposals](operations/mcp.md)
+- [Numeric requirements](development/requirements.md) and [ERPNext mapping preview](development/erp-preview.md)
+- [Offline frame variants](development/frame-pilot.md) and [inspection handoff](development/forgecore-pilot.md)
 - [Scheduled backups and isolated restore verification](operations/backups.md)
 - [Contributing](../CONTRIBUTING.md) and [test tiers](development/testing.md)
 - [Architecture](development/architecture.md), [domain model](development/domain-model.md) and [API contracts](development/api.md)

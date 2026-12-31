@@ -117,6 +117,47 @@ export function managementUI(ctx) {
         await request("/auth/password",{method:"POST",body:{current_password:data.current_password,new_password:data.new_password}});
         resetSession("Password changed. Sign in with your new password.");
       }));
+    if (!state.user.must_change_password) agentAccess();
+  }
+  function agentAccess() {
+    const list = el("div", {});
+    const result = el("div", {role:"status"});
+    const turn = version;
+    let generation = 0;
+    async function refresh() {
+      const current = ++generation;
+      try {
+        const {items} = await request("/agent-credentials");
+        if (turn !== version || current !== generation) return;
+        const active = items.filter(row => !row.revoked_at && Date.parse(row.expires_at) > Date.now());
+        list.replaceChildren(active.length ? dataTable(["Agent","Scope","Expires","Action"],
+          active.map(row => [row.name,row.scope,dateLabel(row.expires_at),button("Revoke", async () => {
+            try {
+              await request("/agent-credentials/"+row.id,{method:"DELETE"});
+              if (turn !== version) return;
+              if (result.dataset.key === row.id) result.replaceChildren();
+              await refresh();
+            } catch (error) { if (turn === version) toast(error.message); }
+          },{class:"text-button"})]),"","Active credentials") : el("p",{class:"muted"},"No active agent credentials."));
+      } catch (error) { if (turn === version) list.replaceChildren(el("p",{role:"alert"},error.message)); }
+    }
+    const duration = field("minutes","Duration in minutes","30","number");
+    Object.assign(duration.querySelector("input"),{min:1,max:480,required:true});
+    panel.append(el("h2",{},"Agent access"),
+      el("p",{class:"muted"},"An agent can read engineering data you can access. Draft access also allows new change drafts in your name. Signing out ends access issued in this session."),
+      form([field("name","Agent name"),field("scope","Access","read","text",
+        [["read","Read only"],["draft","Read and create ECR or ECO drafts"]]),duration],"Issue credential",async data=>{
+        const grant = await request("/agent-credentials",{method:"POST",body:{...data,minutes:Number(data.minutes)}});
+        if (turn !== version) return;
+        const secret = el("input",{readonly:true,autocomplete:"off","aria-label":"One-time credential"});
+        secret.value = grant.token;
+        result.dataset.key = grant.id;
+        result.replaceChildren(el("p",{},"Copy this credential now. Keep it out of prompts, logs and project files."),
+          secret,button("Dismiss",()=>result.replaceChildren(),{class:"secondary"}));
+        secret.select();
+        await refresh();
+      }),result,list);
+    refresh();
   }
   async function activity(turn) {
     const filters=form([field("q","Search action, item or username"),field("project_id","Project","","text",[["","All accessible projects"],...state.projects.map(p=>[p.id,`${p.project_number} · ${p.name}`])]),field("action","Exact action (optional)"),field("actor_id","User","","text",[["","All accessible users"]]),field("start","From","","date"),field("end","Through","","date")],"Filter",data=>load(data,0));

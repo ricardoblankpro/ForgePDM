@@ -70,3 +70,5 @@ as a current release gate without checking the current handoff.
 - [ADR-044 — Read-only local MCP adapter](ADR-044-read-only-mcp.md)
 
 - [ADR-045 — Engineering change control](ADR-045-engineering-changes.md)
+
+- [ADR-046 — Scoped engineering access and change drafts](ADR-046-delegated-engineering.md)

@@ -77,83 +77,86 @@ def evaluate(manifests: ManifestService, user: User, revision_id: str, require_p
     """Check the latest native publication and direct BOM in one read snapshot."""
     with manifests.database.connection() as connection:
         connection.execute("BEGIN")
-        access = manifests.authorization.require_read_revision
-        access(user, revision_id, connection)
-        revision = connection.execute(
-            "SELECT r.id AS revision_id,r.label AS revision_label,r.lifecycle_state,"
-            "i.number AS item_number,i.number_series FROM item_revisions r "
-            "JOIN items i ON i.id=r.item_id WHERE r.id=?",
-            (revision_id,),
-        ).fetchone()
-        findings = list(_lifecycle(connection, revision))
-        source = native_baseline.latest(connection, revision_id)
-        covered = None
-        if source:
-            if not connection.execute(
-                "SELECT 1 FROM dataset_manifests WHERE dataset_id=?", (source["dataset_id"],)
-            ).fetchone():
+        return evaluate_in(connection, manifests, user, revision_id, require_pdf)
+
+
+def evaluate_in(connection, manifests, user, revision_id, require_pdf):
+    """Evaluate against the caller's existing database snapshot."""
+    access = manifests.authorization.require_read_revision
+    access(user, revision_id, connection)
+    revision = connection.execute(
+        "SELECT r.id AS revision_id,r.label AS revision_label,r.lifecycle_state,"
+        "i.number AS item_number,i.number_series FROM item_revisions r "
+        "JOIN items i ON i.id=r.item_id WHERE r.id=?",
+        (revision_id,),
+    ).fetchone()
+    findings = list(_lifecycle(connection, revision))
+    source = native_baseline.latest(connection, revision_id)
+    covered = None
+    if source:
+        if not connection.execute(
+            "SELECT 1 FROM dataset_manifests WHERE dataset_id=?", (source["dataset_id"],)
+        ).fetchone():
+            findings.append(
+                _finding(
+                    "missing_manifest",
+                    "CAD",
+                    "The upload has no dependency manifest. Republish CAD to verify component pins.",
+                )
+            )
+        else:
+            manifest = manifests._read(connection, user, source["dataset_id"])
+            if manifest["source_file_id"] != source["file_id"]:
                 findings.append(
                     _finding(
-                        "missing_manifest",
+                        "source_mismatch",
                         "CAD",
-                        "The upload has no dependency manifest. Republish CAD to verify component pins.",
+                        "The dependency manifest identifies a different source file.",
                     )
                 )
             else:
-                manifest = manifests._read(connection, user, source["dataset_id"])
-                if manifest["source_file_id"] != source["file_id"]:
-                    findings.append(
-                        _finding(
-                            "source_mismatch",
-                            "CAD",
-                            "The dependency manifest identifies a different source file.",
-                        )
-                    )
-                else:
-                    covered = _component_pins(connection, manifest, findings)
-        elif revision["number_series"] in ("A", "P") or require_pdf:
-            findings.append(
-                _finding("missing_cad", "CAD", "No native upload is available to check.")
-            )
+                covered = _component_pins(connection, manifest, findings)
+    elif revision["number_series"] in ("A", "P") or require_pdf:
+        findings.append(_finding("missing_cad", "CAD", "No native upload is available to check."))
 
-        lines = connection.execute(
-            "SELECT b.position,r.id,r.lifecycle_state,i.number,r.label FROM bom_lines b "
-            "JOIN item_revisions r ON r.id=b.component_revision_id JOIN items i ON i.id=r.item_id "
-            "WHERE b.parent_revision_id=? ORDER BY b.position",
-            (revision_id,),
-        )
-        for line in lines:
-            access(user, line["id"], connection)
-            label = f"Position {line['position']} · {line['number']}-{line['label']}"
-            if line["lifecycle_state"] != "released":
-                findings.append(
-                    _finding("unreleased_component", "BOM", f"{label} must be released first.")
-                )
-            if covered is not None and line["id"] not in covered:
-                findings.append(
-                    _finding(
-                        "missing_pin",
-                        "BOM",
-                        f"{label} has no matching CAD component pin. Review this line.",
-                    )
-                )
-        policy = automatic_bom.read(connection, revision_id)
-        if policy["enabled"] and (policy["result"] or {}).get("status") == "needs_review":
+    lines = connection.execute(
+        "SELECT b.position,r.id,r.lifecycle_state,i.number,r.label FROM bom_lines b "
+        "JOIN item_revisions r ON r.id=b.component_revision_id JOIN items i ON i.id=r.item_id "
+        "WHERE b.parent_revision_id=? ORDER BY b.position",
+        (revision_id,),
+    )
+    for line in lines:
+        access(user, line["id"], connection)
+        label = f"Position {line['position']} · {line['number']}-{line['label']}"
+        if line["lifecycle_state"] != "released":
+            findings.append(
+                _finding("unreleased_component", "BOM", f"{label} must be released first.")
+            )
+        if covered is not None and line["id"] not in covered:
             findings.append(
                 _finding(
-                    "bom_needs_review",
+                    "missing_pin",
                     "BOM",
-                    "Open BOM / Mass in FreeCAD and review the automatic BOM.",
+                    f"{label} has no matching CAD component pin. Review this line.",
                 )
             )
-        if require_pdf:
-            issue = _required_pdf(connection, revision_id, source or {})
-            if issue:
-                findings.append(issue)
-        return {
-            **dict(revision),
-            "source": source,
-            "require_pdf": require_pdf,
-            "passed": not findings,
-            "findings": findings,
-        }
+    policy = automatic_bom.read(connection, revision_id)
+    if policy["enabled"] and (policy["result"] or {}).get("status") == "needs_review":
+        findings.append(
+            _finding(
+                "bom_needs_review",
+                "BOM",
+                "Open BOM / Mass in FreeCAD and review the automatic BOM.",
+            )
+        )
+    if require_pdf:
+        issue = _required_pdf(connection, revision_id, source or {})
+        if issue:
+            findings.append(issue)
+    return {
+        **dict(revision),
+        "source": source,
+        "require_pdf": require_pdf,
+        "passed": not findings,
+        "findings": findings,
+    }

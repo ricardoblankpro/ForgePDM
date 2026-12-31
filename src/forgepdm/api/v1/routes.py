@@ -24,7 +24,7 @@ from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
-from forgepdm.application import automatic_bom
+from forgepdm.application import automatic_bom, delegation
 from forgepdm.application.auth import AuthenticationError, AuthService
 from forgepdm.application.authorization import AuthorizationService
 from forgepdm.application.bom import BOMService
@@ -188,6 +188,12 @@ def current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
     try:
+        if credentials.credentials.startswith(delegation.PREFIX):
+            route = request.scope["route"].path
+            if request.method != "GET" or route.removeprefix("/api/v1") not in delegation.READS:
+                raise HTTPException(403, "Operation outside agent scope")
+            with auth_service.database.connection() as c:
+                return delegation.authenticate(c, credentials.credentials)[0]
         user = auth_service.authenticate(credentials.credentials)
         if user.must_change_password and request.url.path not in {
             "/api/v1/auth/me",
