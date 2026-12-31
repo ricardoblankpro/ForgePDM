@@ -5,6 +5,28 @@ and applicable `AGENTS.md`. See the [ForgePDM roadmap](docs/development/roadmap.
 for proposed features and check the [issue tracker](https://github.com/ricardoblankpro/ForgePDM/issues)
 for existing work.
 
+## Pick a contribution
+
+Start with a [good first issue](https://github.com/ricardoblankpro/ForgePDM/labels/good%20first%20issue)
+or [work that needs help](https://github.com/ricardoblankpro/ForgePDM/labels/help%20wanted).
+Comment with the outcome you want to test and check for an existing pull
+request. A small reproduction, an independent installation report or a
+clearer guide can be a complete contribution.
+
+| If you work with | Try this | Where to start |
+|---|---|---|
+| FreeCAD | Reopen a released assembly in a fresh workspace and check its component revisions | [Workbench](clients/freecad) and [walkthrough](docs/development/prerelease-rehearsal.md) |
+| Manufacturing | Check a synthetic cut list against member quantities and units | [Frame exercise](docs/development/frame-pilot.md) |
+| Python | Reproduce a revision or access rule against disposable data | [Application services](src/forgepdm/application) and [testing](docs/development/testing.md) |
+| Web interfaces | Test keyboard navigation through a revision comparison | [Web client](src/forgepdm/web) and [web tests](tests/web) |
+| AI assistants | Check an answer for exact revision IDs, line IDs and missing evidence | [MCP adapter](clients/mcp) and [contract tests](tests/mcp_contract.py) |
+
+Discuss major architecture, lifecycle, permissions or compatibility changes
+in an issue before implementation. Describe a real workflow with invented
+data, the rule you want to change, alternatives and how to prove it works.
+For sensitive security reports, contact the [maintainer](LICENSING.md)
+privately. Keep secrets and private files out of reports.
+
 ## Set up
 
 Run these commands from the repository root with Python 3.11+ and uv.
@@ -15,23 +37,23 @@ uv sync --group dev --locked
 uv sync --project clients/freecad --extra dev --locked
 ```
 
-The backend and addon have independent Python environments/lockfiles. Do not
-install backend dependencies or another Qt binding inside FreeCAD. Start a local
-server using [operations](docs/operations/server.md); use disposable data for
+The backend, addon and MCP adapter have independent environments and lockfiles.
+Keep backend dependencies and additional Qt bindings out of FreeCAD.
+Start a local server using [operations](docs/operations/server.md). Use disposable data for
 mutation tests. Keep engineering data, credentials and generated archives out of Git.
 
 ## Boundaries and compatibility
 
 Backend application services own authorization, transactions, revision/lifecycle
-and storage rules. FreeCAD is an HTTP client; its runtime cannot import backend
+and storage rules. FreeCAD is an HTTP client. Its runtime cannot import backend
 business logic or access the database/blob store. Keep CAD/widget operations on
 the GUI thread and HTTP/transfer work on workers. Preserve command IDs, native
 metadata, exact revision/dataset/file pins and durable operation recovery.
 
 An old API, workspace record, migration or test is not automatically obsolete.
 Document compatibility changes and prove existing data can still be read/upgraded.
-The duplicated standard-part contract is deliberate: a parity test keeps the
-independent client and server copies identical. Keep schema provenance and
+A parity test keeps the deliberately separate standard-part contracts in the
+client and server identical. Keep schema provenance and
 supplier/fastener research sources when reorganizing files.
 
 ## Verify
@@ -49,12 +71,31 @@ uv run --project clients/freecad --extra dev --locked ruff format --check client
 uv run --project clients/freecad --extra dev --locked python clients/freecad/tools/addon.py check
 uv run --project clients/freecad --extra dev --locked python clients/freecad/tools/addon.py build
 uv run --group dev --locked python tools/check_docs.py
+uv run --group dev --locked ruff check clients/mcp tests/mcp_contract.py
+uv run --group dev --locked ruff format --check clients/mcp tests/mcp_contract.py
+uv build clients/mcp --out-dir dist/mcp
+uv run --project clients/mcp --locked pytest tests/mcp_contract.py -q
 ```
 
 CI also runs selected [Qt tests](docs/development/testing.md#optional-qt)
 in an isolated environment. Base pytest skips Qt modules when PySide6 is
 absent. Report these skips and any [native FreeCAD checks](docs/development/testing.md#native-acceptance)
 separately.
+
+## Review and release
+
+1. Fork the repository, branch from current `master` and keep the change scoped
+   to one reviewable outcome. Open a draft PR for early design feedback.
+2. Link the issue and show how a reviewer can reproduce the result. Name the
+   affected areas from the [module ownership table](docs/development/architecture.md#owning-modules).
+   For a change spanning clients and the API, describe both sides of the contract.
+3. Contributors can review changes, rerun the example or flag a compatibility
+   risk. Maintainers review the affected modules, resolve design questions
+   and decide merges. Address failing checks and explain any untested paths.
+4. Maintainers group accepted changes into alpha candidates. Each candidate
+   goes through [artifact and installation checks](docs/development/releasing.md)
+   before publication. The [roadmap](docs/development/roadmap.md) tracks
+   what needs verification for the next candidate.
 
 ## Documentation and review
 
