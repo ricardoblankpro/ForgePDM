@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Engineering assistance
+
+- [Evidence, scoped drafts, requirements, frame variants and offline handoff](engineering-assistance-2026-12-31.json)
+
 ## Engineering changes
 
 - [Workflow, atomic release, clients and upgrade](engineering-changes-2026-12-30.json)

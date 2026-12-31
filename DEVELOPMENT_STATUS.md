@@ -44,6 +44,24 @@ to adopt a later revision. See [working files](docs/user/freecad.md) and
 
 ## Latest verification
 
+Backend 0.13.0 adds [requirements and verification](docs/development/requirements.md),
+[revision evidence and scoped grants](docs/development/api.md#delegation-and-evidence)
+and [offline ERPNext mapping](docs/development/erp-preview.md). The
+[adapter](docs/operations/mcp.md) offers 19 read tools. A separate command
+can create a draft ECR or ECO. Delegations inherit the issuing account's
+project visibility. Review [ADR-046](docs/decisions/ADR-046-delegated-engineering.md)
+before expanding this boundary. New revisions start without requirements.
+Observations and preflight remain advisory.
+
+[Validation](docs/validation/engineering-assistance-2026-12-31.json) covers
+730 passing backend and pilot tests, MCP source and installation checks,
+one assistant exercise, browser workflows, native FreeCAD and migration.
+Start a fresh MCP client process to load the new tool list. The
+[frame exercise](docs/development/frame-pilot.md) and [handoff](docs/development/forgecore-pilot.md)
+use a synthetic family and unsigned local reviews. Next verify independent
+parameter references, physical inspection with an engineering and shop
+reviewer, and authorized receipt recovery against an ERP sandbox.
+
 [Engineering changes](docs/user/changes.md) adds optional project control,
 requests, orders, independent approval, impact and atomic release with ECN.
 The [decision](docs/decisions/ADR-045-engineering-changes.md) describes
@@ -59,13 +77,6 @@ and exposes assembly-wide actions without changing the primary commands.
 Recent tree status supplies read-only and recovery hints. Existing command IDs
 and publication rules remain intact. [974 addon tests, native checks and installation](docs/validation/toolbar-2026-12-30.json)
 cover the toolbar and active managed tree targets. Native dispatch used a recorder.
-
-[MCP adapter 0.1.0](docs/operations/mcp.md) runs as an independent local
-stdio process. Search, revision history, file evidence, direct stored BOM
-and direct where-used use authenticated GET requests. Source and installed
-wheel passed the [two-profile contract](docs/validation/read-only-mcp-2026-12-30.json).
-Each user must sign in separately. Version 0.2.0 adds five read-only tools
-for engineering changes, including order impact.
 
 Workbench **0.39.5** identifies the interrupted assembly command and offers
 a new review for an unsent assembly after component uploads finish. It

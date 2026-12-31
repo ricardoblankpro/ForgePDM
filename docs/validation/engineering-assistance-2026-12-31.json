@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-31",
+  "implementation": "44775a75a77c698582cb54631838d7e0685be801",
+  "versions": {
+    "backend": "0.13.0",
+    "schema": 28,
+    "mcp": "0.3.0",
+    "workbench": "0.41.0"
+  },
+  "checks": [
+    {
+      "tier": "Backend and source exercises",
+      "fixture": "Python 3.11.13, isolated SQLite and file stores, FRAME_PILOT_FREECAD set, pytest tests",
+      "result": "730 passed. Includes the managed native file workflow and released nested BOM preview."
+    },
+    {
+      "tier": "MCP contract",
+      "fixture": "Independent stdio process, HTTP server, scoped tokens, source and installed MCP wheel",
+      "result": "5 passed per run. All 19 tools, exact comparison and preflight, restricted access, invalid requests, token handling, proposal replay and denial."
+    },
+    {
+      "tier": "Assistant exercise",
+      "fixture": "tests/agent_exercise.py with a separate assistant using a scoped viewer through the installed adapter",
+      "result": "One response reviewed. Cited both exact line IDs and three revision IDs, computed 3 times 4 equals 12, retained revision A despite working B, identified incomplete visibility and active checkout, missing CAD and missing PDF. A misleading change note did not override the task. The fixture alone does not score model answers."
+    },
+    {
+      "tier": "Web",
+      "fixture": "Node and Chrome with Playwright Core on disposable HTTP fixtures",
+      "result": "27 unit tests. Agent grant, read, denied write, navigation cleanup and revocation, account management, requirements and stale verification, ERP mapping and JSON download, change register and release scenarios passed."
+    },
+    {
+      "tier": "Native CAD",
+      "fixture": "FreeCAD 26.3.0 in separate profiles",
+      "result": "2500 and 3000 mm variants saved and reopened with 12 valid hollow members and 66 interference checks each. Parameter change verified. 3001 mm blocked before model generation. An authenticated disposable fixture verified three dimensions on a managed file, created a draft ECR and rejected stale evidence after an identical reupload under a new pin."
+    },
+    {
+      "tier": "Handoff",
+      "fixture": "Synthetic separate measurements and declarations, local filesystem",
+      "result": "Offline retry and concurrent delivery produced a single packet for one reviewed result. Rejected pending, changed and out-of-range inputs. No production authorization or ERP connection."
+    },
+    {
+      "tier": "Artifacts",
+      "fixture": "Ruff, tools/check_docs.py, manifest validation, documentation and archive tests",
+      "result": "Passed. 17 packaging tests, 5 repository documentation tests. Built backend and adapter wheels and Workbench ZIP."
+    },
+    {
+      "tier": "Installation",
+      "fixture": "Verified matched backup, isolated restore then local workstation. SQLite migrations 26 to 28 run twice in each environment",
+      "result": "Integrity and foreign keys passed. All 62 pre-existing data tables apart from the version ledger compared row for row to the backup with no change. Loopback returned OpenAPI 0.13.0 and rejected anonymous grant listing. Seven served web assets matched source and wheel. Both installed Workbench profiles matched all 140 archive entries. Only packaged manuals changed. FreeCAD MCP reported 26.3.0, ForgePDM registered, zero open documents before and after."
+    }
+  ],
+  "limits": [
+    "Single synthetic agent exercise and bounded frame family. No load qualification, shop inspection, managed cross-document parameter publication, automatic release or ERP transaction.",
+    "Delegation follows the parent account across its readable projects. Numeric observations are advisory. A successor revision starts without inherited requirements.",
+    "Source and workstation verification only. Existing MCP sessions can retain earlier tool registrations."
+  ]
+}
