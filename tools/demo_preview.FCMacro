@@ -1,0 +1,42 @@
+"""Generate GLB previews from the packaged synthetic native files in an isolated profile."""
+import json
+import os
+import traceback
+from pathlib import Path
+
+import FreeCAD as App
+import freecad
+
+root = Path(os.environ["DEMO_ROOT"])
+freecad.__path__.extend(
+    [str(root / "clients/freecad/freecad"), str(Path(os.environ["FRAMEFORGE_MOD"]) / "freecad")]
+)
+from freecad.forgepdm.model_preview import encode
+
+
+def generate(folder, letter):
+    frame = json.loads((folder / f"{letter}.json").read_text())
+    doc = App.openDocument(str(folder / f"{letter}.FCStd"))
+    rows = []
+    for member in frame["members"]:
+        for occ in member["occurrences"]:
+            name = occ["object_name"]
+            obj = doc.getObject(name)
+            vertices, faces = obj.Shape.tessellate(0.1)
+            rows.append((
+                dict(path=name, label=name, revision_id=None),
+                [tuple(point) for point in vertices],
+                faces,
+                tuple(obj.ViewObject.ShapeColor),
+            ))
+    assert len(rows) == 12
+    raw, _ = encode(rows)
+    (folder / f"{letter}.glb").write_bytes(raw)
+
+
+try:
+    generate(Path(os.environ["DEMO_ASSETS"]), os.environ["DEMO_REVISION"])
+except BaseException:
+    (Path.home() / "error").write_text(traceback.format_exc())
+    os._exit(1)
+os._exit(0)
