@@ -418,7 +418,7 @@ wheels = [
 
 [[package]]
 name = "forgepdm"
-version = "0.13.0"
+version = "0.13.1"
 source = { editable = "../../" }
 dependencies = [
     { name = "fastapi" },

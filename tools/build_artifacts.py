@@ -1,4 +1,4 @@
-"""Build reviewable backend/addon artifacts and SHA-256 checksums; never publish."""
+"""Build reviewable backend, Workbench and MCP artifacts and SHA-256 checksums; never publish."""
 
 import argparse
 import hashlib
@@ -43,7 +43,12 @@ def build(output):
     if destination != archive.resolve():
         shutil.copyfile(archive, destination)
     subprocess.run(["uv", "build", "--out-dir", str(output)], cwd=ROOT, check=True)
+    mcp = ROOT / "clients/mcp"
+    mcp_version = tomllib.loads((mcp / "pyproject.toml").read_text())["project"]["version"]
+    subprocess.run(["uv", "build", str(mcp), "--out-dir", str(output)], cwd=ROOT, check=True)
     files = [
+        output / f"forgepdm_mcp-{mcp_version}-py3-none-any.whl",
+        output / f"forgepdm_mcp-{mcp_version}.tar.gz",
         destination,
         output / f"forgepdm-{backend_version}-py3-none-any.whl",
         output / f"forgepdm-{backend_version}.tar.gz",

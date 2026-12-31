@@ -1,7 +1,7 @@
 # Read ForgePDM through MCP
 
 The ForgePDM Model Context Protocol (MCP) adapter gives a local assistant
-19 read-only tools. Version 0.3.0 uses backend 0.13.0 for revision evidence,
+19 read-only tools. Version 0.3.0 uses backend 0.13.x for revision evidence,
 requirements, BOM and mass reports, and engineering change analysis. It works
 without opening FreeCAD. No tool can check out, publish, download files or
 change engineering records.

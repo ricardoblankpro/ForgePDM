@@ -88,7 +88,7 @@ fixture reports and logs.
 
 ## Back up and upgrade
 
-Backend 0.13.0 applies schema 28. Existing projects start in Standard mode.
+Backend 0.13.x applies schema 28. Existing projects start in Standard mode.
 Install Workbench 0.41.0 before enabling [Controlled projects](../user/changes.md).
 The backend dependency lock includes the PDF renderer for notices.
 

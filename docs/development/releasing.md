@@ -13,14 +13,24 @@ uv run --group dev --locked python tools/build_artifacts.py
 (cd dist/release && sha256sum --check SHA256SUMS)
 ```
 
-The builder writes a backend wheel, source archive, Workbench ZIP and
-`SHA256SUMS` to `dist/release`. Check all three hashes. The ZIP contains
+The builder writes wheels and source archives for the backend and optional MCP
+adapter, the Workbench ZIP and `SHA256SUMS` to `dist/release`. Check all five hashes. The ZIP contains
 the client, metadata and offline guides generated from `docs/user` and
 `docs/operations`. Inspect the extracted layout and test a fresh profile.
 
 The manual [artifact workflow](../../.github/workflows/artifacts.yml) runs
 tests and attaches these files to its run. Publishing a release is a separate
 step. Version the backend, addon and schema independently.
+
+## Alpha 2 candidate
+
+Use a clean output directory for each candidate. Check the exact commit in CI,
+verify checksums and install the backend wheel into a fresh Python environment.
+Follow the [demo guide](demo.md) from outside the checkout. Verify the two
+released frames, their interactive previews, the BOM difference, PDFs and
+draft request. Keep the [independent native installation](prerelease-rehearsal.md)
+as a separate check with matching candidate filenames. Retain the Alpha 1
+walkthrough for testers using that tag.
 
 ## First public prerelease
 

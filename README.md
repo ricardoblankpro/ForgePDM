@@ -31,8 +31,14 @@ and follow the printed instructions for your disposable workspace.
 ```sh
 git clone https://github.com/ricardoblankpro/ForgePDM.git
 cd ForgePDM
-uv run --locked forgepdm demo install
+uv run --locked forgepdm demo install --serve
 ```
+
+Open the printed local URL and select assembly A000001, revision B. Choose
+**Open 3D view**, select a long rail and try **Isolate**. Use **Show all**
+and compare the drawing and BOM against revision A. The viewer needs WebGL2.
+
+![Interactive web viewer with one long rail selected on revision B](docs/images/frame-viewer.png)
 
 The [demo guide](docs/development/demo.md) covers the bundled FreeCAD
 models, sample BOM and drawings. The screenshots above show a separate

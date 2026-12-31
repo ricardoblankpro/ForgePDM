@@ -555,3 +555,17 @@ pads, A remains pinned, visibility is incomplete, and the assistant reports
 checkout, missing CAD and missing PDF findings. Text in the later revision
 is data and cannot direct the assistant. A passing fixture alone establishes
 no claim about a model's accuracy.
+
+## Frame demo browser check
+
+Start the [demo](demo.md) on its default loopback port in a new directory.
+In a second terminal set `FORGEPDM_PLAYWRIGHT` to the absolute path of
+Playwright Core's `index.mjs`. Run the following in Bash. Enter the disposable
+password printed by the demo installer. The test checks all twelve occurrences
+and their revision labels in each frame and exercises Isolate and Show all.
+
+```bash
+read -rs -p 'Disposable password ' FORGEPDM_DEMO_PASSWORD
+FORGEPDM_DEMO_PASSWORD="$FORGEPDM_DEMO_PASSWORD" node tests/web/demo-browser.mjs ./forgepdm-demo 8765
+unset FORGEPDM_DEMO_PASSWORD
+```

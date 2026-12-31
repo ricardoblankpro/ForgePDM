@@ -3,6 +3,7 @@
 | Start here if you… | Follow these steps |
 |---|---|
 | Have a server account | [Connect FreeCAD](user/install.md#connect) → [Publish a part](user/freecad.md#create-edit-and-publish-cad) |
+| Want to inspect two released frames | [Install the synthetic demo](development/demo.md) |
 | Need a local installation | [Start the server](operations/server.md) → [Install the Workbench](user/install.md) |
 | Have the prerelease wheel and ZIP | [Run the sample assembly walkthrough](development/prerelease-rehearsal.md) |
 | Want to contribute | [Set up development tools](../CONTRIBUTING.md) → [Check the handoff](../DEVELOPMENT_STATUS.md) |

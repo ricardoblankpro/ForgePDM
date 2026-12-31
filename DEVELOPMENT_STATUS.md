@@ -8,7 +8,7 @@ lists current workflows.
 
 - Addon: **0.41.0**
 - MCP adapter: **0.3.0**
-- Backend package: **0.13.0**
+- Backend package: **0.13.1**
 - Database schema: **28**
 
 [Alpha 1](https://github.com/ricardoblankpro/ForgePDM/releases/tag/v0.9.0-alpha.1)
