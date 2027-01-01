@@ -5,6 +5,10 @@ They do not certify later behavior or untested platforms. Keep original files,
 including reports reused as regressions, and never add credentials/private CAD.
 See [test tiers](../development/testing.md) and [current handoff](../../DEVELOPMENT_STATUS.md).
 
+## Alpha 2 preparation
+
+- [Packaged frame demo and browser checks](alpha-2-demo-2026-12-31.md)
+
 ## Engineering assistance
 
 - [Evidence, scoped drafts, requirements, frame variants and offline handoff](engineering-assistance-2026-12-31.json)

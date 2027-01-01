@@ -44,6 +44,14 @@ to adopt a later revision. See [working files](docs/user/freecad.md) and
 
 ## Latest verification
 
+Backend 0.13.1 includes a [disposable managed frame demo](docs/development/demo.md).
+Run `uv run --locked forgepdm demo install --serve` with a new workspace.
+See the [Alpha 2 preparation report](docs/validation/alpha-2-demo-2026-12-31.md)
+and [community checks](docs/development/community-invitation.md). Alpha 2
+is a candidate. Independent workstation installation and shop review remain open.
+The demo uses previously measured synthetic geometry. ERP previews stay offline.
+
+
 Backend 0.13.0 adds [requirements and verification](docs/development/requirements.md),
 [revision evidence and scoped grants](docs/development/api.md#delegation-and-evidence)
 and [offline ERPNext mapping](docs/development/erp-preview.md). The

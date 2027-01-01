@@ -105,7 +105,7 @@ flowchart LR
 
 ## Join the project
 
-FreeCAD users, shop reviewers and developers can help by testing one
+[FreeCAD users, shop reviewers and developers](docs/development/community-invitation.md) can help by testing one
 workflow, checking a cut list or evaluating an assistant's answer.
 [Find a first issue](https://github.com/ricardoblankpro/ForgePDM/labels/good%20first%20issue)
 or [propose a contribution](CONTRIBUTING.md).
