@@ -1,0 +1,313 @@
+"""Regenerate synthetic fixtures in an isolated FreeCAD process, see demo.md."""
+# ruff: noqa: E402 -- the isolated process must register both workbenches before import.
+
+import itertools
+import json
+import os
+import traceback
+from pathlib import Path
+from uuid import NAMESPACE_URL, uuid5
+
+import FreeCAD as App
+import freecad
+import FreeCADGui as Gui
+
+base = Path(os.environ["HOME"])
+root = Path(os.environ["DEMO_ROOT"])
+freecad.__path__.extend(
+    [str(root / "clients/freecad/freecad"), str(Path(os.environ["FRAMEFORGE_MOD"]) / "freecad")]
+)
+import TechDrawGui
+from freecad.forgepdm import cad, frame_grouping
+from freecad.forgepdm import commands as c
+from freecad.forgepdm import frameforge as ff
+from freecad.frameforge import profile
+
+s = dict(number="A000001")
+
+
+def fixture_id(name):
+    return str(uuid5(NAMESPACE_URL, "forgepdm/demo/" + name))
+
+
+def generate(label, L):
+    d = App.newDocument("DemoFrame")
+    doc = d
+    W, H = 1200, 900
+    group = d.addObject("Assembly::AssemblyObject", "Assembly")
+    c._set_metadata(
+        d,
+        ItemId="DEMO_ITEM_ID",
+        RevisionId="DEMO_REVISION_ID",
+        ItemNumber=s["number"],
+        RevisionLabel=label,
+    )
+    master = d.addObject("App::VarSet", "Master")
+    master.Label = "MASTER | Envelope (mm)"
+    for key, value in [("OverallX", L), ("OverallY", 1200), ("OverallZ", 900)]:
+        master.addProperty("App::PropertyLength", key, "Envelope")
+        setattr(master, key, value)
+    for axis, kind in enumerate(["LongRail", "CrossRail", "Post"]):
+        for j in range(4):
+            o = d.addObject("Part::FeaturePython", kind + str(j + 1))
+            group.addObject(o)
+            o.addExtension("Part::AttachExtensionPython")
+            profile.Profile(
+                o,
+                40,
+                40,
+                2,
+                2,
+                0,
+                0,
+                [L - 80, 1120, 900][axis],
+                2.3864,
+                0,
+                False,
+                0,
+                0,
+                "Demo steel",
+                "Square Hollow",
+                "40x40x2",
+                False,
+            )
+            rot = [
+                App.Rotation(App.Vector(0, 1, 0), 90),
+                App.Rotation(App.Vector(1, 0, 0), -90),
+                App.Rotation(),
+            ][axis]
+            o.Placement = App.Placement(App.Vector(), rot)
+            o.setExpression(
+                "ProfileLength", "Master.Overall" + "XYZ"[axis] + (" - 80 mm" if axis != 2 else "")
+            )
+            farX = "Master.OverallX - 40 mm" if j & 1 else "0 mm"
+            farY = "Master.OverallY - 40 mm" if j & 1 else "0 mm"
+            z = "Master.OverallZ" if j & 2 else "40 mm"
+            pos = [
+                ("40 mm", farY, z),
+                (farX, "40 mm", z),
+                (farX, "Master.OverallY - 40 mm" if j & 2 else "0 mm", "0 mm"),
+            ][axis]
+            for k, e in zip("xyz", pos):
+                o.setExpression("Placement.Base." + k, e)
+            o.ViewObject.ShapeColor = [(0.14, 0.55, 0.78), (0.83, 0.86, 0.88), (0.95, 0.58, 0.18)][
+                axis
+            ]
+    d.recompute()
+
+    groups = ["LongRail", "CrossRail", "Post"]
+    ids = {
+        kind + str(i): dict(
+            format=1, member_id=fixture_id(kind), occurrence_id=fixture_id(kind + str(i))
+        )
+        for kind in groups
+        for i in range(1, 5)
+    }
+    ff.apply_identities(d, ids)
+    rows = [
+        dict(
+            position=i,
+            item_number=f"P{i:06}",
+            revision_label=label if i == 1 else "A",
+            frame_length_mm=length,
+            quantity="4",
+            total_mass=length * 4 * 0.0023864,
+        )
+        for i, length in enumerate((L - 80, W - 80, H), 1)
+    ]
+    report = dict(mass=dict(mass_kg=sum(row["total_mass"] for row in rows)))
+    svg = [
+        '<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297">'
+    ]
+    ink = "#142e43"
+    teal = "#067c83"
+    grey = "#63798b"
+
+    def rect(x, y, w, h, fill="white", stroke=ink):
+        svg.append(
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{fill}" stroke="{stroke}" stroke-width="0.35"/>'
+        )
+
+    def text(x, y, t, size=3.6, color=ink, bold=False):
+        svg.append(
+            f'<text x="{x}" y="{y}" font-size="{size}" font-family="DejaVu Sans" font-weight="{700 if bold else 400}" fill="{color}">{t}</text>'
+        )
+
+    def line(x, y, a, b, col=grey):
+        svg.append(f'<path d="M{x},{y} L{a},{b}" fill="none" stroke="{col}" stroke-width=".25"/>')
+
+    rect(7, 7, 406, 283)
+    rect(7, 7, 406, 24, ink)
+    text(14, 22, "MODULAR EQUIPMENT FRAME", 7, "white", True)
+    text(320, 22, s["number"] + "   /   REV " + label, 6, "white", True)
+    text(15, 43, "01    FRONT ELEVATION     /     1:15", 4, teal, True)
+    x = 29
+    y = 66
+    w = L / 15
+    h = H / 15
+    t = 40 / 15
+    for a, b, u, v in [
+        (x, y, t, h),
+        (x + w - t, y, t, h),
+        (x + t, y, w - 2 * t, t),
+        (x + t, y + h - t, w - 2 * t, t),
+    ]:
+        rect(a, b, u, v, "#dce7ec")
+    line(x, 62, x, 51)
+    line(x + w, 62, x + w, 51)
+    line(x, 56, x + w, 56)
+    for a in [x, x + w]:
+        line(a - 1.6, 57.6, a + 1.6, 54.4)
+    text(x + w / 2 - 7, 54, int(L), 4, ink, True)
+    line(x - 4, y, x - 12, y)
+    line(x - 4, y + h, x - 12, y + h)
+    line(x - 9, y, x - 9, y + h)
+    rect(14, 92, 11, 7, "white", "white")
+    text(15, 97, int(H), 3.5)
+    text(245, 43, "02    AXONOMETRIC     /     1:20", 4, teal, True)
+    line(14, 156, 406, 156)
+    text(15, 168, "03    FINISHED MEMBERS    /    SHS 40 x 40 x 2 mm", 4, teal, True)
+    for xx, cap in zip(
+        [16, 42, 102, 159, 195], ["REF", "ITEM / REV", "LENGTH (mm)", "QTY", "MASS (kg)"]
+    ):
+        text(xx, 181, cap, 3.4, grey, True)
+    for j, r in enumerate(rows):
+        yy = 194 + 13 * j
+        line(15, yy - 8, 233, yy - 8)
+        for xx, val in zip(
+            [16, 42, 102, 159, 195],
+            [
+                r["position"],
+                r["item_number"] + "-" + r["revision_label"],
+                round(r["frame_length_mm"]),
+                r["quantity"],
+                "%.3f" % float(r["total_mass"]),
+            ],
+        ):
+            text(xx, yy, val, 4)
+    text(
+        16,
+        236,
+        "Net stock   %.2f m     /     12 pieces     /     %.3f kg"
+        % (
+            sum(r["frame_length_mm"] * float(r["quantity"]) for r in rows) / 1000,
+            float(report["mass"]["mass_kg"]),
+        ),
+        4,
+        ink,
+        True,
+    )
+    text(246, 168, "04    DESIGN ENVELOPE", 4, teal, True)
+    text(246, 184, "%d x %d x %d mm" % (L, W, H), 6, ink, True)
+    for j, note in enumerate(
+        [
+            "Length x width x height. Demo limits +/- 1 mm.",
+            "Baseline configuration."
+            if label == "A"
+            else "Length increased by 500 mm. Four rails revised.",
+            "Mass assumes a density of 7850 kg/m³.",
+            "Review example only. No weld or load qualification.",
+            "Regenerate sheet after any design change.",
+        ]
+    ):
+        text(246, 197 + 9 * j, note, 3.5)
+    rect(7, 252, 406, 38, "#eaf3f4")
+    text(15, 267, "ForgePDM   /   FrameForge", 5, ink, True)
+    text(15, 280, "DEMO FRAME     |     GENERAL ARRANGEMENT     |     A3     |     1 / 1", 3.8)
+    text(282, 273, "TEST ONLY  /  DO NOT FABRICATE", 5, teal, True)
+    svg.append("</svg>")
+    path = base / (label + "-layout.svg")
+    path.write_text("\n".join(svg))
+    page = doc.getObject("GA") or doc.addObject("TechDraw::DrawPage", "GA")
+    page.Label = "Frame layout " + label
+    template = doc.getObject("GATemplate") or doc.addObject(
+        "TechDraw::DrawSVGTemplate", "GATemplate"
+    )
+    template.Template = str(path)
+    page.Template = template
+    view = doc.getObject("FrameView") or doc.addObject("TechDraw::DrawViewPart", "FrameView")
+    view.Source = [o for o in doc.Objects if hasattr(o, "ProfileLength")]
+    view.Direction = App.Vector(1, -2, 1)
+    view.XDirection = App.Vector(2, 1, 0)
+    view.ScaleType = "Custom"
+    view.Scale = 0.05
+    if view not in page.Views:
+        page.addView(view)
+    view.X = 324
+    view.Y = 196
+    doc.recompute()
+    meta = doc.ForgePDM_Metadata
+    if "AutomaticDrawingPDFs" not in meta.PropertiesList:
+        meta.addProperty("App::PropertyBool", "AutomaticDrawingPDFs", "ForgePDM")
+    meta.AutomaticDrawingPDFs = True
+
+    cad.settle_techdraw(d)
+    path = base / (label + ".FCStd")
+    Gui.activeDocument().mdiViewsOfType("Gui::View3DInventor")[0].viewAxonometric()
+    Gui.activeDocument().mdiViewsOfType("Gui::View3DInventor")[0].fitAll()
+    d.saveAs(str(path))
+    App.closeDocument(d.Name)
+    d = App.openDocument(str(path))
+    cad.settle_techdraw(d)
+    TechDrawGui.exportPageAsPdf(d.GA, str(base / (label + ".pdf")))
+    info = ff.inspect(d)
+    shapes = [d.getObject(name).Shape for name in ids]
+    assert all(o.isValid() and len(o.Solids) == 1 for o in shapes)
+    assert all(a.common(b).Volume < 1e-6 for a, b in itertools.combinations(shapes, 2))
+    bounds = App.BoundBox()
+    for shape in shapes:
+        bounds.add(shape.BoundBox)
+    envelope = [round(x, 6) for x in [bounds.XLength, bounds.YLength, bounds.ZLength]]
+    assert envelope == [L, W, H]
+    previous, published = {}, {}
+    if label == "B":
+        from freecad.forgepdm import frame_geometry
+
+        assets = Path(os.environ["DEMO_ASSETS"])
+        for index, old in enumerate(json.loads((assets / "A.json").read_text())["members"], 1):
+            mid = old["member_id"]
+            previous[mid] = dict(old, material_revision_id=None, item_number=f"P{index:06}")
+            published[mid] = frame_geometry.snapshot_shape(assets / f"P{index:06}-A.FCStd")
+    proposed, unresolved = frame_grouping.Proposals(d, info, ids, previous, published).build()
+    assert not unresolved and len(proposed) == 3
+    members = []
+    for kind, row in zip(groups, rows):
+        m = next(m for m in proposed if m["member_id"] == fixture_id(kind))
+        assert m["published_equivalent"] == (label == "B" and kind != "LongRail")
+        ref = m["reference_row"]
+        assert (
+            len(m["occurrences"]) == 4
+            and round(ref["finished_length_mm"]) == row["frame_length_mm"]
+        )
+        members.append(
+            dict(
+                member_id=fixture_id(kind),
+                occurrences=m["occurrences"],
+                grouping=m["grouping"],
+                physical_material=None,
+                description=f"{kind} / SHS 40 x 40 x 2 / {row['frame_length_mm']} mm",
+                volume_mm3=ref["finished_volume_mm3"],
+                fabrication=ref,
+            )
+        )
+        if label == "A" or kind == "LongRail":
+            part = App.newDocument("Member")
+            obj = part.addObject("Part::Feature", "Member")
+            obj.Shape = m["reference_shape"]
+            obj.Label = kind
+            part.recompute()
+            part.saveAs(str(base / (row["item_number"] + "-" + row["revision_label"] + ".FCStd")))
+            App.closeDocument(part.Name)
+    (base / (label + ".json")).write_text(
+        json.dumps(dict(envelope=envelope, members=members), indent=2)
+    )
+
+
+try:
+    label = os.environ["DEMO_REVISION"]
+    assert label in ("A", "B")
+    generate(label, 2500 if label == "A" else 3000)
+except BaseException:
+    (base / "error").write_text(traceback.format_exc())
+    os._exit(1)
+os._exit(0)

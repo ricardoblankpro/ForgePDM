@@ -67,7 +67,26 @@ def main() -> None:
     status.add_argument("backup_root", type=Path)
     status.add_argument("--max-age-hours", type=float, default=3)
     status.add_argument("--max-drill-age-hours", type=float, default=48)
+    demo = commands.add_parser("demo", help="install a disposable frame project")
+    install = demo.add_subparsers(dest="action", required=True).add_parser("install")
+    install.add_argument(
+        "--directory", type=Path, default=Path("forgepdm-demo"), help="new directory only"
+    )
+    install.add_argument("--serve", action="store_true", help="start a loopback web server")
+    install.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
+    if args.command == "demo":
+        from forgepdm.demo import install_demo
+
+        if not 1 <= args.port <= 65535:
+            parser.error("port must be between 1 and 65535")
+        try:
+            install_demo(args.directory, args.serve, args.port)
+        except FileExistsError:
+            parser.error("Demo needs a new directory. Choose --directory NEW.")
+        except OSError as error:
+            parser.error(f"Demo setup failed: {error}")
+        return
     path = Path(os.environ.get("FORGEPDM_DATABASE", "var/forgepdm.sqlite3"))
     database = Database(path)
     if args.command.startswith("backup-"):

@@ -11,3 +11,4 @@ storage/
 clients/freecad/dist/
 
 tools/viewer/node_modules/
+/forgepdm-demo/
